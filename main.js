@@ -188,7 +188,12 @@ function track() {
     const emu = [], hit = [];
     for (const g of data.games) {
       const pn = (g.proc || (g.exe && !/\.(bat|cmd)$/i.test(g.exe) ? path.win32.basename(g.exe) : '')).toLowerCase();
-      if (pn && names.has(pn)) (g.rom ? emu : hit).push(g.rom ? [g, pn] : g);
+      if (!pn || !names.has(pn)) continue;
+      // So trata como jogo de emulador se ele ainda abre pelo emulador (com a ROM nos argumentos).
+      // Se a pessoa trocou o .exe para um executavel proprio (ex.: um recomp), conta como jogo normal.
+      const ee = g.rom && (Array.isArray(data.emus) ? data.emus.find(e => e.id === g.emu) : null);
+      const viaEmu = g.rom && ((ee && ee.exe && path.win32.basename(ee.exe).toLowerCase() === pn) || String(g.args || '').toLowerCase().includes(path.win32.basename(g.rom).toLowerCase()));
+      if (viaEmu) emu.push([g, pn]); else hit.push(g);
     }
     const done = extra => {
       const prev = new Set(running); running.clear();
