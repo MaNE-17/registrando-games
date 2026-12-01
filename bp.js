@@ -605,7 +605,13 @@ function padUp(k){clearTimeout(REP[k]);delete REP[k];if(!Object.keys(REP).length
 const DSEL='button,a[href],input:not([type=hidden]),select,textarea,[tabindex]:not([tabindex="-1"]),.card[data-id],.lr[data-lid]';
 function deskRoot(){const m=document.getElementById('gcm');if(m&&!m.hidden)return m;const ds=[...document.querySelectorAll('dialog[open]')];return ds[ds.length-1]||document.body}
 function deskCands(){const R=deskRoot();return [...R.querySelectorAll(DSEL)].filter(e=>{if(e.disabled||e.closest('#bp,[hidden],[inert]'))return false;if(e.checkVisibility&&!e.checkVisibility({checkVisibilityCSS:true}))return false;const r=e.getBoundingClientRect();return r.width>3&&r.height>3})}
-let DLAST=null;function deskFocus(e){if(!e)return;if(e.matches('.card,.lr')||!e.closest('#gcm,dialog'))DLAST=e;if(!/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(e.tagName)&&!e.hasAttribute('tabindex'))e.tabIndex=-1;document.body.classList.add('padnav');e.focus({preventScroll:true});e.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}
+let DLAST=null,DPF=null,DHOV=false;
+// o foco do controle usa o mesmo visual do mouse: copia as regras :hover para a classe .pf
+function deskHover(){if(DHOV)return;DHOV=true;const out=[];const walk=(rules,wrap)=>{for(const r of rules){try{
+  if(r.selectorText&&r.selectorText.includes(':hover')){const sel=r.selectorText.split(',').filter(x=>x.includes(':hover')).map(x=>'body.padnav '+x.trim().replace(/:hover/g,'.pf')).join(',');if(sel)out.push(wrap(sel+'{'+r.style.cssText+'}'))}
+  else if(r.cssRules&&r.conditionText!=null){const c=r.constructor.name==='CSSMediaRule'?'@media '+r.conditionText:r.constructor.name==='CSSSupportsRule'?'@supports '+r.conditionText:r.constructor.name==='CSSContainerRule'?'@container '+(r.containerName?r.containerName+' ':'')+r.conditionText:null;if(c)walk(r.cssRules,x=>wrap(c+'{'+x+'}'))}}catch{}}};
+ for(const sh of document.styleSheets){try{walk(sh.cssRules,x=>x)}catch{}}const st=document.createElement('style');st.id='padhov';st.textContent=out.join('\n');document.head.appendChild(st)}
+function deskFocus(e){if(!e)return;deskHover();if(DPF&&DPF!==e)DPF.classList.remove('pf');DPF=e;e.classList.add('pf');if(e.matches('.card,.lr')||!e.closest('#gcm,dialog'))DLAST=e;if(!/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(e.tagName)&&!e.hasAttribute('tabindex'))e.tabIndex=-1;document.body.classList.add('padnav');e.focus({preventScroll:true});e.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}
 function deskMove(dir){const C=deskCands();if(!C.length)return;let cur=document.activeElement;
  if(!cur||cur===document.body||!C.includes(cur)){deskFocus(DLAST&&DLAST.isConnected&&C.includes(DLAST)?DLAST:(C.find(e=>e.matches('.card,.lr'))||C[0]));return}
  const a=cur.getBoundingClientRect(),H=dir==='left'||dir==='right',sg=dir==='right'||dir==='down'?1:-1;let best=null,bs=Infinity;
@@ -631,7 +637,7 @@ function deskIn(k){if(!document.hasFocus())return;const el=document.activeElemen
  if(k==='y'){const c=el&&el.closest('.card[data-id],.lr[data-lid]');if(c&&window.openG)openG(c.dataset.id||c.dataset.lid);return}
  if(k==='lb'||k==='rb'){const L=[...document.querySelectorAll('#side .it')].filter(e=>e.offsetParent);if(!L.length)return;const i=L.findIndex(e=>e.classList.contains('on')),n=L[(Math.max(0,i)+(k==='rb'?1:-1)+L.length)%L.length];n.click();return}
  if(k==='lt'||k==='rt'||k==='sup'||k==='sdown'){const sc=deskScroller(el)||document.getElementById('grid');if(sc)sc.scrollBy({top:(k==='rt'||k==='sdown'?1:-1)*(k.length===2?sc.clientHeight*.85:220),behavior:'smooth'});return}}
-document.addEventListener('mousemove',()=>document.body.classList.remove('padnav'),{passive:true});
+document.addEventListener('mousemove',()=>{if(!document.body.classList.contains('padnav'))return;document.body.classList.remove('padnav');if(DPF){DPF.classList.remove('pf');DPF=null}},{passive:true});
 function bpPad(m){
  if(m.t==='bp_exit'){if(BP.on){if(INTRO)introEnd(true);bpSet(false)}return}
  if(window.PADREC&&(m.t==='down'||m.t==='up'))return;
