@@ -600,7 +600,7 @@ function applyTheme(){
  const r=document.documentElement;
  if(TH.mode==='auto')r.removeAttribute('data-theme');else r.dataset.theme=TH.mode;
  DK=TH.mode==='dark'||(TH.mode==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);
- const ac=TH.acc==='custom'?TH.custom:PRE[TH.acc][DK?1:0],fill=TH.acc==='custom'?TH.custom:PRE[TH.acc][0];
+ const ac=TH.acc==='custom'?TH.custom:PRE[TH.acc][DK?1:0],fill=ac; // botoes coloridos usam exatamente a mesma cor de destaque
  r.style.setProperty('--ac',ac);r.style.setProperty('--acb',fill);r.style.setProperty('--on',lum(fill)>.5?'#10131a':'#fff');tbSync()}
 // Cores dos botoes minimizar/maximizar/fechar acompanham o tema
 function tbSync(){try{const cs=getComputedStyle(document.body),hx=c=>{const m=String(c).match(/\d+(\.\d+)?/g);return m?'#'+m.slice(0,3).map(x=>(+x|0).toString(16).padStart(2,'0')).join(''):''};const h=document.querySelector('header');window.bridge&&window.bridge.invoke('tb',{color:hx(cs.backgroundColor),symbol:hx(cs.color),height:h?Math.min(60,h.offsetHeight-1):44})}catch{}}

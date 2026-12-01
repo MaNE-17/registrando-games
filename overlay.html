@@ -61,7 +61,7 @@ const I={pw:'<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/>',pin:'<p
 const fmt=s=>s<60?'0 min':s<3600?Math.round(s/60)+' min':(s/3600).toFixed(1).replace('.0','')+' h';
 const dpt=t=>new Date(t*1000).toLocaleDateString('pt-BR');
 // cor do sistema (mesma escolhida no app)
-try{const PRE={azul:'#7f9bff',roxo:'#b794ff',verde:'#4fd69c',laranja:'#ffa05a',rosa:'#ff8fb3',vermelho:'#ff7d75'},th=JSON.parse(localStorage.getItem('th'))||{};document.documentElement.style.setProperty('--ac',th.acc==='custom'?th.custom:PRE[th.acc]||PRE.azul)}catch{}
+try{const PRE={logo:'#52c889',azul:'#7f9bff',roxo:'#b794ff',verde:'#4fd69c',laranja:'#ffa05a',rosa:'#ff8fb3',vermelho:'#ff7d75'},th=JSON.parse(localStorage.getItem('th'))||{};document.documentElement.style.setProperty('--ac',th.acc==='custom'?th.custom:PRE[th.acc]||PRE.logo)}catch{}
 let D=null,VI=-1,SM=false,SEL=new Set(),PT=0;
 function cover(g){if(g.cover)return encodeURI('file:///'+D.coversDir.replace(/\\/g,'/')+'/'+g.cover);if(g.capsule)return g.capsule;if(g.appid)return `https://cdn.akamai.steamstatic.com/steam/apps/${g.appid}/library_600x900.jpg`;return ''}
 async function refresh(){D=await api('ovl_info');$('#kovl').textContent=(D.keys&&D.keys.ovl)||'F10';SEL=new Set([...SEL].filter(f=>D.shots.some(x=>x.f===f)));paint()}
