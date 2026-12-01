@@ -3508,3 +3508,13 @@ body.padnav:not(.bpon) {
 #bp .dt-c > .dt-b {
   zoom: 0.8;
 }
+
+/* texto dos botões do detalhe no centro exato (altura das maiúsculas alinhada com o ícone) */
+#bp .db {
+  justify-content: center;
+  align-items: center;
+}
+#bp .db .dbl {
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+}
