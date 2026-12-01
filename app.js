@@ -6152,15 +6152,17 @@ function profData() {
     o.s += secs1(g);
     pl.set(p, o);
   }
+  // terminados = data em "Finalizado em" de cada jogo da biblioteca (igual ao filtro); rejogadas contadas à parte
   const yr = new Map(),
-    addY = ts => {
+    ry = new Map(),
+    addY = (M, ts) => {
       if (!ts) return;
       const y = new Date(ts * 1000).getFullYear();
-      yr.set(y, (yr.get(y) || 0) + 1);
+      M.set(y, (M.get(y) || 0) + 1);
     };
-  for (const g of T) {
-    addY(g.finished);
-    for (const r of g.replays || []) addY(r);
+  for (const g of V) {
+    addY(yr, g.finished);
+    for (const r of g.replays || []) addY(ry, r);
   }
   const gen = new Map();
   for (const g of T) for (const x of g.genres || []) gen.set(x, (gen.get(x) || 0) + 1);
@@ -6171,12 +6173,14 @@ function profData() {
   return {
     n: V.length,
     hrs: V.reduce((a, g) => a + secs1(g), 0) / 3600,
-    fin: T.filter(g => g.finished || FINS(g.status)).length,
+    fin: V.filter(g => g.finished || FINS(g.status)).length,
     lists: (S.lists || []).length,
     plats: [...pl].sort((a, b) => b[1].n - a[1].n).slice(0, 6),
     years: [...yr].sort((a, b) => a[0] - b[0]).slice(-12),
     yNow,
     finNow: yr.get(yNow) || 0,
+    repNow: ry.get(yNow) || 0,
+    ry,
     avg: sc.length ? sc.reduce((a, g) => a + +g.score, 0) / sc.length : null,
     nsc: sc.length,
     genre: G0,
@@ -6217,7 +6221,7 @@ function profNums(d) {
         .join('')
     : '<p class="mu">Nenhum jogo ainda.</p>';
   const yrs = d.years.length
-    ? `<div class="pf-yrs">${d.years.map(([y, n]) => `<div class="pf-y${n === ymx ? ' on' : ''}" title="${n} ${n === 1 ? 'jogo terminado' : 'jogos terminados'} em ${y}"><small>${n}</small><div class="pf-yb"><i style="height:${Math.max(3, (n / ymx) * 100).toFixed(1)}%"></i></div><span>${y}</span></div>`).join('')}</div><p class="pf-rec">Seu ano recorde: <b>${rec[0]}</b>, com <b>${rec[1]} ${rec[1] === 1 ? 'jogo terminado' : 'jogos terminados'}</b></p>`
+    ? `<div class="pf-yrs">${d.years.map(([y, n]) => `<div class="pf-y${n === ymx ? ' on' : ''}" title="${n} ${n === 1 ? 'jogo terminado' : 'jogos terminados'} em ${y}${d.ry.get(y) ? ` · ${d.ry.get(y)} ${d.ry.get(y) === 1 ? 'rejogada' : 'rejogadas'}` : ''}"><small>${n}</small><div class="pf-yb"><i style="height:${Math.max(3, (n / ymx) * 100).toFixed(1)}%"></i></div><span>${y}</span></div>`).join('')}</div><p class="pf-rec">Seu ano recorde: <b>${rec[0]}</b>, com <b>${rec[1]} ${rec[1] === 1 ? 'jogo terminado' : 'jogos terminados'}</b></p>`
     : '<p class="mu">Marque a data em que terminou seus jogos para ver o gráfico por ano.</p>';
   const tops =
     (d.most ? pfMini(d.most, `<span>Mais jogado · <b>${fmt(secs(d.most))}</b></span>`) : '') +
@@ -6235,7 +6239,7 @@ function profNums(d) {
 <div class="pf-card"><h4>${pfIc('plat')}Plataformas mais jogadas</h4>${plat}</div>
 <div class="pf-card"><h4>${pfIc('rep')}Destaques</h4>${tops || '<p class="mu">Jogue um pouco para aparecer aqui.</p>'}</div>
 <div class="pf-card"><h4>${pfIc('cal')}Jogos terminados por ano</h4>${yrs}</div>
-<div class="pf-card"><h4>${pfIc('star')}Resumo</h4><div class="pf-tiles">${tile(d.avg != null ? scF(d.avg.toFixed(1)) : '–', d.avg != null ? `nota média (${d.nsc} ${d.nsc === 1 ? 'jogo' : 'jogos'})` : 'nota média')}${tile(nfmt(d.finNow), 'terminados em ' + d.yNow)}${d.genre ? `<div class="pf-tile w"><b>${esc(d.genre[0])}</b><span>gênero que mais aparece (${d.genre[1]} jogos)</span></div>` : ''}</div></div>
+<div class="pf-card"><h4>${pfIc('star')}Resumo</h4><div class="pf-tiles">${tile(d.avg != null ? scF(d.avg.toFixed(1)) : '–', d.avg != null ? `nota média (${d.nsc} ${d.nsc === 1 ? 'jogo' : 'jogos'})` : 'nota média')}${tile(nfmt(d.finNow), 'terminados em ' + d.yNow + (d.repNow ? ` (+${d.repNow} ${d.repNow === 1 ? 'rejogada' : 'rejogadas'})` : ''))}${d.genre ? `<div class="pf-tile w"><b>${esc(d.genre[0])}</b><span>gênero que mais aparece (${d.genre[1]} jogos)</span></div>` : ''}</div></div>
 </div></div>`;
 }
 function renderProf(grid) {
