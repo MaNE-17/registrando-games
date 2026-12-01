@@ -63,7 +63,8 @@ const glyph=k=>{const P=BP.style==='ps5'||BP.style==='ps4';
 function bpStyleFrom(m){const t=String(m.type||'').toLowerCase(),s=String(m.south||'').toLowerCase();
  const st=/ps3|ps4|dualshock/.test(t)?'ps4':/ps5|playstation|dualsense/.test(t)||s==='cross'?'ps5':/nintendo|switch|joycon/.test(t)||s==='b'?'nin':'xbox';
  if(st!==BP.style){BP.style=st;bpClass();bpFoot();if(BP.ov)ovRender();if(BP.kb)kbRender()}}
-function bpClass(){bpEl.className='th-'+BP.th+' st-'+BP.style+' scr-'+BP.scr+(BP.side.open?' side-on':'')+(BP.kb?' kb-on':'')+(bpEl.classList.contains('nocur')?' nocur':'')+(BP.sq?' sqm':'')+(bpEl.classList.contains('ov-light')?' ov-light':'')+(bpEl.classList.contains('tab-f')?' tab-f':'')+(bpEl.classList.contains('top-f')?' top-f':'')}
+window.BP_ON=()=>BP.on;
+function bpClass(){setTimeout(()=>window.lvSync&&lvSync(),0);bpEl.className='th-'+BP.th+' st-'+BP.style+' scr-'+BP.scr+(BP.side.open?' side-on':'')+(BP.kb?' kb-on':'')+(bpEl.classList.contains('nocur')?' nocur':'')+(BP.sq?' sqm':'')+(bpEl.classList.contains('ov-light')?' ov-light':'')+(bpEl.classList.contains('tab-f')?' tab-f':'')+(bpEl.classList.contains('top-f')?' top-f':'')}
 
 // ---- utilidades de jogo ----
 const vis=()=>S.games.filter(g=>!g.hidden&&!(GP[g.id]&&GP[g.id]!==g.id));

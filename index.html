@@ -335,7 +335,9 @@ aside,#side{overflow-x:hidden}.nosb aside{overflow-x:hidden}
 .ln{min-width:0;flex:1;display:flex;align-items:center}.ln b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ln em{display:block;font-style:normal;font-size:12px;color:var(--mu);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lf{color:var(--ac);font-size:13px}
 .rp{flex:1;position:relative;overflow:hidden;min-width:0}
-.wp{position:absolute;inset:0;background:var(--ln)}.wpi{width:100%;height:100%;object-fit:cover;display:block}.lvh{position:absolute;inset:0;opacity:0;transition:opacity .6s}.lvh.on{opacity:1}.lvv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}.wpi.blur{filter:blur(28px) brightness(.7);transform:scale(1.15)}
+.wp{position:absolute;inset:0;background:var(--ln)}.wpi{width:100%;height:100%;object-fit:cover;display:block}.lvh{position:absolute;inset:0;z-index:0;opacity:0;transition:opacity .6s}.lvh.on{opacity:1}.lvv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+/* com video de fundo, sem desfoque por cima (o desfoque recalculado a cada quadro pesa na CPU/GPU) */
+.has-lv #rp *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.has-lv .ri{background:color-mix(in srgb,var(--bg) 82%,transparent)!important}.wpi.blur{filter:blur(28px) brightness(.7);transform:scale(1.15)}
 .wpg{position:absolute;inset:0;background:linear-gradient(to top,color-mix(in srgb,var(--bg) 96%,transparent) 0%,color-mix(in srgb,var(--bg) 70%,transparent) 32%,transparent 62%),linear-gradient(to right,color-mix(in srgb,var(--bg) 55%,transparent),transparent 45%)}
 .rpc{position:absolute;left:0;right:0;bottom:0;padding:32px 40px 34px;display:flex;flex-direction:column;gap:16px}
 .rpt h2{margin:0;font-size:40px;line-height:1.1;letter-spacing:-.01em;text-shadow:0 2px 18px #0008}.rps{margin-top:6px;color:var(--mu);font-size:15px}
@@ -822,16 +824,24 @@ const VI={list:'<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path
 function viewUi(){const b=$('#fb_view');b.innerHTML=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--ac)">${VIEW==='list'?VI.grid:VI.list}</svg>`;b.title=VIEW==='list'?'Ver em grade':'Ver em lista';b.setAttribute('aria-label',b.title);document.body.classList.toggle('vlist',VIEW==='list')}
 function togView(){VIEW=VIEW==='list'?'grid':'list';try{localStorage.setItem('view',VIEW)}catch{}viewUi();CC.clear();$('#grid').replaceChildren();render()}
 const vidSrc=g=>g&&g.wallv?encodeURI('file:///'+S.coversDir.replace(/\\/g,'/')+'/'+g.wallv):'';
-// Video em loop "infinito": dois players; perto do fim o segundo comeca do inicio por cima, com transicao suave
-function loopVid(host,src){if(host._lv&&host._lv.src===src){host._lv.resume();return}if(host._lv)host._lv.stop();if(!src)return;
+// Video em loop "infinito": dois players; perto do fim o segundo comeca do inicio por cima, com transicao suave.
+// Leve: sem loop por quadro (usa timeupdate), pausa quando o app esta oculto/minimizado ou com jogo rodando.
+const LVS=new Set();
+function lvShouldRun(h){if(document.hidden)return false;if(S&&S.running&&S.running.length)return false;if(h.classList.contains('bp-bgv')){const bp=document.getElementById('bp');if(!bp||typeof BP_ON!=='function'||!BP_ON())return false;if(!/scr-(home|det)/.test(bp.className))return false}else if(!document.body.contains(h)||(typeof BP_ON==='function'&&BP_ON()))return false;return true}
+function lvSync(){for(const h of LVS){const lv=h._lv;if(!lv){LVS.delete(h);continue}if(lvShouldRun(h))lv.resume();else lv.pause()}document.body.classList.toggle('has-lv',[...LVS].some(h=>h._lv&&!h.classList.contains('bp-bgv')&&document.body.contains(h)));const bp=document.getElementById('bp');if(bp)bp.classList.toggle('has-lv',[...LVS].some(h=>h._lv&&h.classList.contains('bp-bgv')))}
+document.addEventListener('visibilitychange',lvSync);setInterval(lvSync,2000);
+function loopVid(host,src){if(host._lv&&host._lv.src===src){lvSync();return}if(host._lv)host._lv.stop();if(!src)return;
  const mk=()=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.disablePictureInPicture=true;v.src=src;v.className='lvv';return v};
- const A=mk(),B=mk();host.append(A,B);let cur=A,nxt=B,stopped=false,raf=0,busy=false;A.style.opacity=1;A.style.zIndex=1;B.style.opacity=0;B.style.zIndex=2;
- const fail=()=>{if(!stopped){lv.stop();host.classList.add('lvfail')}};A.onerror=fail;
- A.addEventListener('playing',()=>host.classList.add('on'),{once:true});A.play().catch(()=>{});
- const tick=()=>{if(stopped)return;const d=cur.duration;if(!busy&&d&&isFinite(d)&&d>.5){const X=Math.min(1.2,d/3);if(d-cur.currentTime<=X){busy=true;const old=cur,nw=nxt;nw.currentTime=0;nw.style.transition='none';nw.style.opacity=0;nw.style.zIndex=2;old.style.zIndex=1;
-   nw.play().then(()=>{nw.style.transition=`opacity ${X}s linear`;nw.style.opacity=1;setTimeout(()=>{if(stopped)return;old.pause();old.style.opacity=0;cur=nw;nxt=old;busy=false},X*1000+60)}).catch(()=>{busy=false})}}raf=requestAnimationFrame(tick)};
- raf=requestAnimationFrame(tick);
- const lv={src,stop(){stopped=true;cancelAnimationFrame(raf);A.remove();B.remove();host.classList.remove('on');host._lv=null},resume(){if(!stopped&&cur.paused)cur.play().catch(()=>{})}};host._lv=lv}
+ const A=mk(),B=mk();host.append(A,B);let cur=A,nxt=B,stopped=false,busy=false,tmr=0,paused=false;A.style.opacity=1;A.style.zIndex=1;B.style.opacity=0;B.style.zIndex=2;
+ A.onerror=()=>{if(!stopped){lv.stop();host.classList.add('lvfail')}};
+ A.addEventListener('playing',()=>host.classList.add('on'),{once:true});
+ const swap=()=>{if(stopped||paused||busy)return;const d=cur.duration;if(!d||!isFinite(d))return;const X=Math.min(1.2,d/3);busy=true;const old=cur,nw=nxt;nw.currentTime=0;nw.style.transition='none';nw.style.opacity=0;nw.style.zIndex=2;old.style.zIndex=1;
+  nw.play().then(()=>{nw.style.transition=`opacity ${X}s linear`;nw.style.opacity=1;setTimeout(()=>{if(stopped)return;old.pause();old.style.opacity=0;cur=nw;nxt=old;busy=false;arm()},X*1000+60)}).catch(()=>{busy=false})};
+ const arm=()=>{clearTimeout(tmr);if(stopped||paused)return;const d=cur.duration;if(!d||!isFinite(d)||d<=.5)return;const X=Math.min(1.2,d/3),left=(d-cur.currentTime)-X;tmr=setTimeout(swap,Math.max(0,left*1000))};
+ for(const v of [A,B])v.addEventListener('loadedmetadata',()=>{if(v===cur)arm()});
+ const lv={src,stop(){stopped=true;clearTimeout(tmr);A.remove();B.remove();host.classList.remove('on');host._lv=null;LVS.delete(host)},
+  pause(){if(paused)return;paused=true;clearTimeout(tmr);A.pause();B.pause()},resume(){if(stopped||!paused&&!cur.paused)return;paused=false;cur.play().then(arm).catch(()=>{})}};
+ host._lv=lv;LVS.add(host);paused=true;lv.resume();lvSync()}
 const wallSrc=g=>g.wall?encodeURI('file:///'+S.coversDir.replace(/\\/g,'/')+'/'+g.wall):g.appid?`https://cdn.akamai.steamstatic.com/steam/apps/${g.appid}/library_hero.jpg`:'';
 const dpt=ts=>new Date(ts*1000).toLocaleDateString('pt-BR');
 const BYL=()=>$('#sort').value==='bylist'&&F.smart!=='lists';

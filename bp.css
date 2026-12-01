@@ -544,3 +544,4 @@ body.bpon>header,body.bpon>.shell{visibility:hidden}
 
 /* papel de parede animado: so no inicio e no detalhe */
 .bp-bgv{z-index:0}#bp:not(.scr-home):not(.scr-det) .bp-bgv{opacity:0!important}
+#bp.has-lv *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}#bp.has-lv .db{background:rgba(20,24,32,.72)}#bp.has-lv .dt-g{background:rgba(10,12,18,.8)}
