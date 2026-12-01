@@ -6283,7 +6283,22 @@ function renderProf(grid) {
   els.push(mk('h:pfn', profNums(d)));
   const cur = [...grid.children];
   if (cur.length !== els.length || cur.some((c, i) => c !== els[i])) grid.replaceChildren(...els);
+  requestAnimationFrame(profFit);
 }
+// banner cresce até o Continuar jogando encostar no fim da tela (as duas fileiras sempre inteiras)
+function profFit() {
+  const grid = $('#grid');
+  if (!PROF || !grid.classList.contains('prof')) return;
+  const ban = grid.querySelector('.pf-ban'),
+    row = grid.querySelector('.pf-cont .pf-row') || grid.querySelector('.t5r');
+  if (!ban || !row) return;
+  ban.style.height = '';
+  const g = grid.getBoundingClientRect(),
+    bottom = row.getBoundingClientRect().bottom - g.top + grid.scrollTop,
+    gap = grid.clientHeight - bottom - 24;
+  if (gap > 0) ban.style.height = Math.min(ban.offsetHeight + gap, innerHeight * 0.6) + 'px';
+}
+addEventListener('resize', () => PROF && requestAnimationFrame(profFit));
 // ---- Editar perfil ----
 const PFD = $('#pfd');
 function profEdit() {

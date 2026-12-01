@@ -5228,10 +5228,11 @@ header svg {
 #grid.prof .t5s {
   flex-basis: calc((100% - 4 * var(--gx, 18px)) / 5);
 }
-/* no Top 5 o ícone da plataforma fica abaixo do botão de tirar (×) */
+/* Top 5: sem número de posição e sem ícone de plataforma (o do meio é o 1º) */
 .t5s .plis,
-.t5s .card > .cv > .pli {
-  top: 40px;
+.t5s .pli,
+.t5n {
+  display: none !important;
 }
 .pf-ch {
   display: flex;
