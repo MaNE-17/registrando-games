@@ -76,7 +76,23 @@ const sqSrc=g=>g.sq?encodeURI('file:///'+S.coversDir.replace(/\\/g,'/')+'/'+g.sq
 function bpTile(g,j,home){const cv=(home&&(BP.sq||BP.th==='ps')&&sqSrc(g))||coverSrc(g),run=S.running.includes(g.id);
  return `<div class="bt" data-bi="${j}"><div class="bi">${cv?`<img src="${esc(cv)}" loading="lazy" decoding="async" alt="" onerror="this.remove()">`:''}<span class="bn">${esc(g.name)}</span></div>${run?'<i class="rn" title="Rodando"></i>':''}<span class="nm">${home?plIco(g):''}<b>${esc(g.name)}</b></span></div>`}
 let BGT=0,BGF=0,BGK=0,BGL='';
-function bpBg(g){{const vh=bq('.bp-bgv'),vs=vidSrc(g);if(vh){if(vs)loopVid(vh,vs);else if(vh._lv)vh._lv.stop()}}const sig=g?g.id+'|'+vidSrc(g)+'|'+wallSrc(g)+'|'+coverSrc(g):'';if(sig===BGL)return;BGL=sig;clearTimeout(BGT);const k=++BGK;
+// ---- música de fundo por jogo (toca em loop com o jogo selecionado) ----
+let BGMG=null,BGMPV=null;
+function bgmFor(g){if(!g)return null;const m=(grpOf(g)||[g]).find(x=>x.bgm);return m?{src:bgmSrc(m),v:(m.bgmVol??100)/100}:null}
+function bgmSync(){if(BGMPV&&!BP.ov&&!BP.kb)BGMPV=null;const w=BGMPV||(BGMG?bgmFor(S.games.find(x=>x.id===BGMG)):null);
+ const run=BP.on&&!document.hidden&&!(S.running&&S.running.length);if(!w||!BP.on){BGM.want(null);return}BGM.want(w.src,w.v,run)}
+window.bgmSync=bgmSync;
+window.bgmProgBP=m=>{if(!BP.on||!m.msg)return;if(m.pct!=null&&m.pct>=0){const n=performance.now();if(n-(bgmProgBP.t||0)<700)return;bgmProgBP.t=n;bpToast(m.msg+' '+m.pct+'%')}else bpToast(m.msg)};
+function bgmMenu(g){const it=[{n:'Buscar no YouTube',ar:1,fn:()=>{ovClose(true);kbOpen('Buscar música no YouTube',g.bgmQ||((g.sgname||g.name)+' OST'),'Ex.: nome do jogo OST',q=>bgmSearchBP(g,q))}}];
+ if(g.bgm)it.push({n:'Remover a música',dl:1,fn:async()=>{await api('bgm_clear',{id:g.id});ovClose(true);await load();bpToast('Música removida')}});
+ ovOpen({type:'menu',title:'Música de fundo',sub:g.bgm?(g.bgmName||'Música escolhida'):'Toca em loop no Big Picture quando o jogo estiver selecionado',items:it},!!BP.ov)}
+async function bgmSearchBP(g,q){q=(q||'').trim();if(!q)return;g.bgmQ=q;bpToast('Buscando no YouTube…');const r=await api('bgm_search',{q});if(r.error)return bpToast(r.error);if(!(r.items||[]).length)return bpToast('Nada encontrado. Tente outro nome.');
+ ovOpen({type:'menu',title:'Resultados',sub:q,items:r.items.map(x=>({n:x.t+(x.d?' · '+fmtDur(x.d):''),ck:g.bgmVid===x.id,ar:1,fn:()=>bgmItem(g,x)}))})}
+function bgmItem(g,x){const o={type:'menu',title:x.t,sub:(x.ch||'')+(x.d?' · '+fmtDur(x.d):''),items:[
+ {n:'Ouvir prévia',fn:async()=>{bpToast('Baixando a prévia…');const r=await api('bgm_get',{vid:x.id});if(r.error)return bpToast(r.error);if(BP.ov===o){BGMPV={src:r.url,v:(g.bgmVol??100)/100};bgmSync();bpToast('Tocando a prévia')}}},
+ {n:'Usar esta música',fn:async()=>{bpToast('Baixando a música…');const r=await api('bgm_get',{vid:x.id});if(r.error)return bpToast(r.error);const s=await api('bgm_set',{id:g.id,file:r.file,name:x.t,vid:x.id});if(s.error)return bpToast(s.error);BGMPV=null;ovClose(true);await load();bgmSync();bpToast('Música de fundo salva')}},
+ {n:'Voltar',fn:()=>{BGMPV=null;ovClose();bgmSync()}}]};ovOpen(o,true)}
+function bpBg(g){BGMG=g?g.id:null;bgmSync();{const vh=bq('.bp-bgv'),vs=vidSrc(g);if(vh){if(vs)loopVid(vh,vs);else if(vh._lv)vh._lv.stop()}}const sig=g?g.id+'|'+vidSrc(g)+'|'+wallSrc(g)+'|'+coverSrc(g):'';if(sig===BGL)return;BGL=sig;clearTimeout(BGT);const k=++BGK;
  BGT=setTimeout(()=>{const L=bpEl.querySelectorAll('.bp-bgi');
   const use=(u,blur)=>{if(k!==BGK)return;const nx=L[BGF^1];nx.style.backgroundImage=u?`url("${u.replace(/"/g,'%22')}")`:'none';nx.classList.toggle('blur',!!blur);L[BGF].classList.remove('on');nx.classList.add('on');BGF^=1};
   if(!g||vidSrc(g))return use('',false);const ws=wallSrc(g),cv=coverSrc(g);
@@ -205,6 +221,7 @@ function cfgRows(){const c=S.config,mask=v=>v?(v.length>8?v.slice(0,4)+'••�
  return [{t:'h',n:'Dispositivos'},{t:'act',n:'Controles e fones de ouvido',show:'Ver bateria',fn:()=>{BP.dev.i=0;bpGo('dev');devLoad(true)}},{t:'h',n:'Big Picture'},{t:'ch',n:'Tema',show:(BPTH.find(x=>x[0]===BP.th)||BPTH[0])[1],fn:themeMenu},{t:'act',n:'Capas no Início (tamanho e formato)',show:BP.cz+'% · '+(BP.sq?'Quadrado 1:1':'Vertical 2:3'),fn:czOpen},
   {t:'h',n:'Sons da interface'},{t:'tog',n:'Sons da interface',on:BP.snd.on,fn:v=>{BP.snd.on=v;sndSave();cfgRender()},local:1},{t:'num',n:'Volume dos sons',show:BP.snd.vol+'%',fn:d=>{BP.snd.vol=Math.max(0,Math.min(100,BP.snd.vol+10*d));sndSave();cfgRender();sndPreset('tick')}},
   {t:'ch',n:'Som de cada ação',show:SNDE.length+' ações',fn:sndList},
+  {t:'h',n:'Música de fundo dos jogos'},{t:'num',n:'Volume das músicas',show:bgmMaster()+'%',fn:d=>{const v=Math.max(0,Math.min(100,bgmMaster()+10*d));try{localStorage.setItem('bgmVol',v)}catch{}BGM.setVol();cfgRender()}},
   {t:'h',n:'Geral'},tog('Iniciar com o Windows',!!c.startup,v=>api('startup_set',{on:v,min:c.startMin!==false})),tog('Abrir minimizado ao iniciar com o Windows',c.startMin!==false,v=>api('startup_set',{on:!!c.startup,min:v})),
   tog('Atualizar e sincronizar automaticamente ao abrir o app',c.autoRefresh!==false,v=>api('auto_refresh_set',{on:v})),tog('Avisar quando tiver versão nova',c.updNotify!==false,v=>api('upd_notify_set',{on:v})),
   {t:'h',n:'Steam'},txt('Chave da API da Steam','key','Cole ou digite a chave',1),txt('SteamID ou link do perfil','steamid','Ex.: 7656119… ou o link do perfil'),
@@ -224,7 +241,7 @@ function bpZoom(){bpEl.style.setProperty('--bpz',BP.cz/100);if(BP.on&&BP.scr==='
 function cfgMove(d){const R=cfgRows();let i=BP.cfg.i;do{i+=d}while(R[i]&&R[i].t==='h');if(i<0||i>=R.length)return;BP.cfg.i=i;cfgRender()}
 
 // ---- liga / desliga ----
-function bpSet(on){on=!!on;if(on===BP.on)return;BP.on=on;bpEl.hidden=!on;document.body.classList.toggle('bpon',on);api('bp_full',{on});
+function bpSet(on){on=!!on;if(on===BP.on)return;BP.on=on;setTimeout(bgmSync,0);bpEl.hidden=!on;document.body.classList.toggle('bpon',on);api('bp_full',{on});
  if(on){document.querySelectorAll('dialog[open]').forEach(d=>{try{d.close()}catch{}});BP.ov=null;BP.kb=null;BP.side.open=false;bq('#bpov').hidden=true;bq('#bpkb').hidden=true;BP.hist=[];bpClock();bpGo('home',false);sideRender()}
  else{Object.keys(REP).forEach(padUp);if(render._dirty){render._dirty=0;render()}}}
 let LIN=0,LSIG='';window.bpBusy=()=>BP.on&&(HOLD||performance.now()-LIN<2500);
@@ -256,6 +273,7 @@ function bpOpts(){const g=curGame();if(!g)return;const a=bpAct(g),it=[];
  it.push({n:'Trocar capa',ar:1,fn:()=>ovOpen({type:'menu',title:'Trocar capa',sub:g.name,items:[{n:'Capa vertical',ar:1,fn:()=>bpCovers(g,'cover')},{n:'Capa quadrada (1:1)',ar:1,fn:()=>bpCovers(g,'square')},...(g.sq?[{n:'Remover a capa quadrada',dl:1,fn:async()=>{await api('sq_clear',{id:g.id});ovClose(true);await load();bpPaint(true);bpToast('Capa quadrada removida')}}]:[])]},true)});
  it.push({n:'Logo',ar:1,fn:()=>bpLogoMenu(g)});
  it.push({n:'Papel de parede',ar:1,fn:()=>ovOpen({type:'menu',title:'Papel de parede',sub:g.name,items:[{n:'Buscar no SteamGridDB',ar:1,fn:()=>bpCovers(g,'hero')},{n:'Buscar no Google Imagens',ar:1,fn:()=>wallGoogle(g)},...(g.wall?[{n:'Remover o papel de parede',dl:1,fn:async()=>{await api('wall_clear',{id:g.id});ovClose(true);BGL='';await load();bpPaint(true);bpToast('Papel de parede removido')}}]:[])]},true)});
+ it.push({n:'Música de fundo',ar:1,fn:()=>bgmMenu(g)});
  it.push({n:'Mudar status',ar:1,fn:()=>ovOpen({type:'menu',title:'Status',items:['',...ST].map(s=>({n:s?stN(s):'Sem status',ic:stIco(s,20),ck:(g.status||'')===s,fn:async()=>{const b={id:g.id,status:s};if(FINS(s)&&!g.finished)b.finished=Math.floor(Date.now()/1000);await api('save',b);ovClose(true);bpToast('Status: '+(s?stN(s):'sem status'));await load()}}))},true)});
  if((g.review||'').trim())it.push({n:'Ler review',ar:1,fn:()=>ovOpen({type:'text',title:g.name,text:g.review},true)});
  ovOpen({type:'menu',title:g.name,items:it})}
@@ -475,7 +493,9 @@ function edRows(){const g=detGame();if(!g)return[];const hm=s=>`${Math.floor(s/3
   {t:'hm',n:'Tempo trackeado',show:hm((g.tracked_s||0)+(g.manual_s||0)),fn:()=>hmOpen((g.tracked_s||0)+(g.manual_s||0),v=>edSave({tracked_s:v,manual_s:0},'Tempo salvo'))});
  if(g.steam_min)rows.push({t:'info',n:'Tempo na Steam',show:hm(g.steam_min*60)});
  rows.push({t:'h',n:'Detalhes'},{t:'ch',n:'Gêneros',show:(g.genres||[]).join(', ')||'Nenhum',fn:genreMenu},txt('Comentário / review','review','O que achou do jogo?'),
-  {t:'h',n:'Outros'},tog('Favorito','fav'),tog('Ocultar este jogo','hidden'));
+  {t:'h',n:'Outros'},{t:'ch',n:'Música de fundo',show:g.bgm?(g.bgmName||'Música escolhida'):'Nenhuma',fn:()=>bgmMenu(g)},
+  ...(g.bgm?[{t:'num',n:'Volume da música',show:(g.bgmVol??100)+'%',fn:d=>{const v=Math.max(0,Math.min(100,(g.bgmVol??100)+10*d));g.bgmVol=v;clearTimeout(edRows.vt);edRows.vt=setTimeout(()=>api('bgm_vol',{id:g.id,v}),400);edRender();bgmSync()}}]:[]),
+  tog('Favorito','fav'),tog('Ocultar este jogo','hidden'));
  return rows}
 function repMenu(){const g=detGame();if(!g)return;const rp=[...(g.replays||[])];
  const set=l=>edSave({replays:l.filter(x=>x!=null).sort((a,b)=>(a||9e12)-(b||9e12))},'Replays salvos');

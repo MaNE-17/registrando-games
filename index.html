@@ -54,6 +54,13 @@ label{display:block;font-size:13px;color:var(--mu);margin:14px 0 5px}label b{col
 .pop{width:280px;max-height:82vh;overflow:auto}.ck{margin:6px 0;color:var(--tx)}
 .sws{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.swb{width:26px;height:26px;border-radius:50%;padding:0;border:2px solid transparent}
 .swb.on,#cc.on{outline:2px solid var(--tx);outline-offset:2px}#cc{width:30px;height:28px;padding:0;border:0;background:none;border-radius:4px}#hx{width:92px;padding:5px 8px;font-family:ui-monospace,Consolas,monospace;font-size:13px}#hx.on{outline:2px solid var(--tx);outline-offset:1px}
+#mud{width:min(1100px,96vw);height:min(90vh,940px);padding:0;overflow:hidden}#mud[open]{display:flex;flex-direction:column}#mu_q{flex:1 1 320px;min-width:220px}
+.mubar{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--ln);background:color-mix(in srgb,var(--ac) 6%,transparent)}.mucur{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 160px}.mucur .mu{font-size:12px}.mucur b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.muv{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mu)}.muv input{width:110px}.muv span{width:38px;text-align:right;color:var(--tx);font-variant-numeric:tabular-nums}
+.mures{flex:1;overflow:auto;padding:12px 18px;display:flex;flex-direction:column;gap:8px}.mue{padding:30px;text-align:center}
+.mur{display:grid;grid-template-columns:128px 1fr auto;gap:14px;align-items:center;padding:8px;border-radius:10px;border:1px solid transparent}.mur:hover{background:var(--sf);border-color:var(--ln)}.mur.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 10%,transparent)}
+.mur img{width:128px;aspect-ratio:16/9;object-fit:cover;border-radius:7px;background:var(--ln)}.mur .mt{min-width:0}.mur .mt b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mur .mt span{font-size:13px;color:var(--mu)}
+.mur .ma{display:flex;gap:8px;align-items:center}.mur .ma button{min-width:96px}.mur .pg{font-size:12px;color:var(--mu);min-width:44px;text-align:right}
 #sgd{width:min(1560px,97vw);height:min(94vh,1200px);padding:0;overflow:hidden}#sgd[open]{display:flex;flex-direction:column}
 .sgh{position:relative;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 62px 14px 18px;border-bottom:1px solid var(--ln)}.sgh .sp{flex:1}.sgh input[type=checkbox]{margin-right:6px}
 .sgb{flex:1;overflow:auto;padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:16px;padding:18px 20px;align-content:start}
@@ -486,7 +493,7 @@ header .sw input{padding-right:30px}header svg{width:15px;height:15px}
 <div class="l"><div class="cv big" id="d_cv"></div>
 <div class="cvb" id="d_cvb"><button type="button" id="d_sgbtn" onclick="sgdb()">Alterar Capa</button>
 <button type="button" id="d_lgbtn" onclick="sgdb('logo')">Alterar Logo</button>
-<button type="button" id="d_wpbtn" onclick="sgdb('wall')">Alterar Wallpaper</button><button type="button" id="d_wvbtn" onclick="wallVid()">Wallpaper Animado</button></div>
+<button type="button" id="d_wpbtn" onclick="sgdb('wall')">Alterar Wallpaper</button><button type="button" id="d_wvbtn" onclick="wallVid()">Wallpaper Animado</button><button type="button" id="d_mubtn" onclick="bgmOpen()">Música de Fundo</button></div>
 <div class="lacts"><button type="button" class="la" id="f_fav"></button><button type="button" class="la" id="f_hid"></button><div class="lawrap"><button type="button" class="la" id="f_lst"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h11M4 12h11M4 18h7"/><path d="M18 15v6M15 18h6"/></svg><span>Adicionar à lista</span></button><div id="f_lsp" hidden></div></div></div></div>
 <div class="r">
 <div class="full"><label class="cap" for="f_name">Título *</label><div class="nm"><input id="f_name" class="t" placeholder="Digite o nome e clique na lupa para buscar os dados" aria-label="Nome do jogo"><button type="button" id="f_look" class="lk" title="Buscar dados do jogo (data de lançamento, capa e logo)" aria-label="Buscar dados do jogo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></div><div class="mu" id="look_msg"></div><div class="mu" id="d_fam" hidden>Jogo compartilhado pela Família Steam</div></div>
@@ -586,6 +593,9 @@ header .sw input{padding-right:30px}header svg{width:15px;height:15px}
 <dialog id="sgd"><div class="sgh"><b id="sg_t">Capas</b><input id="sg_q" placeholder="Nome usado na busca" aria-label="Nome usado na busca do SteamGridDB" title="Se a busca não achar, tente outro nome (ex.: o nome em inglês)"><button id="sg_go">Buscar</button><button type="button" id="sg_pc">Escolher do PC…</button><button id="sg_rmlogo" hidden>Remover</button><span class="sgsrc" id="sg_src" hidden><button type="button" data-src="sgdb" class="on">SteamGridDB</button><button type="button" data-src="google">Google Imagens</button></span><span id="sg_i" class="mu"></span><span class="sp"></span>
 <button id="sg_prev" class="sgar" aria-label="Página anterior" title="Página anterior">‹</button><span id="sg_p" class="mu"></span><button id="sg_next" class="sgar" aria-label="Próxima página" title="Próxima página">›</button>
 <button type="button" class="xb" onclick="SGD.close()" aria-label="Fechar" title="Fechar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="sgb" id="sg_g"></div></dialog>
+<dialog id="mud"><div class="sgh"><b>Música de fundo</b><input id="mu_q" placeholder="Pesquisar no YouTube (ex.: nome do jogo OST)" aria-label="Pesquisar música no YouTube"><button id="mu_go" class="p">Buscar</button><button type="button" id="mu_pc">Escolher do PC…</button><button type="button" id="mu_rm" hidden>Remover música</button><span id="mu_i" class="mu"></span><span class="sp"></span><button type="button" class="xb" onclick="MUD.close()" aria-label="Fechar" title="Fechar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="mubar"><div class="mucur"><span class="mu">Tocando no Big Picture</span><b id="mu_cur">Nenhuma música</b></div><button type="button" id="mu_play" hidden>▶ Ouvir</button><label class="muv">Volume desta música<input type="range" id="mu_vg" min="0" max="100" step="5"><span id="mu_vgt"></span></label><label class="muv">Volume geral<input type="range" id="mu_vm" min="0" max="100" step="5"><span id="mu_vmt"></span></label></div>
+<div class="mures" id="mu_res"><div class="mue mu">Pesquise o nome do jogo + "OST" ou "soundtrack" e escolha uma música. Ela toca em loop no Big Picture quando o jogo estiver selecionado.</div></div></dialog>
 
 <script>
 const $=s=>document.querySelector(s),D=$('#d'),C=$('#c');
@@ -824,7 +834,7 @@ const vidSrc=g=>g&&g.wallv?encodeURI('file:///'+S.coversDir.replace(/\\/g,'/')+'
 // Leve: sem loop por quadro (usa timeupdate), pausa quando o app esta oculto/minimizado ou com jogo rodando.
 const LVS=new Set();
 function lvShouldRun(h){if(document.hidden)return false;if(S&&S.running&&S.running.length)return false;if(h.classList.contains('bp-bgv')){const bp=document.getElementById('bp');if(!bp||typeof BP_ON!=='function'||!BP_ON())return false;if(!/scr-(home|det)/.test(bp.className))return false}else if(!document.body.contains(h)||(typeof BP_ON==='function'&&BP_ON()))return false;return true}
-function lvSync(){for(const h of LVS){const lv=h._lv;if(!lv){LVS.delete(h);continue}if(lvShouldRun(h))lv.resume();else lv.pause()}document.body.classList.toggle('has-lv',[...LVS].some(h=>h._lv&&!h.classList.contains('bp-bgv')&&document.body.contains(h)));const bp=document.getElementById('bp');if(bp)bp.classList.toggle('has-lv',[...LVS].some(h=>h._lv&&h.classList.contains('bp-bgv')))}
+function lvSync(){if(window.bgmSync)try{bgmSync()}catch{}for(const h of LVS){const lv=h._lv;if(!lv){LVS.delete(h);continue}if(lvShouldRun(h))lv.resume();else lv.pause()}document.body.classList.toggle('has-lv',[...LVS].some(h=>h._lv&&!h.classList.contains('bp-bgv')&&document.body.contains(h)));const bp=document.getElementById('bp');if(bp)bp.classList.toggle('has-lv',[...LVS].some(h=>h._lv&&h.classList.contains('bp-bgv')))}
 document.addEventListener('visibilitychange',lvSync);setInterval(lvSync,2000);
 function loopVid(host,src){if(host._lv&&host._lv.src===src){lvSync();return}if(host._lv)host._lv.stop();if(!src)return;
  const mk=()=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.disablePictureInPicture=true;v.src=src;v.className='lvv';return v};
@@ -1133,6 +1143,60 @@ async function addExe(){const r=await api('pick');if(r.path)openG(null,{name:r.p
 function toCover(src){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=600;c.height=900;const r=2/3;let w=i.width,h=i.height,sx=0,sy=0;
  if(w/h>r){const nw=h*r;sx=(w-nw)/2;w=nw}else{const nh=w/r;sy=(h-nh)/2;h=nh}c.getContext('2d').drawImage(i,sx,sy,w,h,0,0,600,900);ok(c.toDataURL('image/jpeg',.92))};i.onerror=no;i.src=src})}
 async function setCover(d){pendCover=null;try{await api('cover_data',{id:cur,data:await toCover(d)});await load();paintD()}catch{note('Não consegui usar essa imagem.')}}
+// ---- Música de fundo (Big Picture) ----
+const bgmSrc=g=>g&&g.bgm?encodeURI('file:///'+S.coversDir.replace(/\\/g,'/')+'/'+g.bgm):'';
+const bgmMaster=()=>{let v=50;try{const x=localStorage.getItem('bgmVol');if(x!=null&&x!=='')v=+x}catch{}return Math.max(0,Math.min(100,isNaN(v)?50:v))};
+const fmtDur=d=>d?(d>=3600?Math.floor(d/3600)+':'+String(Math.floor(d%3600/60)).padStart(2,'0'):Math.floor(d/60))+':'+String(d%60).padStart(2,'0'):'';
+// Player com loop natural: dois áudios; perto do fim o segundo começa do início com crossfade.
+const BGM=(()=>{const XF=3;let T=null,W=null,WT=0;
+ const ramp=(el,to,ms,done)=>{clearInterval(el._rt);const from=el.volume,st=performance.now();if(ms<=0){el.volume=Math.max(0,Math.min(1,to));done&&done();return}el._rt=setInterval(()=>{const k=Math.min(1,(performance.now()-st)/ms);el.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k>=1){clearInterval(el._rt);done&&done()}},40)};
+ const lvl=tr=>Math.pow(bgmMaster()/100*tr.v,1.6);
+ const mk=src=>{const a=new Audio();a.preload='auto';a.src=src;a.volume=0;return a};
+ function tick(tr){if(T!==tr||tr.paused||tr.x)return;const a=tr.els[tr.i];if(!a.duration||!isFinite(a.duration))return;const xf=Math.min(XF,a.duration/4);
+  if(a.duration-a.currentTime<=xf){tr.x=1;const n=tr.els[tr.i^1];n.currentTime=0;n.volume=0;n.play().catch(()=>{});ramp(n,lvl(tr),xf*1000);ramp(a,0,xf*1000,()=>{a.pause();tr.x=0});tr.i^=1}}
+ function start(src,v){const tr={src,v,i:0,x:0,paused:false,els:[mk(src),mk(src)]};tr.els.forEach(e=>{e.addEventListener('timeupdate',()=>tick(tr));e.addEventListener('ended',()=>{if(T===tr&&!tr.x){e.currentTime=0;e.play().catch(()=>{})}})});T=tr;const a=tr.els[0];a.play().then(()=>{if(T===tr&&!tr.paused)ramp(a,lvl(tr),1500)}).catch(()=>{})}
+ function kill(tr,ms){tr.els.forEach(e=>{const end=()=>{e.pause();e.removeAttribute('src');try{e.load()}catch{}};if(!e.paused)ramp(e,0,ms,end);else end()})}
+ function stop(ms=700){if(!T)return;const tr=T;T=null;kill(tr,ms)}
+ function setVol(v){if(!T)return;if(v!=null)T.v=v;if(!T.paused&&!T.x)ramp(T.els[T.i],lvl(T),250)}
+ function pause(){if(!T||T.paused)return;const tr=T;tr.paused=true;tr.els.forEach(e=>{if(!e.paused)ramp(e,0,400,()=>{if(tr.paused)e.pause()})})}
+ function resume(){if(!T||!T.paused)return;T.paused=false;T.x=0;const a=T.els[T.i];a.play().then(()=>ramp(a,lvl(T),800)).catch(()=>{})}
+ // want: muda de música com atraso (navegação rápida não fica trocando) — mesma música só ajusta volume
+ function want(src,v,run){clearTimeout(WT);W=src;if(!src){WT=setTimeout(()=>stop(),250);return}
+  if(T&&T.src===src){setVol(v);run?resume():pause();return}
+  if(!run){stop();return}
+  if(T)stop(500);WT=setTimeout(()=>{if(W===src)start(src,v)},T?450:350)}
+ return {want,stop,setVol,pause,resume,cur:()=>T&&T.src,dbg:()=>T}})();
+window.BGM=BGM;
+const MUD=$('#mud');let MUS={gen:0,items:[],pv:null,pvA:null,dl:{}};
+function muGame(){return S.games.find(x=>x.id===cur)}
+function muPaint(){const g=muGame();if(!g)return;$('#mu_cur').textContent=g.bgm?(g.bgmName||'Música escolhida'):'Nenhuma música';$('#mu_rm').hidden=!g.bgm;$('#mu_play').hidden=!g.bgm;
+ const vg=g.bgmVol??100;$('#mu_vg').value=vg;$('#mu_vgt').textContent=vg+'%';$('#mu_vg').disabled=!g.bgm;const vm=bgmMaster();$('#mu_vm').value=vm;$('#mu_vmt').textContent=vm+'%';
+ $('#mu_play').textContent=MUS.pv==='cur'?'■ Parar':'▶ Ouvir';$('#d_mubtn')&&($('#d_mubtn').textContent=g.bgm?'Música de Fundo ✓':'Música de Fundo');
+ $('#mu_res').querySelectorAll('.mur').forEach(r=>{const id=r.dataset.v,b=r.querySelector('[data-a=pv]');r.classList.toggle('on',!!(g.bgmVid&&g.bgmVid===id));if(b&&!MUS.dl[id])b.textContent=MUS.pv===id?'■ Parar':'▶ Ouvir';const u=r.querySelector('[data-a=use]');if(u)u.textContent=g.bgmVid===id?'Em uso':'Usar';if(u)u.disabled=g.bgmVid===id})}
+function muVol(){const g=muGame();return Math.pow(bgmMaster()/100*((g&&g.bgm?(g.bgmVol??100):+$('#mu_vg').value||100)/100),1.6)}
+function muStop(){if(MUS.pvA){const a=MUS.pvA;MUS.pvA=null;a.pause();a.removeAttribute('src')}MUS.pv=null}
+function muPlay(key,url){muStop();BGM.stop(200);const a=new Audio(url);a.loop=true;a.volume=muVol();a.play().catch(()=>note('Não consegui tocar esse áudio.'));MUS.pvA=a;MUS.pv=key}
+function bgmOpen(){if(!cur)return note('Salve o jogo primeiro.');const g=muGame();if(!g)return;MUS.gen++;muStop();$('#mu_q').value=g.bgmQ||((g.sgname||g.name)+' OST');$('#mu_i').textContent='';muPaint();
+ if(!MUD.open)MUD.showModal();$('#mu_q').focus();$('#mu_q').select();if(MUS.items.length&&MUS.for===g.id)muList();else{MUS.items=[];$('#mu_res').innerHTML='<div class="mue mu">Pesquise o nome do jogo + "OST" ou "soundtrack" e escolha uma música. Ela toca em loop no Big Picture quando o jogo estiver selecionado.</div>'}}
+async function muSearch(){const q=$('#mu_q').value.trim();if(!q)return;const gen=++MUS.gen,g=muGame();if(g)g.bgmQ=q;$('#mu_i').textContent='Buscando no YouTube…';$('#mu_res').innerHTML='<div class="mue mu">Buscando…</div>';
+ const r=await api('bgm_search',{q});if(gen!==MUS.gen)return;if(r.error){$('#mu_i').textContent='';$('#mu_res').innerHTML=`<div class="mue mu">${esc(r.error)}</div>`;return}
+ MUS.items=r.items||[];MUS.for=cur;$('#mu_i').textContent=MUS.items.length+' resultados';muList()}
+function muList(){const R=MUS.items;if(!R.length){$('#mu_res').innerHTML='<div class="mue mu">Nada encontrado. Tente outro nome.</div>';return}
+ $('#mu_res').innerHTML=R.map(x=>`<div class="mur" data-v="${esc(x.id)}"><img src="https://i.ytimg.com/vi/${esc(x.id)}/mqdefault.jpg" alt="" loading="lazy"><div class="mt"><b title="${esc(x.t)}">${esc(x.t)}</b><span>${esc(x.ch)}${x.d?' · '+fmtDur(x.d):''}</span></div><div class="ma"><span class="pg"></span><button type="button" data-a="pv">▶ Ouvir</button><button type="button" class="p" data-a="use">Usar</button></div></div>`).join('');muPaint()}
+async function muGet(id){if(MUS.dl[id])return MUS.dl[id];const row=()=>$('#mu_res').querySelector(`.mur[data-v="${CSS.escape(id)}"]`);
+ const p=api('bgm_get',{vid:id}).then(r=>{delete MUS.dl[id];const e=row();if(e)e.querySelector('.pg').textContent='';if(r.error)note(r.error);muPaint();return r.error?null:r});MUS.dl[id]=p;MUS.dlId=id;const e=row();if(e){e.querySelector('.pg').textContent='…';e.querySelector('[data-a=pv]').textContent='Baixando'}return p}
+$('#mu_go').onclick=muSearch;$('#mu_q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();muSearch()}};
+$('#mu_res').onclick=async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const id=b.closest('.mur').dataset.v,x=MUS.items.find(i=>i.id===id);if(!x)return;
+ if(b.dataset.a==='pv'){if(MUS.pv===id){muStop();muPaint();return}const r=await muGet(id);if(r&&MUD.open)muPlay(id,r.url);muPaint();return}
+ if(b.dataset.a==='use'){const g=muGame();if(!g)return;const r=await muGet(id);if(!r)return;const s=await api('bgm_set',{id:g.id,file:r.file,name:x.t,vid:id});if(s.error)return note(s.error);await load();muPaint();$('#mu_i').textContent='Música salva: toca no Big Picture.'}};
+$('#mu_pc').onclick=async()=>{const g=muGame();if(!g)return;const r=await api('bgm_pick',{id:g.id});if(r.error)return note(r.error);if(r.ok){muStop();await load();muPaint();$('#mu_i').textContent='Música salva: toca no Big Picture.'}};
+$('#mu_rm').onclick=async()=>{const g=muGame();if(!g)return;muStop();await api('bgm_clear',{id:g.id});await load();muPaint();$('#mu_i').textContent='Música removida.'};
+$('#mu_play').onclick=()=>{const g=muGame();if(!g||!g.bgm)return;if(MUS.pv==='cur')muStop();else muPlay('cur',bgmSrc(g));muPaint()};
+$('#mu_vg').oninput=()=>{const g=muGame();const v=+$('#mu_vg').value;$('#mu_vgt').textContent=v+'%';if(g&&g.bgm){g.bgmVol=v;clearTimeout(MUS.vt);MUS.vt=setTimeout(()=>api('bgm_vol',{id:g.id,v}),400)}if(MUS.pvA)MUS.pvA.volume=muVol()};
+$('#mu_vm').oninput=()=>{const v=+$('#mu_vm').value;$('#mu_vmt').textContent=v+'%';try{localStorage.setItem('bgmVol',v)}catch{}if(MUS.pvA)MUS.pvA.volume=muVol();BGM.setVol()};
+MUD.addEventListener('close',()=>{muStop();MUS.gen++});
+window.bridge&&bridge.onPad&&bridge.onPad(m=>{if(m.t!=='bgm_prog')return;if(window.bgmProgBP)bgmProgBP(m);if(!MUD.open)return;if(m.msg&&m.pct==null)$('#mu_i').textContent=m.msg;
+ const id=MUS.dlId,e=id&&$('#mu_res').querySelector(`.mur[data-v="${CSS.escape(id)}"] .pg`);if(e&&m.pct!=null&&m.pct>=0)e.textContent=m.pct+'%'});
 const SGD=$('#sgd');let SGS={gen:0};
 async function sgdb(kind){
  const g=cur?curG():{name:$('#f_name').value.trim()};if(!cur&&!g.name)return note('Digite o nome do jogo primeiro.');SGS={id:cur||'novo',kind:kind==='logo'?'logo':kind==='wall'?'wall':'cover',src:'sgdb',page:0,pages:null,total:null,more:false,n:0,loading:0,gen:SGS.gen+1};
@@ -1632,7 +1696,7 @@ $('#wp_res').onclick=e=>{const b=e.target.closest('[data-res]');if(!b)return;WS.
 $('#wp_rm').onclick=async()=>{await api('wall_clear',{id:WS.id});WPD.close();await load()};
 movable(WPD,document.querySelector('#wpd .sgh'));
 viewUi();
-movable(D,$('#d_h'));movable(SGD,document.querySelector('#sgd .sgh'));movable(AD,document.querySelector('#ad .sgh'));
+movable(D,$('#d_h'));movable(SGD,document.querySelector('#sgd .sgh'));movable(MUD,document.querySelector('#mud .sgh'));movable(AD,document.querySelector('#ad .sgh'));
 $('#d_x').onclick=()=>D.close();
 {let GST=0;const sm=D.showModal.bind(D);D.showModal=()=>{GST=$('#grid').scrollTop;sm()};D.addEventListener('close',()=>{const f=()=>{$('#grid').scrollTop=GST};f();setTimeout(f,60);setTimeout(f,400)})}
 $('#sg_go').onclick=()=>{SGS.gen++;sgLoad(0)};

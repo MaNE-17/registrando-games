@@ -178,6 +178,65 @@ function load() { try { data = { ...data, ...JSON.parse(fs.readFileSync(U('backl
 function save() { const f = U('backlog_data.json'); fs.writeFileSync(f + '.tmp', JSON.stringify(data, null, 1)); fs.renameSync(f + '.tmp', f); }
 const rmLogo = g => { if (g.logo) try { fs.unlinkSync(path.join(COVERS(), g.logo)); } catch {} g.logo = ''; };
 const rmWall = g => { if (g.wall) try { fs.unlinkSync(path.join(COVERS(), g.wall)); } catch {} g.wall = ''; };
+const rmBgm = g => { if (g.bgm) try { fs.unlinkSync(path.join(COVERS(), g.bgm)); } catch {} delete g.bgm; delete g.bgmName; delete g.bgmVid; };
+// ---------- Musica de fundo (YouTube via yt-dlp, baixado na primeira vez) ----------
+const YTDLP = () => U(path.join('bin', 'yt-dlp.exe'));
+const BGM_TMP = () => path.join(app.getPath('temp'), 'RegistrandoGamesBGM');
+const bgmProg = (msg, pct) => { try { if (win && !win.isDestroyed()) win.webContents.send('pad', { t: 'bgm_prog', msg, pct }); } catch {} };
+let ytdlpP = null;
+function ytdlpGet() {
+  if (ytdlpP) return ytdlpP;
+  ytdlpP = (async () => {
+    const f = YTDLP();
+    if (fs.existsSync(f) && fs.statSync(f).size > 1e6) {
+      // o YouTube muda com frequencia: atualiza o yt-dlp a cada 3 dias (em segundo plano)
+      try { if (Date.now() - fs.statSync(f).mtimeMs > 3 * 864e5) { const c = cp.spawn(f, ['-U'], { windowsHide: true, stdio: 'ignore' }); c.on('exit', () => { try { const t = new Date(); fs.utimesSync(f, t, t); } catch {} }); c.on('error', () => {}); } } catch {}
+      return f;
+    }
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    bgmProg('Baixando o componente do YouTube (só na primeira vez)…');
+    const url = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe';
+    let r; try { r = await require('electron').net.fetch(url); } catch { r = await fetch(url, { redirect: 'follow' }); }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length < 1e6) throw new Error('arquivo inválido');
+    fs.writeFileSync(f + '.tmp', buf); fs.renameSync(f + '.tmp', f);
+    return f;
+  })();
+  ytdlpP.catch(() => { ytdlpP = null; });
+  return ytdlpP;
+}
+// O yt-dlp precisa de um "Node" para os desafios de JavaScript do YouTube: usa o proprio app (Electron como Node)
+function ytRun(args, onLine, ms = 180000) {
+  return new Promise(async (ok, no) => {
+    let f; try { f = await ytdlpGet(); } catch (e) { return no(new Error('Não consegui baixar o componente do YouTube (yt-dlp): ' + e.message)); }
+    const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1', PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' };
+    let c; try { c = cp.spawn(f, ['--no-warnings', '--no-playlist', '--no-colors', '--encoding', 'utf-8', '--js-runtimes', 'node:' + process.execPath, ...args], { windowsHide: true, env }); } catch (e) { return no(e); }
+    let out = '', err = '', buf = '';
+    const t = setTimeout(() => { try { c.kill(); } catch {} no(new Error('O YouTube demorou demais para responder.')); }, ms);
+    c.stdout.on('data', d => { const x = d.toString('utf8'); out += x; if (onLine) { buf += x; const L = buf.split(/\r?\n|\r/); buf = L.pop(); L.forEach(onLine); } });
+    c.stderr.on('data', d => { err += d.toString('utf8'); });
+    c.on('error', e => { clearTimeout(t); no(e); });
+    c.on('close', code => { clearTimeout(t); if (code === 0) ok(out); else no(new Error((err.split(/\r?\n/).filter(l => /ERROR/i.test(l)).pop() || err.trim().split(/\r?\n/).pop() || ('código ' + code)).replace(/^ERROR:\s*/, '').slice(0, 300))); });
+  });
+}
+const BGM_DL = new Map();
+function bgmGet(id) {
+  if (BGM_DL.has(id)) return BGM_DL.get(id);
+  const p = (async () => {
+    const dir = BGM_TMP(); fs.mkdirSync(dir, { recursive: true });
+    const have = () => fs.readdirSync(dir).find(n => n.startsWith(id + '.') && !/\.(part|ytdl|tmp)$/i.test(n) && !/\.part-/i.test(n));
+    let h = have(); if (h) return h;
+    bgmProg('Baixando a música…', 0);
+    await ytRun(['-f', 'bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio', '-o', path.join(dir, id + '.%(ext)s'), '--newline', '--progress-template', 'download:RGP %(progress.downloaded_bytes)s %(progress.total_bytes,progress.total_bytes_estimate)s', 'https://www.youtube.com/watch?v=' + id],
+      l => { const m = /RGP\s+(\d+)\s+([\d.]+)/.exec(l); if (m && +m[2] > 0) bgmProg('Baixando a música…', Math.min(100, Math.round(+m[1] / +m[2] * 100))); }, 600000);
+    h = have(); if (!h) throw new Error('O download não gerou o arquivo de áudio.');
+    bgmProg('', 100); return h;
+  })();
+  BGM_DL.set(id, p); p.then(() => BGM_DL.delete(id), () => BGM_DL.delete(id));
+  return p;
+}
+app.whenReady().then(() => { try { const dir = BGM_TMP(); for (const n of fs.readdirSync(dir)) { const f = path.join(dir, n); if (Date.now() - fs.statSync(f).mtimeMs > 864e5) fs.unlinkSync(f); } } catch {} });
 const rmSq = g => { if (g.sq) try { fs.unlinkSync(path.join(COVERS(), g.sq)); } catch {} g.sq = ''; };
 const rmCover = g => { if (g.cover) try { fs.unlinkSync(path.join(COVERS(), g.cover)); } catch {} g.cover = ''; };
 
@@ -819,10 +878,10 @@ ipcMain.handle('api', async (_e, p, b) => {
     }
     case 'games_del': {
       const ids = new Set((b.ids || []).map(String));
-      for (const x of data.games) if (ids.has(x.id)) { rmCover(x); rmWall(x); rmLogo(x); rmSq(x); if (x.lkey) data.lIgnored = [...new Set([...(data.lIgnored || []), x.lkey])]; if (x.appid) data.lIgnored = [...new Set([...(data.lIgnored || []), 'steam:' + x.appid])]; }
+      for (const x of data.games) if (ids.has(x.id)) { rmCover(x); rmWall(x); rmLogo(x); rmSq(x); rmBgm(x); if (x.lkey) data.lIgnored = [...new Set([...(data.lIgnored || []), x.lkey])]; if (x.appid) data.lIgnored = [...new Set([...(data.lIgnored || []), 'steam:' + x.appid])]; }
       data.games = data.games.filter(x => !ids.has(x.id)); data.lists.forEach(l => l.ids = l.ids.filter(i => !ids.has(i))); save(); return { ok: true, n: ids.size };
     }
-    case 'delete': if (g) { rmCover(g); rmWall(g); rmLogo(g); rmSq(g); if (g.lkey) data.lIgnored = [...new Set([...(data.lIgnored || []), g.lkey])]; if (g.appid) data.lIgnored = [...new Set([...(data.lIgnored || []), 'steam:' + g.appid])]; } data.games = data.games.filter(x => x.id !== b.id); data.lists.forEach(l => l.ids = l.ids.filter(i => i !== b.id)); save(); return { ok: true };
+    case 'delete': if (g) { rmCover(g); rmWall(g); rmLogo(g); rmSq(g); rmBgm(g); if (g.lkey) data.lIgnored = [...new Set([...(data.lIgnored || []), g.lkey])]; if (g.appid) data.lIgnored = [...new Set([...(data.lIgnored || []), 'steam:' + g.appid])]; } data.games = data.games.filter(x => x.id !== b.id); data.lists.forEach(l => l.ids = l.ids.filter(i => i !== b.id)); save(); return { ok: true };
     case 'config': data.config = { key: String(b.key || '').trim(), steamid: String(b.steamid || '').trim(), sgdb: b.sgdb || '', fam: b.fam || '', famOn: !!b.famOn, gh: b.gh || '', ghRepo: (b.ghRepo || '').trim() }; save(); return { ok: true };
     case 'sync': if (!data.config.key || !data.config.steamid) { msg = 'Preencha a chave da API e o SteamID da Steam.'; return { ok: true }; } msg = 'Sincronizando...'; steamSync(); return { ok: true };
     case 'refresh_stop': if (refreshing || busy) { stopRefresh = true; msg = 'Parando...'; } return { ok: true };
@@ -1110,6 +1169,35 @@ ipcMain.handle('api', async (_e, p, b) => {
     case 'sq_clear': if (g) { rmSq(g); save(); } return { ok: true };
     case 'wall_sgdb': { if (!g) return { error: 'Jogo não encontrado.' }; if (!/^https:\/\/[a-z0-9.-]*steamgriddb\.com\//i.test(String(b.url))) return { error: 'Link não permitido.' }; return await wallSave(g, b.url, 'wall'); }
     case 'logo_clear': if (g) { rmLogo(g); g.sgl = 1; save(); } return { ok: true };
+    case 'bgm_search': {
+      const q = String(b.q || '').trim().slice(0, 150); if (!q) return { items: [] };
+      try {
+        const j = JSON.parse(await ytRun(['--flat-playlist', '-J', 'ytsearch24:' + q], null, 90000));
+        return { items: (j.entries || []).filter(e => e && e.id && e.live_status !== 'is_live' && e.live_status !== 'is_upcoming' && !/\/shorts\//.test(e.url || '')).map(e => ({ id: e.id, t: e.title || '', ch: e.channel || e.uploader || '', d: Math.round(e.duration || 0) })) };
+      } catch (e) { return { error: e.message } }
+    }
+    case 'bgm_get': {
+      const id = String(b.vid || ''); if (!/^[\w-]{6,20}$/.test(id)) return { error: 'Vídeo inválido.' };
+      try { const f = await bgmGet(id); return { ok: true, file: f, url: pathToFileURL(path.join(BGM_TMP(), f)).href }; } catch (e) { bgmProg('', -1); return { error: 'Não consegui baixar: ' + e.message }; }
+    }
+    case 'bgm_set': {
+      if (!g) return { error: 'Salve o jogo primeiro.' };
+      const src = path.join(BGM_TMP(), path.basename(String(b.file || '')));
+      if (!b.file || !fs.existsSync(src)) return { error: 'Baixe a música de novo.' };
+      const nm = `${g.id}-bgm-${Date.now()}${(path.extname(src) || '.m4a').toLowerCase().slice(0, 6)}`;
+      try { fs.copyFileSync(src, path.join(COVERS(), nm)); } catch (e) { return { error: 'Não consegui salvar a música: ' + e.message }; }
+      rmBgm(g); g.bgm = nm; g.bgmName = String(b.name || '').slice(0, 200); if (b.vid) g.bgmVid = String(b.vid); save(); return { ok: true };
+    }
+    case 'bgm_pick': {
+      if (!g) return { error: 'Salve o jogo primeiro.' };
+      const r = await dialog.showOpenDialog(win, { title: 'Escolher música de fundo', properties: ['openFile'], filters: [{ name: 'Áudio', extensions: ['mp3', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'wav', 'flac', 'webm', 'mp4'] }, { name: 'Todos os arquivos', extensions: ['*'] }] });
+      if (r.canceled || !r.filePaths[0]) return { canceled: true };
+      const src = r.filePaths[0], nm = `${g.id}-bgm-${Date.now()}${(path.extname(src) || '.mp3').toLowerCase().slice(0, 6)}`;
+      try { fs.copyFileSync(src, path.join(COVERS(), nm)); } catch (e) { return { error: 'Não consegui copiar: ' + e.message }; }
+      rmBgm(g); g.bgm = nm; g.bgmName = path.basename(src, path.extname(src)); save(); return { ok: true };
+    }
+    case 'bgm_vol': if (g) { g.bgmVol = Math.max(0, Math.min(100, Math.round(+b.v || 0))); save(); } return { ok: true };
+    case 'bgm_clear': if (g) { rmBgm(g); save(); } return { ok: true };
     case 'wall_clear': if (g) { rmWall(g); save(); } return { ok: true };
     case 'cover_clear': if (g) { rmCover(g); g.sgc = 1; save(); } return { ok: true };
     case 'sgdb': {
@@ -1147,7 +1235,7 @@ ipcMain.handle('api', async (_e, p, b) => {
     case 'platform_purge': {
       const n = String(b.name || '').trim(); if (!n) return { ok: false };
       const ids = new Set((b.ids || []).map(String));
-      for (const x of data.games) if (ids.has(x.id)) { rmCover(x); rmWall(x); rmLogo(x); rmSq(x); }
+      for (const x of data.games) if (ids.has(x.id)) { rmCover(x); rmWall(x); rmLogo(x); rmSq(x); rmBgm(x); }
       data.games = data.games.filter(x => !ids.has(x.id)); data.lists.forEach(l => l.ids = l.ids.filter(i => !ids.has(i)));
       data.exclP = [...new Set([...(data.exclP || []), n])];
       data.sidePlats = (data.sidePlats || LCH.SIDE_DEF).filter(x => x !== n); data.sideCons = (data.sideCons || []).filter(x => x !== n);
