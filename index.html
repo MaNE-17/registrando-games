@@ -266,6 +266,13 @@ button.more{padding-left:12px;padding-right:12px;align-self:center}button.more{d
 .kyr{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln)}.kyr .kn{flex:1}.kyr .kn small{display:block;color:var(--mu);font-size:12px}.kyh{margin:22px 0 6px;font-size:14px}.kyb{min-width:150px;justify-content:center;font-family:ui-monospace,Consolas,monospace}.kyb.rec{border-color:var(--ac)!important;color:var(--ac)}
 #exd{width:min(520px,94vw)}#exd .cap{display:block;margin-bottom:8px}.exo{display:grid;grid-template-columns:1fr 1fr;gap:12px}.exo button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 10px;border-radius:12px;border:1px solid var(--ln)!important;background:var(--sf)}.exo button b{font-size:15px}.exo button span{font-size:12px;color:var(--mu)}.exo button.on{border-color:var(--ac)!important;background:color-mix(in srgb,var(--ac) 15%,var(--sf));box-shadow:0 0 0 1px var(--ac)}.exo i{display:block;border:2px solid currentColor;border-radius:4px;opacity:.75;margin-bottom:4px}.exv{width:30px;height:48px}.exh{width:56px;height:34px}.exo button.on i{color:var(--ac);opacity:1}.exf button{padding:12px 10px}
 #gpd{width:min(440px,94vw)}.gpl{display:flex;flex-direction:column;gap:8px}.gpl button{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;text-align:left;border:1px solid var(--ln)!important;background:var(--sf)}.gpl button:hover,.gpl button:focus-visible{border-color:var(--ac)!important}.gpi{width:26px;height:26px;display:grid;place-items:center;color:var(--ac)}.gpi svg{width:22px;height:22px}.gpn{display:flex;flex-direction:column;gap:2px}.gpn small{color:var(--mu);font-size:12px}
+#shd2{width:min(520px,94vw)}#shd2 .cap{display:block;margin-bottom:6px}
+#grid .shadd,#grid .shelf,#grid .shf-all{grid-column:1/-1}
+.shadd{display:flex;justify-content:center;padding:2px 0 6px}.shadd button{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:999px;border:1px dashed color-mix(in srgb,var(--ac) 60%,transparent)!important;color:var(--ac);background:color-mix(in srgb,var(--ac) 8%,transparent)}.shadd button:hover{background:color-mix(in srgb,var(--ac) 16%,transparent)}
+.shelf{min-width:0}.shf-h{display:flex;align-items:center;gap:10px;padding:0 2px 10px;border-bottom:1px solid var(--ln);margin-bottom:12px}.shf-h b{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}.shf-h .sp{flex:1}
+.shf-b{width:30px;height:30px;padding:0!important;display:grid;place-items:center;border-radius:8px;font-size:18px;line-height:1;color:var(--mu)}
+.shf-r{display:flex;gap:var(--gx);overflow-x:auto;overflow-y:visible;padding:8px 4px 26px;scroll-behavior:smooth;scrollbar-width:none}.shf-r::-webkit-scrollbar{height:0}.shf-r .card{flex:0 0 var(--w);width:var(--w)}.shf-e{padding:20px 4px}
+.shf-all{margin-top:6px}
 .lchips{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-top:22px}
 .prow{display:flex;gap:10px}.pdd{flex:1;min-width:0}
 .pdb{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;height:38px;padding:0 12px}.pdb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pdb .chv{flex:none;color:var(--mu)}
@@ -461,6 +468,11 @@ header .sw input{padding-right:30px}header svg{width:15px;height:15px}
 <label class="cap" style="margin-top:16px">Tipo de arquivo</label><div class="exo exf" id="ex_f"><button type="button" data-f="png"><b>PNG</b><span>Melhor qualidade</span></button><button type="button" data-f="jpg"><b>JPEG</b><span>Arquivo menor</span></button></div>
 <div class="acts2"><span class="sp"></span><button type="button" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="p" id="ex_ok">Exportar</button></div></dialog>
 <dialog id="gpd" aria-label="Escolher plataforma"><div class="dh"><b id="gp_t">Jogar por qual plataforma?</b><button type="button" class="xb" onclick="this.closest('dialog').close()" aria-label="Fechar" title="Fechar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><p class="mu" id="gp_s" style="margin:0 0 12px"></p><div class="gpl" id="gp_l"></div><label class="ck" id="gp_rm" style="margin-top:12px"><input type="checkbox" id="gp_rmc">Lembrar a escolha para este jogo</label></dialog>
+<dialog id="shd2" aria-label="Adicionar prateleira"><div class="dh"><b>Adicionar prateleira</b><button type="button" class="xb" onclick="this.closest('dialog').close()" aria-label="Fechar" title="Fechar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="exo sh2o"><button type="button" data-st2="fav"><b>Favoritos</b><span>Seus jogos favoritos</span></button><button type="button" data-st2="recent"><b>Recentes</b><span>Jogados por último</span></button><button type="button" data-st2="plat"><b>Por plataforma</b><span>Steam, Epic, PS2…</span></button><button type="button" data-st2="list"><b>De uma lista</b><span>Uma das suas listas</span></button></div>
+<div id="sh2_pw" hidden style="margin-top:14px"><label class="cap" for="sh2_p">Plataforma</label><select id="sh2_p" style="width:100%"></select></div>
+<div id="sh2_lw" hidden style="margin-top:14px"><label class="cap" for="sh2_l">Lista</label><select id="sh2_l" style="width:100%"></select></div>
+<div class="acts2"><span class="sp"></span><button type="button" onclick="this.closest('dialog').close()">Cancelar</button><button type="button" class="p" id="sh2_ok">Adicionar</button></div></dialog>
 <dialog id="ad"><div class="sgh"><b>Adicionar jogos à lista</b><input id="ad_q" placeholder="Buscar jogo" aria-label="Buscar jogo para adicionar"><span class="mu" id="ad_n"></span><span class="sp"></span><button type="button" id="ad_new" title="Cadastrar um jogo que ainda não está na sua biblioteca">+ Novo jogo</button><button onclick="AD.close()">Cancelar</button><button class="p" id="ad_ok" disabled>Adicionar</button></div><div class="lg" id="ad_g"></div></dialog>
 <dialog id="d">
 <div class="dh" id="d_h"><b id="d_title">Adicionar jogo</b><button type="button" id="d_x" class="xb" aria-label="Fechar" title="Fechar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -873,7 +885,7 @@ function renderIn(){
  grid.classList.toggle('groups',F.smart==='lists');grid.classList.toggle('bylist',BYL()||BYY());grid.classList.toggle('lvw',VIEW==='list'&&F.smart!=='lists');
  if(F.smart==='lists')renderGroups(grid);
  else if(VIEW==='list')renderLv(l,grid);
- else if(!l.length&&!t5on())grid.innerHTML=`<div class="empty">${S.games.length?'Nenhum jogo nesse filtro.':'Nada por aqui ainda. Importe da Steam em Configurações ou adicione um jogo.'}</div>`;
+ else if(!l.length&&!t5on()&&!shelfOn())grid.innerHTML=`<div class="empty">${S.games.length?'Nenhum jogo nesse filtro.':'Nada por aqui ainda. Importe da Steam em Configurações ou adicione um jogo.'}</div>`;
  else{
   const T5=t5on()?top5():[],lo=t5on()?l.filter(g=>!T5.includes(g.id)):l;
   const gp=BYL()?groupsByList(lo):BYY()?groupsByYear(lo):null,seq=gp?gp.flatMap(x=>[{hd:x},...x.games.map(g=>({g,k:g.id+'@'+(x.id||x.key)}))]):lo.map(g=>({g,k:g.id}));
@@ -883,9 +895,35 @@ function renderIn(){
    if(o){const a=o.el.querySelector('.cv img'),b=el.querySelector('.cv img');if(a&&b&&a.getAttribute('src')===b.getAttribute('src'))b.replaceWith(a)}
    CC.set(it.k,{el,h});return el});
   if(t5on())els.unshift(...t5Els(T5,lo.length));
+  if(shelfOn())els.unshift(...shelfEls(lo.length));
   const cur=[...grid.children];
   if(cur.length!==els.length||cur.some((c,i)=>c!==els[i])){const st=grid.scrollTop;grid.replaceChildren(...els);grid.scrollTop=st}}
  fbUi();if(!$('#fp').hidden)fpUi();yrBtn();if(!$('#yp').hidden)yrUi();qlUi(l);const n=$('#nl');if(n)n.focus()}
+// ---- Prateleiras (tela Instalados): fileiras de favoritos, recentes, por plataforma ou de uma lista ----
+let SHV=[];try{SHV=JSON.parse(localStorage.getItem('shelves'))||[]}catch{}
+const shelfOn=()=>INST&&!F.sp&&!F.list&&!FAV&&F.smart==='all';
+const shelfSave=()=>{try{localStorage.setItem('shelves',JSON.stringify(SHV))}catch{}CC.forEach((v,k)=>{if(k.startsWith('sh:'))CC.delete(k)});render()};
+const topOnly=g=>!(GP[g.id]&&GP[g.id]!==g.id)&&!g.hidden&&!g.cat;
+function shelfData(sh){let gs=[],t='';
+ if(sh.t==='fav'){t='Favoritos';gs=S.games.filter(g=>topOnly(g)&&g.fav).sort(NC)}
+ else if(sh.t==='recent'){t='Jogados recentemente';gs=S.games.filter(g=>topOnly(g)&&(grpOf(g)||[g]).some(x=>x.last_played)).sort((a,b)=>Math.max(...(grpOf(b)||[b]).map(x=>x.last_played||0))-Math.max(...(grpOf(a)||[a]).map(x=>x.last_played||0))).slice(0,30)}
+ else if(sh.t==='plat'){t=dispP(sh.v)||sh.v;gs=S.games.filter(g=>topOnly(g)&&(grpOf(g)||[g]).some(x=>canonP(x.platform)===sh.v)).sort(NC)}
+ else if(sh.t==='list'){const L=(S.lists||[]).find(l=>l.id===sh.v);t=L?L.name:'Lista apagada';const ids=L?L.ids:[];const seen=new Set();gs=ids.map(i=>S.games.find(g=>g.id===i)).filter(Boolean).map(g=>S.games.find(x=>x.id===(GP[g.id]||g.id))||g).filter(g=>!seen.has(g.id)&&seen.add(g.id))}
+ return {t,gs}}
+function shelfEls(nInst){const out=[];
+ const mk=(k,h,cls)=>{const o=CC.get(k);if(o&&o.h===h)return o.el;const t=document.createElement('template');t.innerHTML=h;const el=t.content.firstElementChild;CC.set(k,{el,h});return el};
+ out.push(mk('sh:add','<div class="shadd"><button type="button" id="sh_add"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar prateleira</button></div>'));
+ SHV.forEach((sh,i)=>{const d=shelfData(sh);out.push(mk('sh:'+i,`<section class="shelf" data-shi="${i}"><div class="shf-h"><b>${esc(d.t)}</b><span class="mu">${d.gs.length}</span><span class="sp"></span><button type="button" class="shf-b" data-shs="-1" title="Voltar" aria-label="Rolar para a esquerda">‹</button><button type="button" class="shf-b" data-shs="1" title="Avançar" aria-label="Rolar para a direita">›</button><button type="button" class="shf-b" data-shx="${i}" title="Remover prateleira" aria-label="Remover prateleira"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="shf-r">${d.gs.length?d.gs.map(card).join(''):'<div class="mu shf-e">Nenhum jogo aqui ainda.</div>'}</div></section>`))});
+ if(SHV.length)out.push(mk('sh:hd',`<div class="shf-h shf-all"><b>Instalados</b><span class="mu">${nInst}</span></div>`.replace('</span>',`</span>`)));
+ return out}
+function shelfAdd(){const d=$('#shd2'),pls=[...new Set(S.games.filter(g=>!g.hidden&&!g.cat).map(g=>canonP(g.platform)).filter(Boolean))].sort((a,b)=>dispP(a).localeCompare(dispP(b)));
+ $('#sh2_p').innerHTML=pls.map(p=>`<option value="${esc(p)}">${esc(dispP(p))}</option>`).join('');$('#sh2_l').innerHTML=(S.lists||[]).map(l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('')||'<option value="">Nenhuma lista criada</option>';
+ let T='fav';const ui=()=>{d.querySelectorAll('[data-st2]').forEach(b=>b.classList.toggle('on',b.dataset.st2===T));$('#sh2_pw').hidden=T!=='plat';$('#sh2_lw').hidden=T!=='list'};ui();
+ d.querySelector('.exo').onclick=e=>{const b=e.target.closest('[data-st2]');if(b){T=b.dataset.st2;ui()}};
+ $('#sh2_ok').onclick=()=>{const v=T==='plat'?$('#sh2_p').value:T==='list'?$('#sh2_l').value:'';if((T==='plat'||T==='list')&&!v)return;SHV.push({t:T,v});d.close();shelfSave()};d.showModal()}
+$('#grid').addEventListener('click',e=>{const a=e.target.closest('#sh_add');if(a){shelfAdd();return}
+ const x=e.target.closest('[data-shx]');if(x){SHV.splice(+x.dataset.shx,1);shelfSave();return}
+ const sc=e.target.closest('[data-shs]');if(sc){const r=sc.closest('.shelf').querySelector('.shf-r');r.scrollBy({left:+sc.dataset.shs*r.clientWidth*.85,behavior:'smooth'})}},true);
 let SEL=null,SELSIG='';
 const filterActive=()=>!!($('#q').value.trim()||F.status||F.platform||F.sp||F.genre||F.list||INST||FAV||YR);
 function qlUi(l){const n=SEL?SEL.size:l.length,show=!!SEL&&F.smart!=='lists'&&n>0;$('#ql').hidden=!show;if(show)$('#ql').textContent=SEL?`+ Criar lista rápida (${SEL.size})`:'+ Criar lista rápida'}
