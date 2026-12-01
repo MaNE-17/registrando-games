@@ -432,6 +432,16 @@ function pbParse(b) {
 }
 
 // Pastas de cache possiveis: %LOCALAPPDATA% (versoes novas) ou a pasta de instalacao do Ubisoft Connect (versoes antigas)
+function ubiName(y) {
+  const g = re => (y.match(re) || [])[1];
+  let n = (g(/^  name:\s*"?(.*?)"?\s*$/m) || '').trim();
+  if (n && /^[A-Za-z_0-9]+$/.test(n) && /localizations/.test(y)) {
+    const m = y.match(new RegExp('^\\s+' + n.replace(/[^\w]/g, '') + ':\\s*"?(.*?)"?\\s*$', 'm'));
+    if (m) n = m[1];
+  }
+  return n.replace(/^'(.*)'$/, '$1');
+}
+
 async function ubisoftCaches() {
   const out = [];
   if (process.env.RG_UBI_DIR) return [process.env.RG_UBI_DIR];
