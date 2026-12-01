@@ -3497,3 +3497,14 @@ body.padnav:not(.bpon) {
   padding: 0.3vh 0.8vh;
   border-radius: 0.6vh;
 }
+
+/* detalhes do jogo: logo, informações e botões em metade do tamanho (mais papel de parede à mostra) */
+#bp .dt-c {
+  gap: 1.3vh;
+}
+#bp .dt-c > * {
+  zoom: 0.5;
+}
+#bp .dt-c > .dt-b {
+  zoom: 0.42;
+}

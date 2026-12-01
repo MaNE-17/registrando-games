@@ -884,10 +884,11 @@ function wpKeep(g) {
       if (fs.statSync(f).size === buf.length && fs.readFileSync(f).equals(buf)) return (g.wallLib = d + '/' + n);
     }
     const ext = (path.extname(g.wall) || '.jpg').toLowerCase();
-    let i = 1,
-      n;
-    do n = `Wallpaper ${i++}${ext}`;
-    while (fs.existsSync(path.join(dir, n)));
+    // numera sem repetir o nome mesmo com extensão diferente (Wallpaper 1.jpg e Wallpaper 1.png)
+    const usados = new Set(fs.readdirSync(dir).map(x => x.replace(/\.[^.]+$/, '').toLowerCase()));
+    let i = 1;
+    while (usados.has('wallpaper ' + i)) i++;
+    const n = `Wallpaper ${i}${ext}`;
     fs.writeFileSync(path.join(dir, n), buf);
     return (g.wallLib = d + '/' + n);
   } catch {

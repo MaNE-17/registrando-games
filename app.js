@@ -3879,14 +3879,16 @@ $('#sg_g').onclick = async e => {
       $('#sg_i').textContent = r.error;
       return;
     }
-    SGS.gen++;
-    SGD.close();
+    // continua na tela: dá para trocar de novo na hora se escolheu errado
     if (r.tmp) {
       pendWall = r.tmp;
       $('#look_msg').textContent = 'Wallpaper escolhido: será aplicado ao salvar.';
-    }
+      $('#sg_i').textContent = 'Wallpaper escolhido: será aplicado ao salvar.';
+    } else $('#sg_i').textContent = 'Wallpaper aplicado. Pode escolher outro se quiser.';
+    $('#sg_rmlogo').hidden = false;
     await load();
     if (D.open && typeof paintD === 'function') paintD();
+    wpMine();
     return;
   }
   if (SGS.kind === 'logo' && SGS.id === 'novo') {
@@ -6609,6 +6611,16 @@ $('#sg_pc').onclick = async () => {
   }
   const r = await api('pick_img');
   if (!r.data) return;
+  if (k === 'wall' && cur) {
+    const x = await api('img_local', { id: cur, kind: k, data: r.data });
+    if (x.error) return note(x.error);
+    $('#sg_i').textContent = 'Wallpaper aplicado. Pode escolher outro se quiser.';
+    $('#sg_rmlogo').hidden = false;
+    await load();
+    if (D.open) paintD();
+    wpMine();
+    return;
+  }
   SGS.gen++;
   SGD.close();
   if (!cur) {

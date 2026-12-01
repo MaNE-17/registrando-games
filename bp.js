@@ -2485,6 +2485,15 @@
         if (!f.data) throw 0;
         await api('cover_data', { id: ov.g.id, data: await toCover(f.data) });
       }
+      // papel de parede: continua na lista para trocar de novo se escolheu errado
+      if (ov.kind === 'hero' || ov.kind === 'abyss') {
+        await load();
+        BGL = '';
+        bpPaint(true);
+        if (BP.ov === ov) ovRender();
+        bpToast('Papel de parede trocado!');
+        return;
+      }
       ovClose(true);
       BGL = '';
       await load();
