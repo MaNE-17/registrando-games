@@ -3004,11 +3004,6 @@ body.bp-lv #bp .dt-g {
   animation: riFade 0.5s ease 0.9s forwards;
   z-index: 3;
 }
-#rgintro .ri-skip .gl,
-#rgintro .ri-skip svg {
-  height: 2.6vh;
-  width: auto;
-}
 .ri-def .ri-glow {
   position: absolute;
   left: 50%;
@@ -3409,4 +3404,75 @@ body.padnav:not(.bpon) {
   width: auto !important;
   padding: 0 0.7vh !important;
   border-radius: 0.6vh;
+}
+
+/* prompts: símbolo/letra no centro exato da bolinha */
+.g > .gt,
+#bp .g > .gt {
+  all: unset;
+  display: block;
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+  white-space: nowrap;
+}
+#bp .g,
+#rgintro .g {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+#bp .g.gp svg,
+#rgintro .g.gp svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* letras do Xbox/Nintendo maiores, como no controle */
+#bp:not(.st-kb) .bp-foot .g:not(.sh):not(.g-r3):not(.g-l3):not(.g-lb):not(.g-rb):not(.g-lt):not(.g-rt),
+#bp:not(.st-kb) .bo-f .g:not(.sh):not(.g-r3):not(.g-l3):not(.g-lb):not(.g-rb):not(.g-lt):not(.g-rt) {
+  font-size: 1.75vh !important;
+  font-weight: 700 !important;
+}
+/* "Pular" da intro: mesma bolinha redonda do rodapé do BP */
+#rgintro .ri-skip .g {
+  height: 3vh;
+  min-width: 3vh;
+  font-size: 1.85vh;
+  font-weight: 700;
+  margin: 0;
+}
+#rgintro .ri-skip .g.gp,
+#rgintro .ri-skip .g:not(.sh) {
+  width: 3vh;
+  padding: 0;
+  border-radius: 50%;
+}
+#rgintro .ri-skip .g.sh {
+  padding: 0 0.8vh;
+  border-radius: 0.6vh;
+  font-size: 1.3vh;
+}
+#rgintro .st-ps5 .g.gp {
+  background: #fff;
+  color: #0b0d12;
+}
+#rgintro .st-ps4 .g.gp {
+  background: #1d2230;
+  color: #7fb1ff;
+}
+#rgintro .ri-skip .g {
+  color: #111;
+  border: 0;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: default;
+}
+#rgintro .st-xbox .g-a {
+  color: #fff;
+}
+/* teclado: teclas sempre quadradas (nunca bolinha) */
+#bp.st-kb .g,
+#rgintro .st-kb .g {
+  border-radius: 0.6vh !important;
 }

@@ -112,7 +112,12 @@ body.md-on #bk { background: #000000d8; }
 body.vw-on .ft { display: none; }
 body.padnav, body.padnav * { cursor: none !important; }
 body.padnav #sb, body.padnav #md, body.padnav #vw, body.padnav .ft { pointer-events: none; }
-.gp { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 13px; background: #ffffff26; color: #fff; font-style: normal; font-size: 12px; font-weight: 800; }
+.gp { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 13px; background: #ffffff26; color: #fff; font-style: normal; font-size: 12px; font-weight: 800; line-height: 1; flex: none; }
+.gp > b { display: block; font: inherit; line-height: 1; text-box: trim-both cap alphabetic; white-space: nowrap; }
+.gp.rd { width: 26px; padding: 0; border-radius: 50%; font-size: 15px; font-weight: 700; }
+.gp.ps svg { display: block; width: 100%; height: 100%; }
+.gp.ps5 { background: #fff; color: #0b0d12; }
+.gp.ps4 { background: #1d2230; }
 .gp.kb { border-radius: 6px; font-size: 11px; min-width: 28px; }
 </style>
 </head>
@@ -242,15 +247,25 @@ function vprompts() {
 // ---- prompts no estilo do dispositivo (Xbox, PlayStation, Nintendo ou teclado/mouse) ----
 let PSTY = 'xbox';
 const GL = {
-  xbox: { a: ['A', '#3fb950'], b: ['B', '#e5484d'], x: ['X', '#3b82f6'], y: ['Y', '#f5b301'], lb: ['LB'], rb: ['RB'] },
-  ps: { a: ['✕', '#7aa7ff'], b: ['○', '#ff6b6b'], x: ['□', '#e07bd6'], y: ['△', '#3ccf9c'], lb: ['L1'], rb: ['R1'] },
+  xbox: { a: ['A', '#3fb950'], b: ['B', '#e5484d'], x: ['X', '#3b82f6'], y: ['Y', '#f5b301', '#111'], lb: ['LB'], rb: ['RB'] },
+  ps: { lb: ['L1'], rb: ['R1'] },
   nin: { a: ['B'], b: ['A'], x: ['Y'], y: ['X'], lb: ['L'], rb: ['R'] }
 };
+// símbolos do PlayStation (mesmos do BP), centralizados no viewBox 24x24
+const PSY = {
+  a: ['<path d="M6.6 6.6l10.8 10.8M17.4 6.6L6.6 17.4"/>', '#7fb1ff'],
+  b: ['<circle cx="12" cy="12" r="6.1"/>', '#ff6b6b'],
+  x: ['<rect x="6.5" y="6.5" width="11" height="11" rx=".5"/>', '#f19fd3'],
+  y: ['<path d="M12 5.9l6.4 10.9H5.6z"/>', '#4fe0a6']
+};
+let PS4 = false;
 const KBL = { a: 'Enter', b: 'Esc', x: 'Del', y: 'P', lb: '←', rb: '→' };
 const gl = (k, kb) => {
-  if (PSTY === 'kb') return `<i class="gp kb">${esc(kb || KBL[k] || k)}</i>`;
+  if (PSTY === 'kb') return `<i class="gp kb"><b>${esc(kb || KBL[k] || k)}</b></i>`;
+  if (PSTY === 'ps' && PSY[k])
+    return `<i class="gp rd ps ${PS4 ? 'ps4' : 'ps5'}"${PS4 ? ` style="color:${PSY[k][1]}"` : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${PSY[k][0]}</svg></i>`;
   const v = (GL[PSTY] || GL.xbox)[k] || [k];
-  return `<i class="gp" style="${v[1] ? 'background:' + v[1] : ''}">${v[0]}</i>`;
+  return `<i class="gp${v[0].length === 1 ? ' rd' : ''}" style="${v[1] ? 'background:' + v[1] + ';' : ''}${v[2] ? 'color:' + v[2] : ''}"><b>${v[0]}</b></i>`;
 };
 function setSty(s) { if (s === PSTY) return; PSTY = s; if (D) { foot(); if (!$('#vw').hidden) vprompts(); } }
 function foot() {
@@ -310,7 +325,11 @@ window.bridge.onPad(m => {
   if (m.type || m.south) {
     const t = String(m.type || '').toLowerCase(), so = String(m.south || '').toLowerCase(),
       ns = /ps3|ps4|ps5|dualshock|dualsense|playstation/.test(t) || so === 'cross' ? 'ps' : /nintendo|switch|joycon/.test(t) || so === 'b' ? 'nin' : 'xbox';
-    if (m.t === 'down' || m.t === 'conn') setSty(ns);
+    if (m.t === 'down' || m.t === 'conn') {
+      const p4 = ns === 'ps' && /ps3|ps4|dualshock/.test(t);
+      if (p4 !== PS4) { PS4 = p4; PSTY = ''; }
+      setSty(ns);
+    }
   }
   if (m.t === 'ovl_open') { ZONE = 'sb'; SI = 0; GI = 0; KILL = false; VI = -1; $('#vw').hidden = true; document.body.classList.remove('vw-on'); $('#md').hidden = true; refresh(); return; }
   if (m.t === 'ovl_refresh') return refresh();

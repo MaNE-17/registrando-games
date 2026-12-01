@@ -165,14 +165,15 @@
     nin: { a: 'B', b: 'A', x: 'Y', y: 'X', lb: 'L', rb: 'R', start: '+', lt: 'ZL', rt: 'ZR', r3: 'RS', l3: 'LS' },
     kb: { a: 'Enter', b: 'Esc', x: 'F', y: 'R', lb: 'Q', rb: 'E', start: 'O', lt: 'PgUp', rt: 'PgDn', r3: 'M', l3: 'H' }
   };
+  // símbolos do PlayStation desenhados no centro exato do viewBox (24x24), grandes como no DualSense/DualShock 4
   const PSY = {
-    a: '<path d="M7.5 7.5l9 9M16.5 7.5l-9 9"/>',
-    b: '<circle cx="12" cy="12" r="5.2"/>',
-    x: '<rect x="7.3" y="7.3" width="9.4" height="9.4" rx=".6"/>',
-    y: '<path d="M12 6.6l5.6 9.8H6.4z"/>'
+    a: '<path d="M6.6 6.6l10.8 10.8M17.4 6.6L6.6 17.4"/>',
+    b: '<circle cx="12" cy="12" r="6.1"/>',
+    x: '<rect x="6.5" y="6.5" width="11" height="11" rx=".5"/>',
+    y: '<path d="M12 5.9l6.4 10.9H5.6z"/>'
   };
   const PSV = d =>
-    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
   const glyph = k => {
     const P = BP.style === 'ps5' || BP.style === 'ps4';
     if (P && PSY[k]) return `<i class="g g-${k} gp">${PSV(PSY[k])}</i>`;
@@ -180,7 +181,7 @@
       return `<i class="g g-start gp5o"><svg viewBox="0 0 14 26" fill="currentColor" aria-hidden="true"><rect x="2" y="1" width="10" height="2" rx="1"/><rect x="2" y="4.6" width="10" height="2" rx="1"/><rect x="2" y="8.2" width="10" height="2" rx="1"/><path d="M3.2 12h7.6l1 11.2a2.6 2.6 0 0 1-2.6 2.8H4.8a2.6 2.6 0 0 1-2.6-2.8z"/></svg></i>`;
     if (BP.style === 'ps4' && k === 'start') return `<i class="g g-start gp4o">OPTIONS</i>`;
     const t = (BPGL[BP.style] || BPGL.xbox)[k] || k;
-    return `<i class="g g-${k}${t.length > 2 ? ' sh' : ''}">${t}</i>`;
+    return `<i class="g g-${k}${t.length > 2 ? ' sh' : ''}"><b class="gt">${t}</b></i>`;
   };
   function bpStyleFrom(m) {
     const t = String(m.type || '').toLowerCase(),
@@ -1800,7 +1801,7 @@
     el.id = 'rgintro';
     const ac = (getComputedStyle(document.documentElement).getPropertyValue('--ac') || '').trim() || '#52c889';
     el.style.setProperty('--ia', ac);
-    const sk = `<div class="ri-skip">${typeof glyph === 'function' ? glyph('a') : ''}<span>Pular</span></div>`;
+    const sk = `<div class="ri-skip st-${esc(BP.style || 'xbox')}">${typeof glyph === 'function' ? glyph('a') : ''}<span>Pular</span></div>`;
     INTRO = { el, t0: performance.now(), tm: 0 };
     if (mode === 'custom' && c.introUrl) {
       el.className = 'ri-vid';
