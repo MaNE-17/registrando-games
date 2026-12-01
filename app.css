@@ -5208,10 +5208,16 @@ header svg {
 #grid.prof .pf-ban {
   aspect-ratio: auto;
   height: min(20vw, 26vh);
+  min-height: 160px;
 }
-.pf-cont,
 #grid.prof .t5 {
   width: min(100%, calc(5 * var(--pw) + 4 * var(--gx, 18px) + 44px));
+}
+/* Continuar jogando: 7 jogos, da borda da foto do perfil até a borda do botão Editar perfil */
+#grid.prof .pf-cont {
+  width: min(100%, 1456px);
+  max-width: none;
+  padding: 0 22px;
 }
 #grid.prof .t5 {
   align-items: stretch;
@@ -5260,7 +5266,7 @@ header svg {
   gap: var(--gx, 18px);
 }
 .pf-row .card {
-  flex: 0 0 calc((100% - 4 * var(--gx, 18px)) / 5);
+  flex: 0 0 calc((100% - 6 * var(--gx, 18px)) / 7);
   min-width: 0;
 }
 #grid.prof .t5 {

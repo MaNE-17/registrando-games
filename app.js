@@ -6210,7 +6210,7 @@ function profData() {
     most,
     recent: T.filter(recOk)
       .sort((a, b) => recLP(b) - recLP(a))
-      .slice(0, 15)
+      .slice(0, 21)
   };
 }
 function profBanner() {
@@ -6282,12 +6282,12 @@ function renderProf(grid) {
       mk(
         'h:pfc',
         (() => {
-          const np = Math.ceil(d.recent.length / 5);
+          const np = Math.ceil(d.recent.length / 7);
           PFP = Math.max(0, Math.min(PFP, np - 1));
           const ar = (k, dis, p) =>
             `<button type="button" data-pf="${k}"${dis ? ' disabled' : ''} aria-label="${k === 'prev' ? 'Anteriores' : 'Próximos'}" title="${k === 'prev' ? 'Anteriores' : 'Próximos'}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg></button>`;
           return `<div class="pf-sec pf-cont"><div class="pf-ch"><h3>Continuar jogando</h3>${np > 1 ? ar('prev', PFP === 0, 'm15 18-6-6 6-6') + ar('next', PFP >= np - 1, 'm9 18 6-6-6-6') : ''}</div><div class="pf-row">${d.recent
-            .slice(PFP * 5, PFP * 5 + 5)
+            .slice(PFP * 7, PFP * 7 + 7)
             .map(g => card(g))
             .join('')}</div></div>`;
         })()
@@ -6309,7 +6309,7 @@ function profFit() {
   const g = grid.getBoundingClientRect(),
     bottom = row.getBoundingClientRect().bottom - g.top + grid.scrollTop,
     gap = grid.clientHeight - bottom - 24;
-  if (gap > 0) ban.style.height = Math.min(ban.offsetHeight + gap, innerHeight * 0.6) + 'px';
+  if (gap) ban.style.height = Math.max(160, Math.min(ban.offsetHeight + gap, innerHeight * 0.6)) + 'px';
 }
 addEventListener('resize', () => PROF && requestAnimationFrame(profFit));
 // ---- Editar perfil ----
