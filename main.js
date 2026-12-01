@@ -3781,7 +3781,8 @@ function padStart() {
         return;
       }
       // So repassa os botoes (inclusive o Home) quando o app esta em primeiro plano
-      if ((m.t === 'down' || m.t === 'up') && !win.isFocused()) return;
+      // gravando um atalho: entrega mesmo sem foco (o botão Xbox pode abrir a Game Bar e tirar o foco do app no meio da gravação)
+      if ((m.t === 'down' || m.t === 'up') && !win.isFocused() && !PADREC) return;
       win.webContents.send('pad', m);
     });
     pr.on('exit', () => {
