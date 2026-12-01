@@ -435,9 +435,6 @@ header .sw input{padding-right:30px}header svg{width:15px;height:15px}
 #c .pbar{height:10px;border-radius:6px;background:var(--ln);overflow:hidden;margin:10px 0 6px}#c .pfill{height:100%;width:0;background:var(--ac);border-radius:6px;transition:width .2s}
 #updb{position:fixed;right:18px;bottom:18px;z-index:250;display:flex;align-items:center;gap:12px;max-width:min(440px,92vw);padding:12px 14px;border:1px solid var(--ac);border-radius:12px;background:var(--sf);box-shadow:0 10px 30px #0006;font-size:14px}
 #updb[hidden]{display:none}#updb b{color:var(--ac)}#updb .sp{flex:1}
-/* desfoque no rodape da pagina (opcional) */
-.fxb main{position:relative}
-.fxb main::after{content:"";position:absolute;left:0;right:var(--fxr,0px);bottom:0;height:76px;z-index:5;pointer-events:none;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--bg) 60%,transparent));-webkit-mask-image:linear-gradient(to bottom,transparent,#000 80%);mask-image:linear-gradient(to bottom,transparent,#000 80%)}
 </style>
 <header><div class="brand"><img class="blg blg-l" src="assets/logo-black.png" alt=""><img class="blg blg-d" src="assets/logo-white.png" alt=""><div class="wm" aria-label="Registrando Games"><span class="w1">REGISTRANDO</span><span class="w2">GAMES</span></div><div class="rgi" aria-hidden="true"><span class="w1">R</span><span class="w2">G</span></div></div><div class="spc spc0" aria-hidden="true"></div>
 
@@ -851,7 +848,7 @@ function closeDet(){if(!DET)return;const id=DET;DET=null;CC.clear();const g0=$('
 function renderDet(grid){const g=S.games.find(x=>x.id===DET);LSEL=DET;const ph=rpHtml(g);let rp=grid.querySelector('#rp');
  if(!rp||!grid.querySelector('.dback')){grid.innerHTML=`<button type="button" class="dback" onclick="closeDet()" title="Voltar (Esc)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Voltar</button><div class="rp" id="rp"></div>`;rp=$('#rp');RPH=null}
  if(ph!==RPH){rp.innerHTML=ph;RPH=ph}}
-function render(){const g0=$('#grid'),st0=g0.scrollTop;try{renderIn()}finally{if(g0.scrollTop!==st0)g0.scrollTop=st0;if(FXB)fxSb()}}
+function render(){const g0=$('#grid'),st0=g0.scrollTop;try{renderIn()}finally{if(g0.scrollTop!==st0)g0.scrollTop=st0}}
 function renderIn(){
  const sig=JSON.stringify([F.smart,F.sp,F.status,F.platform,F.genre,F.list,$('#q').value,INST,YR,FAV]);if(sig!==SELSIG){SEL=null;SELSIG=sig}
  side();const grid=$('#grid');
@@ -1197,11 +1194,6 @@ function paintMc(){document.body.classList.toggle('nomc',!MC);$('#mcv').checked=
 $('#mcv').onchange=()=>{MC=$('#mcv').checked;try{localStorage.setItem('mc',MC?'1':'0')}catch{}paintMc()};
 paintSb();paintMc();
 let BOLD=false;try{BOLD=localStorage.getItem('bold')==='1'}catch{}
-let FXB=false;
-function fxSb(){const g=$('#grid');document.documentElement.style.setProperty('--fxr',Math.max(0,g.offsetWidth-g.clientWidth)+'px')}
-function paintFxb(){document.body.classList.toggle('fxb',FXB);fxSb()}
-addEventListener('resize',fxSb);
-paintFxb();
 // Capas: borda colorida (desligada por padrao) e efeito reflexivo ao passar o mouse (ligado por padrao)
 let CBD=true,RFX=true;try{CBD=localStorage.getItem('cbord')!=='0';RFX=localStorage.getItem('rfx')!=='0'}catch{}
 function paintCv(){document.body.classList.toggle('cbord',CBD);document.body.classList.toggle('rfx',RFX);$('#cbord').checked=CBD;$('#rfxc').checked=RFX}
