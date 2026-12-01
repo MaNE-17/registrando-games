@@ -159,11 +159,11 @@
 
   // ---- rotulos dos botoes conforme o controle ----
   const BPGL = {
-    xbox: { a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'LB', rb: 'RB', start: '☰', lt: 'LT', rt: 'RT', r3: 'RS' },
-    ps5: { lb: 'L1', rb: 'R1', lt: 'L2', rt: 'R2', r3: 'R3' },
-    ps4: { lb: 'L1', rb: 'R1', lt: 'L2', rt: 'R2', r3: 'R3' },
-    nin: { a: 'B', b: 'A', x: 'Y', y: 'X', lb: 'L', rb: 'R', start: '+', lt: 'ZL', rt: 'ZR', r3: 'RS' },
-    kb: { a: 'Enter', b: 'Esc', x: 'F', y: 'R', lb: 'Q', rb: 'E', start: 'O', lt: 'PgUp', rt: 'PgDn', r3: 'M' }
+    xbox: { a: 'A', b: 'B', x: 'X', y: 'Y', lb: 'LB', rb: 'RB', start: '☰', lt: 'LT', rt: 'RT', r3: 'RS', l3: 'LS' },
+    ps5: { lb: 'L1', rb: 'R1', lt: 'L2', rt: 'R2', r3: 'R3', l3: 'L3' },
+    ps4: { lb: 'L1', rb: 'R1', lt: 'L2', rt: 'R2', r3: 'R3', l3: 'L3' },
+    nin: { a: 'B', b: 'A', x: 'Y', y: 'X', lb: 'L', rb: 'R', start: '+', lt: 'ZL', rt: 'ZR', r3: 'RS', l3: 'LS' },
+    kb: { a: 'Enter', b: 'Esc', x: 'F', y: 'R', lb: 'Q', rb: 'E', start: 'O', lt: 'PgUp', rt: 'PgDn', r3: 'M', l3: 'H' }
   };
   const PSY = {
     a: '<path d="M7.5 7.5l9 9M16.5 7.5l-9 9"/>',
@@ -216,7 +216,8 @@
       (BP.sq ? ' sqm' : '') +
       (bpEl.classList.contains('ov-light') ? ' ov-light' : '') +
       (bpEl.classList.contains('tab-f') ? ' tab-f' : '') +
-      (bpEl.classList.contains('top-f') ? ' top-f' : '');
+      (bpEl.classList.contains('top-f') ? ' top-f' : '') +
+      (bpEl.classList.contains('zen') ? ' zen' : '');
   }
 
   // ---- utilidades de jogo ----
@@ -935,6 +936,7 @@
         [glyph('b'), 'Voltar']
       ];
     if (!BP.kb && /^(home|lib|det|srch)$/.test(BP.scr) && bgmHas()) h.unshift([glyph('r3'), BGMMUTE ? 'Ativar música' : 'Mutar música']);
+    if (!BP.kb && !BP.ov && /^(home|det)$/.test(BP.scr)) h.unshift([glyph('l3'), 'Ver fundo']);
     bq('#bpfoot').innerHTML = h
       .map(([g, t]) => {
         const k = (g.match(/g-(\w+)/) || [])[1] || '';
@@ -3821,6 +3823,15 @@
       if (k === 'a' || k === 'b' || k === 'start') introEnd();
       return;
     }
+    // L3 (ou H): esconde a interface e deixa só o fundo (imagem ou vídeo). Qualquer botão traz de volta
+    if (bpEl.classList.contains('zen')) {
+      bpEl.classList.remove('zen');
+      return;
+    }
+    if (k === 'l3') {
+      if (!BP.kb && !BP.ov && !BP.side.open && /^(home|det)$/.test(BP.scr)) bpEl.classList.add('zen');
+      return;
+    }
     if (k === 'r3') {
       if (!BP.kb) bgmMute();
       return;
@@ -4052,7 +4063,8 @@
     guide: 'guide',
     rsUp: 'sup',
     rsDown: 'sdown',
-    rightStick: 'r3'
+    rightStick: 'r3',
+    leftStick: 'l3'
   };
   const REP = {},
     RPT = new Set(['up', 'down', 'left', 'right', 'sup', 'sdown', 'lt', 'rt']);
@@ -4347,6 +4359,8 @@
   const BPK = {
     m: 'r3',
     M: 'r3',
+    h: 'l3',
+    H: 'l3',
     f: 'x',
     F: 'x',
     r: 'y',
