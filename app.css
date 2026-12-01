@@ -5236,7 +5236,7 @@ header svg {
   color: var(--ac);
 }
 #grid.prof .t5r {
-  padding-top: 30px;
+  padding-top: 17px;
 }
 #grid.prof .t5s {
   flex-basis: calc((100% - 4 * var(--gx, 18px)) / 5);

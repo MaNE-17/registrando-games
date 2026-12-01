@@ -6032,7 +6032,7 @@ D.addEventListener('close', () =>
   }, 50)
 );
 
-// ---- Top 5 jogos da vida ----
+// ---- Top 5 favoritos ----
 const top5 = () => {
   const ok = new Set(S.games.map(g => g.id));
   return (S.top5 || []).filter(id => ok.has(id)).slice(0, 5);
@@ -6073,7 +6073,7 @@ function t5Els(ids, nOther) {
       return `<button type="button" class="t5s t5e" data-t5add="${i}" aria-label="Escolher jogo para a posição ${i + 1}"><span>+</span>Escolher jogo</button>`;
     return `<div class="t5s${i === 0 ? ' gold' : ''}" data-t5="${g.id}" data-pos="${i}">${i === 0 ? CROWN : ''}${card(g)}<span class="t5n">${i + 1}</span><button type="button" class="t5x" data-t5x="${g.id}" title="Tirar do top 5" aria-label="Tirar do top 5">×</button></div>`;
   }).join('');
-  const out = [mk('h:t5', `<div class="t5"><div class="t5h">Top 5 jogos da vida</div><div class="t5r">${slots}</div></div>`)];
+  const out = [mk('h:t5', `<div class="t5"><div class="t5h">Top 5 favoritos</div><div class="t5r">${slots}</div></div>`)];
   if (nOther) out.push(mk('h:t5o', '<div class="t5o">Outros favoritos</div>'));
   return out;
 }
@@ -6595,7 +6595,7 @@ async function profExport() {
   // Top 5
   c.fillStyle = '#f5c542';
   c.font = `800 22px ${FNT}`;
-  c.fillText('TOP 5 JOGOS DA VIDA', 80, 470);
+  c.fillText('TOP 5 FAVORITOS', 80, 470);
   const cw = 260,
     chh = 390,
     gap = (W - 160 - cw * 5) / 4;
