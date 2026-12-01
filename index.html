@@ -130,7 +130,7 @@ button.p:hover:not(:disabled),button.on:hover{filter:brightness(1.1)}
 aside{display:flex;flex-direction:column}#side{flex:1;display:flex;flex-direction:column}
 .lb{display:flex;align-items:center;gap:9px;font-style:normal}
 .it{transition:background .15s,color .15s}.it:hover{background:color-mix(in srgb,var(--ac) 14%,var(--sf));color:var(--ac)}.it.on:hover{color:var(--ac)}.it:hover span{color:inherit}
-.card{transition:transform .28s cubic-bezier(.2,.8,.2,1)}.card:hover{transform:translateY(-8px)}
+.card{transition:transform .28s cubic-bezier(.2,.8,.2,1)}.card:hover{transform:perspective(700px) rotateX(8deg) scale(1.04)}
 .rfx .card .cv{position:relative;overflow:hidden}
 .rfx .card .cv::after{content:"";position:absolute;inset:-2px;z-index:1;pointer-events:none;opacity:0;border-radius:inherit;
  background:linear-gradient(150deg,rgba(255,255,255,.34) 0%,rgba(255,255,255,.16) 22%,rgba(255,255,255,.05) 40%,transparent 52%);
