@@ -452,7 +452,7 @@ header .sw input{padding-right:30px}header svg{width:15px;height:15px}
 <div id="sbrs" class="rsz" title="Arraste para mudar a largura da barra lateral"></div>
 <main><div id="grid"></div></main></div>
 <footer id="pgf"><span id="ver" class="ver"></span></footer>
-<div id="vp" class="pop" hidden><label>Tema</label><select id="th_mode" style="width:100%"><option value="auto">Automático (sistema)</option><option value="light">Claro</option><option value="dark">Escuro</option></select><label class="ck" style="margin-top:12px"><input type="checkbox" id="bold">Fonte em negrito (mais legível)</label><label>Cor de destaque</label><div class="sws" id="swa"></div><label>Mostrar nas capas</label><label class="ck"><input type="checkbox" id="in_nm">Nome</label><label class="ck"><input type="checkbox" id="in_st">Status</label><label class="ck"><input type="checkbox" id="in_ti">Tempo de jogo</label><label class="ck"><input type="checkbox" id="in_pl">Plataforma</label><label class="ck"><input type="checkbox" id="mcv">Nota</label><label class="ck"><input type="checkbox" id="fxb">Desfoque no rodapé da página</label><label class="ck"><input type="checkbox" id="cbord">Borda colorida nas capas</label><label class="ck"><input type="checkbox" id="rfxc">Efeito reflexivo nas capas</label><label>Espaço horizontal · <b id="gxv"></b></label><input type="range" id="gx" min="0" max="48"><label>Espaço vertical · <b id="gyv"></b></label><input type="range" id="gy" min="0" max="64"><label for="sb_side">Posição da barra lateral</label><select id="sb_side" style="width:100%"><option value="l">Esquerda</option><option value="r">Direita</option></select><label>Largura da busca · <b id="swv"></b></label><input type="range" id="swr" min="120" max="480"><button id="ord_reset" style="width:100%;margin-top:14px">Restaurar posições dos botões</button><div class="acts" style="justify-content:flex-start"><button onclick="resetSp()">Restaurar espaçamento</button></div></div>
+<div id="vp" class="pop" hidden><label>Tema</label><select id="th_mode" style="width:100%"><option value="auto">Automático (sistema)</option><option value="light">Claro</option><option value="dark">Escuro</option></select><label class="ck" style="margin-top:12px"><input type="checkbox" id="bold">Fonte em negrito (mais legível)</label><label>Cor de destaque</label><div class="sws" id="swa"></div><label>Mostrar nas capas</label><label class="ck"><input type="checkbox" id="in_nm">Nome</label><label class="ck"><input type="checkbox" id="in_st">Status</label><label class="ck"><input type="checkbox" id="in_ti">Tempo de jogo</label><label class="ck"><input type="checkbox" id="in_pl">Plataforma</label><label class="ck"><input type="checkbox" id="mcv">Nota</label><label class="ck"><input type="checkbox" id="cbord">Borda colorida nas capas</label><label class="ck"><input type="checkbox" id="rfxc">Efeito reflexivo nas capas</label><label>Espaço horizontal · <b id="gxv"></b></label><input type="range" id="gx" min="0" max="48"><label>Espaço vertical · <b id="gyv"></b></label><input type="range" id="gy" min="0" max="64"><label for="sb_side">Posição da barra lateral</label><select id="sb_side" style="width:100%"><option value="l">Esquerda</option><option value="r">Direita</option></select><label>Largura da busca · <b id="swv"></b></label><input type="range" id="swr" min="120" max="480"><button id="ord_reset" style="width:100%;margin-top:14px">Restaurar posições dos botões</button><div class="acts" style="justify-content:flex-start"><button onclick="resetSp()">Restaurar espaçamento</button></div></div>
 
 <div id="yp" class="pop" hidden><div class="yh"><button id="y_prev" aria-label="Anos anteriores">‹</button><b id="y_rng"></b><button id="y_next" aria-label="Próximos anos">›</button></div><div class="yg" id="y_g"></div><div class="row"><button id="y_none"></button><button id="y_clr">Todos os anos</button></div></div>
 <div id="fp" class="pop" hidden style="width:260px"><div id="fp_l"></div></div>
@@ -576,9 +576,9 @@ header .sw input{padding-right:30px}header svg{width:15px;height:15px}
 const $=s=>document.querySelector(s),D=$('#d'),C=$('#c');
 const FB={};
 const PRE={logo:['#52c889','#52c889'],azul:['#2b4fd8','#7f9bff'],roxo:['#7c3aed','#b794ff'],verde:['#16875a','#4fd69c'],laranja:['#d9600b','#ffa05a'],rosa:['#d6336c','#ff8fb3'],vermelho:['#c8322b','#ff7d75']};
-let TH={mode:'dark',acc:'logo',custom:'#52c889'},DK=false;
+let TH={mode:'dark',acc:'custom',custom:'#ebb800'},DK=false;
 try{Object.assign(TH,JSON.parse(localStorage.getItem('th'))||{})}catch{}
-if(TH.acc!=='custom'&&!PRE[TH.acc])TH.acc='logo';if(!/^#[0-9a-f]{6}$/i.test(TH.custom||''))TH.custom='#52c889';
+if(TH.acc!=='custom'&&!PRE[TH.acc])TH.acc='logo';if(!/^#[0-9a-f]{6}$/i.test(TH.custom||''))TH.custom='#ebb800';
 const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
 function applyTheme(){
  const r=document.documentElement;
@@ -1172,10 +1172,10 @@ $('#tabs').onclick=e=>{const t=e.target.closest('[data-t]');if(!t)return;documen
 const Z=$('#z');try{Z.value=localStorage.getItem('zoom')||220}catch{Z.value=220}
 const setZ=()=>{document.documentElement.style.setProperty('--w',Z.value+'px');try{localStorage.setItem('zoom',Z.value)}catch{}};Z.oninput=setZ;setZ();
 const GX=$('#gx'),GY=$('#gy');
-try{GX.value=localStorage.getItem('gx')??48;GY.value=localStorage.getItem('gy')??48}catch{GX.value=48;GY.value=48}
+try{GX.value=localStorage.getItem('gx')??25;GY.value=localStorage.getItem('gy')??25}catch{GX.value=25;GY.value=25}
 const setSp=()=>{const r=document.documentElement.style;r.setProperty('--gx',GX.value+'px');r.setProperty('--gy',GY.value+'px');$('#gxv').textContent=GX.value+' px';$('#gyv').textContent=GY.value+' px';try{localStorage.setItem('gx',GX.value);localStorage.setItem('gy',GY.value)}catch{}};
 GX.oninput=GY.oninput=setSp;setSp();
-const resetSp=()=>{GX.value=48;GY.value=48;setSp()};
+const resetSp=()=>{GX.value=25;GY.value=25;setSp()};
 function togPop(e){e.stopPropagation();$('#yp').hidden=true;$('#fp').hidden=true;const v=$('#vp');v.hidden=!v.hidden;if(!v.hidden)placePop(v,e.currentTarget)}
 document.addEventListener('click',e=>{if(!e.target.closest('#vp'))$('#vp').hidden=true;if(!e.target.closest('#yp'))$('#yp').hidden=true;if(!e.target.closest('#fp'))$('#fp').hidden=true});
 try{INST=localStorage.getItem('inst')==='1'}catch{}
@@ -1197,13 +1197,13 @@ function paintMc(){document.body.classList.toggle('nomc',!MC);$('#mcv').checked=
 $('#mcv').onchange=()=>{MC=$('#mcv').checked;try{localStorage.setItem('mc',MC?'1':'0')}catch{}paintMc()};
 paintSb();paintMc();
 let BOLD=false;try{BOLD=localStorage.getItem('bold')==='1'}catch{}
-let FXB=false;try{FXB=localStorage.getItem('fxb')==='1'}catch{}
+let FXB=false;
 function fxSb(){const g=$('#grid');document.documentElement.style.setProperty('--fxr',Math.max(0,g.offsetWidth-g.clientWidth)+'px')}
-function paintFxb(){document.body.classList.toggle('fxb',FXB);$('#fxb').checked=FXB;fxSb()}
+function paintFxb(){document.body.classList.toggle('fxb',FXB);fxSb()}
 addEventListener('resize',fxSb);
-$('#fxb').onchange=()=>{FXB=$('#fxb').checked;try{localStorage.setItem('fxb',FXB?'1':'0')}catch{}paintFxb()};paintFxb();
+paintFxb();
 // Capas: borda colorida (desligada por padrao) e efeito reflexivo ao passar o mouse (ligado por padrao)
-let CBD=false,RFX=true;try{CBD=localStorage.getItem('cbord')==='1';RFX=localStorage.getItem('rfx')!=='0'}catch{}
+let CBD=true,RFX=true;try{CBD=localStorage.getItem('cbord')!=='0';RFX=localStorage.getItem('rfx')!=='0'}catch{}
 function paintCv(){document.body.classList.toggle('cbord',CBD);document.body.classList.toggle('rfx',RFX);$('#cbord').checked=CBD;$('#rfxc').checked=RFX}
 $('#cbord').onchange=()=>{CBD=$('#cbord').checked;try{localStorage.setItem('cbord',CBD?'1':'0')}catch{}paintCv()};
 $('#rfxc').onchange=()=>{RFX=$('#rfxc').checked;try{localStorage.setItem('rfx',RFX?'1':'0')}catch{}paintCv()};paintCv();
