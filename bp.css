@@ -2918,7 +2918,6 @@ body.bp-lv #bp .dt-g {
   height: 3.4vh;
   flex: none;
   border-radius: 50%;
-  box-shadow: 0 0.3vh 1vh rgba(0, 0, 0, 0.55);
   opacity: 0;
   transform: scale(0.4) rotate(-90deg);
   transition:
@@ -3337,4 +3336,20 @@ body.padnav:not(.bpon) {
 #bp .bp-foot .g.gp5o,
 #bp .bo-f .g.gp5o {
   height: 2.8vh !important;
+}
+
+/* ícones redondos (PlayStation, R3, etc.): largura = altura, para não ficarem achatados */
+#bp .bp-foot .g.gp,
+#bp .bo-f .g.gp,
+#bp .bp-foot .g.g-r3:not(.sh),
+#bp .bo-f .g.g-r3:not(.sh) {
+  width: 2.8vh !important;
+  min-width: 2.8vh !important;
+  padding: 0 !important;
+  border-radius: 50%;
+}
+#bp.st-kb .bp-foot .g.g-r3 {
+  width: auto !important;
+  padding: 0 0.7vh !important;
+  border-radius: 0.6vh;
 }
