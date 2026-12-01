@@ -221,17 +221,22 @@ function ytdlpGet() {
   return ytdlpP;
 }
 // O yt-dlp precisa de um "Node" para os desafios de JavaScript do YouTube: usa o proprio app (Electron como Node)
-function ytRun(args, onLine, ms = 180000) {
+// downloads em andamento (para cancelar): chave -> processo do yt-dlp
+const YT_RUN = new Map();
+function ytKill(c) { if (!c || c.exitCode != null) return; c._cancel = true; try { if (process.platform === 'win32') cp.spawn('taskkill', ['/pid', String(c.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }); else c.kill(); } catch {} }
+function ytClean(dir, id) { try { for (const n of fs.readdirSync(dir)) if (n.includes(id) && /\.(part|ytdl|temp)$|\.part-Frag|\.f\d+\.\w+$/i.test(n)) try { fs.unlinkSync(path.join(dir, n)); } catch {} } catch {} }
+function ytRun(args, onLine, ms = 180000, key) {
   return new Promise(async (ok, no) => {
     let f; try { f = await ytdlpGet(); } catch (e) { return no(new Error('Não consegui baixar o componente do YouTube (yt-dlp): ' + e.message)); }
     const env = { ...process.env, ELECTRON_RUN_AS_NODE: '1', PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' };
     let c; try { c = cp.spawn(f, ['--no-warnings', '--no-playlist', '--no-colors', '--encoding', 'utf-8', '--js-runtimes', 'node:' + process.execPath, ...args], { windowsHide: true, env }); } catch (e) { return no(e); }
+    if (key) YT_RUN.set(key, c);
     let out = '', err = '', buf = '';
     const t = setTimeout(() => { try { c.kill(); } catch {} no(new Error('O YouTube demorou demais para responder.')); }, ms);
     c.stdout.on('data', d => { const x = d.toString('utf8'); out += x; if (onLine) { buf += x; const L = buf.split(/\r?\n|\r/); buf = L.pop(); L.forEach(onLine); } });
     c.stderr.on('data', d => { err += d.toString('utf8'); });
     c.on('error', e => { clearTimeout(t); no(e); });
-    c.on('close', code => { clearTimeout(t); if (code === 0) ok(out); else no(new Error((err.split(/\r?\n/).filter(l => /ERROR/i.test(l)).pop() || err.trim().split(/\r?\n/).pop() || ('código ' + code)).replace(/^ERROR:\s*/, '').slice(0, 300))); });
+    c.on('close', code => { clearTimeout(t); if (key && YT_RUN.get(key) === c) YT_RUN.delete(key); if (c._cancel) return no(new Error('__cancel')); if (code === 0) ok(out); else no(new Error((err.split(/\r?\n/).filter(l => /ERROR/i.test(l)).pop() || err.trim().split(/\r?\n/).pop() || ('código ' + code)).replace(/^ERROR:\s*/, '').slice(0, 300))); });
   });
 }
 const BGM_DL = new Map();
@@ -243,7 +248,7 @@ function bgmGet(id) {
     let h = have(); if (h) return h;
     bgmProg('Baixando a música…', 0);
     await ytRun(['-f', 'bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio', '-o', path.join(dir, id + '.%(ext)s'), '--newline', '--progress-template', 'download:RGP %(progress.downloaded_bytes)s %(progress.total_bytes,progress.total_bytes_estimate)s', 'https://www.youtube.com/watch?v=' + id],
-      l => { const m = /RGP\s+(\d+)\s+([\d.]+)/.exec(l); if (m && +m[2] > 0) bgmProg('Baixando a música…', Math.min(100, Math.round(+m[1] / +m[2] * 100))); }, 600000);
+      l => { const m = /RGP\s+(\d+)\s+([\d.]+)/.exec(l); if (m && +m[2] > 0) bgmProg('Baixando a música…', Math.min(100, Math.round(+m[1] / +m[2] * 100))); }, 600000, 'bgm:' + id).catch(e => { if (e.message === '__cancel') ytClean(dir, id); throw e; });
     h = have(); if (!h) throw new Error('O download não gerou o arquivo de áudio.');
     bgmProg('', 100); return h;
   })();
@@ -273,7 +278,7 @@ function wvGet(g, id, title, H) {
     // so a imagem (o wallpaper toca mudo), na resolucao escolhida (a melhor taxa de quadros dela). Prefere H.264 (a placa de video decodifica), depois VP9
     const e = `[height=${H}]`, fmt = [`bv*${e}[vcodec^=avc1]`, `bv*${e}[vcodec^=vp9]`, `bv*${e}[vcodec^=vp09]`, `bv*${e}`, `bv*[height<=${H}][vcodec!^=av01]`, `b[height<=${H}]`, 'b'].join('/');
     await ytRun(['-f', fmt, '-o', path.join(dir, base + '.%(ext)s'), '--newline', '--progress-template', 'download:RGP %(progress.downloaded_bytes)s %(progress.total_bytes,progress.total_bytes_estimate)s', 'https://www.youtube.com/watch?v=' + id],
-      l => { const m = /RGP\s+(\d+)\s+([\d.]+)/.exec(l); if (m && +m[2] > 0) wvProg('Baixando o vídeo…', Math.min(100, Math.round(+m[1] / +m[2] * 100)), id); }, 1800000);
+      l => { const m = /RGP\s+(\d+)\s+([\d.]+)/.exec(l); if (m && +m[2] > 0) wvProg('Baixando o vídeo…', Math.min(100, Math.round(+m[1] / +m[2] * 100)), id); }, 1800000, 'wv:' + id).catch(e => { if (e.message === '__cancel') ytClean(dir, id); throw e; });
     h = have(); if (!h) throw new Error('O download não gerou o arquivo de vídeo.');
     wvProg('', 100, id); save(); return d + '/' + h;
   })();
@@ -1222,7 +1227,7 @@ ipcMain.handle('api', async (_e, p, b) => {
     }
     case 'bgm_get': {
       const id = String(b.vid || ''); if (!/^[\w-]{6,20}$/.test(id)) return { error: 'Vídeo inválido.' };
-      try { const f = await bgmGet(id); return { ok: true, file: f, url: pathToFileURL(path.join(BGM_TMP(), f)).href }; } catch (e) { bgmProg('', -1); return { error: 'Não consegui baixar: ' + e.message }; }
+      try { const f = await bgmGet(id); return { ok: true, file: f, url: pathToFileURL(path.join(BGM_TMP(), f)).href }; } catch (e) { bgmProg('', -1); if (e.message === '__cancel') return { canceled: true }; return { error: 'Não consegui baixar: ' + e.message }; }
     }
     case 'bgm_set': {
       if (!g) return { error: 'Salve o jogo primeiro.' };
@@ -1242,7 +1247,7 @@ ipcMain.handle('api', async (_e, p, b) => {
     case 'wv_list': if (!g) return { items: [] }; { const it = wvList(g); return { items: it, cur: g.wallv || '', dir: wvDir(g) }; }
     case 'wv_get': {
       if (!g) return { error: 'Salve o jogo primeiro.' }; const id = String(b.vid || ''); if (!/^[\w-]{6,20}$/.test(id)) return { error: 'Vídeo inválido.' };
-      try { const f = await wvGet(g, id, b.name, b.h); return { ok: true, file: f }; } catch (e) { wvProg('', -1, id); return { error: 'Não consegui baixar: ' + e.message }; }
+      try { const f = await wvGet(g, id, b.name, b.h); return { ok: true, file: f }; } catch (e) { wvProg('', -1, id); if (e.message === '__cancel') return { canceled: true }; return { error: 'Não consegui baixar: ' + e.message }; }
     }
     case 'wv_formats': { // resoluções que o vídeo tem no YouTube
       const id = String(b.vid || ''); if (!/^[\w-]{6,20}$/.test(id)) return { error: 'Vídeo inválido.' };
@@ -1250,6 +1255,7 @@ ipcMain.handle('api', async (_e, p, b) => {
         for (const f of j.formats || []) { if (!f.height || !f.vcodec || f.vcodec === 'none' || /storyboard|mhtml/i.test(f.format_note || '') || f.ext === 'mhtml') continue; const h = f.height, x = M.get(h) || { h, fps: 0, size: 0, codec: '' }; x.fps = Math.max(x.fps, Math.round(f.fps || 0)); const sz = f.filesize || f.filesize_approx || 0; if (sz > x.size) x.size = sz; if (/^avc1/.test(f.vcodec)) x.codec = 'H.264'; else if (!x.codec && /^vp0?9/.test(f.vcodec)) x.codec = 'VP9'; else if (!x.codec) x.codec = /^av01/.test(f.vcodec) ? 'AV1' : f.vcodec.split('.')[0]; M.set(h, x); }
         return { items: [...M.values()].filter(x => x.h >= 360).sort((a, b) => b.h - a.h), d: j.duration || 0 }; } catch (e) { return { error: 'Não consegui ver as resoluções: ' + e.message }; }
     }
+    case 'yt_cancel': { const k = String(b.key || ''); ytKill(YT_RUN.get(k)); return { ok: true }; }
     case 'wv_use': { if (!g) return { error: 'Salve o jogo primeiro.' }; const f = String(b.file || ''); if (!f || f.includes('..') || !fs.existsSync(path.join(VIDDIR(), f))) return { error: 'Vídeo não encontrado.' }; g.wallv = f; save(); return { ok: true }; }
     case 'wv_off': if (g) { delete g.wallv; save(); } return { ok: true };
     case 'wv_del': { if (!g) return { ok: false }; const f = String(b.file || ''); if (!f || f.includes('..')) return { ok: false }; try { fs.unlinkSync(path.join(VIDDIR(), f)); } catch (e) { return { error: 'Não consegui apagar: ' + e.message }; } for (const x of data.games) if (x.wallv === f) delete x.wallv; save(); return { ok: true }; }

@@ -544,7 +544,7 @@ body.bpon>header,body.bpon>.shell{visibility:hidden}
 
 /* papel de parede animado: so no inicio e no detalhe */
 .bp-bgv{z-index:0}#bp:not(.scr-home):not(.scr-det) .bp-bgv{opacity:0!important}
-#bp.has-lv *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}#bp.has-lv .db{background:rgba(20,24,32,.72)}#bp.has-lv .dt-g{background:rgba(10,12,18,.8)}
+body.bp-lv #bp *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}body.bp-lv #bp .db:not(.f):not(.pri){background:rgba(20,24,32,.72)}body.bp-lv #bp .dt-g{background:rgba(10,12,18,.8)}
 
 .bp-bgi.flip,.bp-bgv.flip{scale:-1 1}
 
@@ -624,3 +624,5 @@ body.padnav:not(.bpon) .shell *,body.padnav:not(.bpon) header *{pointer-events:n
 /* o que passa da borda de baixo some num degradê, em vez de ficar cortado seco */
 .bo-g,.bo-l,.bo-mus .ml{-webkit-mask-image:linear-gradient(#000 calc(100% - 2vh),transparent);mask-image:linear-gradient(#000 calc(100% - 2vh),transparent)}
 .bo-wvo .wvs2{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 2vh),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 2vh),transparent)}
+
+.bo-mus .mr .mst{opacity:.55}
