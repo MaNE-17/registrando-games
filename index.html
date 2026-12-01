@@ -54,10 +54,10 @@ label{display:block;font-size:13px;color:var(--mu);margin:14px 0 5px}label b{col
 .pop{width:280px;max-height:82vh;overflow:auto}.ck{margin:6px 0;color:var(--tx)}
 .sws{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.swb{width:26px;height:26px;border-radius:50%;padding:0;border:2px solid transparent}
 .swb.on,#cc.on{outline:2px solid var(--tx);outline-offset:2px}#cc{width:30px;height:28px;padding:0;border:0;background:none;border-radius:4px}#hx{width:92px;padding:5px 8px;font-family:ui-monospace,Consolas,monospace;font-size:13px}#hx.on{outline:2px solid var(--tx);outline-offset:1px}
-#sgd{width:min(1180px,96vw);height:min(88vh,860px);padding:0;overflow:hidden}#sgd[open]{display:flex;flex-direction:column}
+#sgd{width:min(1560px,97vw);height:min(94vh,1200px);padding:0;overflow:hidden}#sgd[open]{display:flex;flex-direction:column}
 .sgh{position:relative;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 62px 14px 18px;border-bottom:1px solid var(--ln)}.sgh .sp{flex:1}.sgh input[type=checkbox]{margin-right:6px}
-.sgb{flex:1;overflow:auto;padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;align-content:start}
-.sgb img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;cursor:pointer;background:var(--ln)}.sgb img:hover,.sgb img:focus-visible{outline:2px solid var(--ac)}
+.sgb{flex:1;overflow:auto;padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:16px;padding:18px 20px;align-content:start}
+.sgar{width:36px;height:36px;padding:0;font-size:22px;line-height:1;display:inline-grid;place-items:center}.sgb img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;cursor:pointer;background:var(--ln)}.sgb img:hover,.sgb img:focus-visible{outline:2px solid var(--ac)}
 #c{width:min(580px,94vw)}#c input[type=checkbox]{width:auto;margin-right:8px}
 .tabs{display:flex;gap:6px;border-bottom:1px solid var(--ln);margin-bottom:14px}.tab{border:0;border-radius:8px 8px 0 0;background:none;padding:8px 14px;color:var(--mu)}.tab.on{color:var(--ac);font-weight:600;box-shadow:inset 0 -2px var(--ac)}
 .tp p{margin:0 0 10px}.tp ol{padding-left:20px;margin:0 0 6px}
@@ -355,7 +355,7 @@ aside,#side{overflow-x:hidden}.nosb aside{overflow-x:hidden}
 
 .rpt h2.hl{margin:0;line-height:0}.rlogo{display:block;object-fit:contain;object-position:left bottom;filter:drop-shadow(0 4px 18px #000a)}
 .lszx{display:inline-flex;align-items:center;gap:8px;margin-left:auto;color:var(--mu);font-size:13px;background:color-mix(in srgb,var(--sf) 70%,transparent);border:1px solid var(--ln);border-radius:10px;padding:8px 12px}.lsz input{width:130px;accent-color:var(--ac)}.lsz b{color:var(--tx);min-width:38px;text-align:right}
-.sgb.walls{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}.sgb.walls img{aspect-ratio:16/9;object-fit:cover;width:100%}.sgsrc{display:inline-flex;gap:4px;padding:3px;border-radius:10px;background:var(--sf);border:1px solid var(--ln)}.sgsrc button{border:0!important;background:none;padding:5px 10px;border-radius:7px;font-size:13px}.sgsrc button.on{background:var(--ac);color:#fff}.sgb.logos{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}.sgb.logos img{aspect-ratio:16/9;object-fit:contain;padding:12px;background:repeating-conic-gradient(#2a3040 0 25%,#222836 0 50%) 50%/20px 20px}
+.sgb.walls{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}.sgb.walls img{aspect-ratio:16/9;object-fit:cover;width:100%}.sgsrc{display:inline-flex;gap:4px;padding:3px;border-radius:10px;background:var(--sf);border:1px solid var(--ln)}.sgsrc button{border:0!important;background:none;padding:5px 10px;border-radius:7px;font-size:13px}.sgsrc button.on{background:var(--ac);color:#fff}.sgb.logos{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}.sgb.logos img{aspect-ratio:16/9;object-fit:contain;padding:12px;background:repeating-conic-gradient(#2a3040 0 25%,#222836 0 50%) 50%/20px 20px}
 
 .lmb{position:absolute;top:18px;right:20px;z-index:3;width:44px;height:44px;border-radius:12px;padding:0!important;display:grid;place-items:center;font-size:20px;line-height:1;opacity:.5;background:color-mix(in srgb,var(--sf) 60%,transparent);backdrop-filter:blur(6px);transition:opacity .15s}.rp:hover .lmb,.lmb:focus-visible,.lmb[aria-expanded=true]{opacity:1}
 .lmn{position:absolute;top:70px;right:20px;z-index:4;width:300px;background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:14px 16px;box-shadow:0 14px 36px #0008;display:flex;flex-direction:column;gap:12px}.lmn[hidden]{display:none}
@@ -584,8 +584,7 @@ header .sw input{padding-right:30px}header svg{width:15px;height:15px}
 <div class="wpres" id="wp_res"></div>
 <ol class="wpinfo"><li>Escolha a resolução acima. O Google Imagens abre numa janela já filtrada nesse tamanho exato.</li><li>Clique na imagem que você gostou para abri-la e espere carregar.</li><li>Aperte <b>Usar como wallpaper</b> na barra verde que fica embaixo da janela do Google.</li></ol><p class="mu wpm" id="wp_m"></p></dialog>
 <dialog id="sgd"><div class="sgh"><b id="sg_t">Capas</b><input id="sg_q" placeholder="Nome usado na busca" aria-label="Nome usado na busca do SteamGridDB" title="Se a busca não achar, tente outro nome (ex.: o nome em inglês)"><button id="sg_go">Buscar</button><button type="button" id="sg_pc">Escolher do PC…</button><button id="sg_rmlogo" hidden>Remover</button><span class="sgsrc" id="sg_src" hidden><button type="button" data-src="sgdb" class="on">SteamGridDB</button><button type="button" data-src="google">Google Imagens</button></span><span id="sg_i" class="mu"></span><span class="sp"></span>
-<label class="ck"><input type="checkbox" id="sg_all">Mostrar todas</label>
-<button id="sg_prev">‹ Anterior</button><span id="sg_p" class="mu"></span><button id="sg_next">Próxima ›</button>
+<button id="sg_prev" class="sgar" aria-label="Página anterior" title="Página anterior">‹</button><span id="sg_p" class="mu"></span><button id="sg_next" class="sgar" aria-label="Próxima página" title="Próxima página">›</button>
 <button type="button" class="xb" onclick="SGD.close()" aria-label="Fechar" title="Fechar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="sgb" id="sg_g"></div></dialog>
 
 <script>
@@ -1141,7 +1140,7 @@ async function sgdb(kind){
  SGD.showModal();sgLoad(0)}
 async function sgLoad(page){
  if(page===0&&!(SGS.kind==='wall'&&SGS.src==='abyss')){const gg=S.games.find(x=>x.id===SGS.id),q=$('#sg_q').value.trim();if(gg){if(q&&nz(q)!==nz(gg.name))gg.sgname=q;else delete gg.sgname}}
- const gen=SGS.gen,all=$('#sg_all').checked;
+ const gen=SGS.gen,all=false;
  SGS.page=page;SGS.n=0;SGS.loading=1;$('#sg_g').innerHTML='';$('#sg_g').scrollTop=0;sgUi();
  for(let p=page;;p++){
   const r=SGS.kind==='wall'&&SGS.src==='abyss'?await api('abyss',{id:SGS.id,page:p,q:$('#sg_q').value.trim()}):await api('sgdb',{id:SGS.id,page:p,q:$('#sg_q').value.trim(),kind:SGS.kind==='wall'?'hero':SGS.kind});
@@ -1153,13 +1152,12 @@ async function sgLoad(page){
  SGS.loading=0;sgUi();
  if(!SGS.n)$('#sg_i').textContent=SGS.kind==='wall'?'Nenhum wallpaper encontrado. Tente outro nome ou a outra fonte.':SGS.kind==='logo'?'Nenhum logo encontrado para esse jogo.':'Nenhuma capa encontrada para esse jogo.'}
 function sgUi(){
- const all=$('#sg_all').checked,t=SGS.total,nm=SGS.kind==='logo'?'logos':SGS.kind==='wall'?'wallpapers':'capas';
+ const all=false,t=SGS.total,nm=SGS.kind==='logo'?'logos':SGS.kind==='wall'?'wallpapers':'capas';
  if(SGS.n||t===0)$('#sg_i').textContent=t!=null?(all&&SGS.loading?`${SGS.n} de ${t} ${nm} · carregando...`:`${t} ${nm}`):`${SGS.n} ${nm}`;
  $('#sg_prev').hidden=$('#sg_next').hidden=$('#sg_p').hidden=all;
  $('#sg_prev').disabled=SGS.page===0||!!SGS.loading;
  $('#sg_next').disabled=!SGS.more||!!SGS.loading;
  $('#sg_p').textContent='Página '+(SGS.page+1)+(SGS.pages?' de '+SGS.pages:'')}
-$('#sg_all').onchange=()=>{SGS.gen++;sgLoad(0)};
 $('#sg_prev').onclick=()=>{SGS.gen++;sgLoad(SGS.page-1)};
 $('#sg_next').onclick=()=>{SGS.gen++;sgLoad(SGS.page+1)};
 SGD.addEventListener('close',()=>{SGS.gen++});
