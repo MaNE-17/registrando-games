@@ -6126,6 +6126,7 @@ function profGo() {
   render();
   $('#grid').scrollTop = 0;
 }
+let PFP = 0;
 const nfmt = n => Math.round(n).toLocaleString('pt-BR');
 const PFI = {
   exp: '<path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>',
@@ -6187,7 +6188,7 @@ function profData() {
     most,
     recent: T.filter(recOk)
       .sort((a, b) => recLP(b) - recLP(a))
-      .slice(0, 12)
+      .slice(0, 15)
   };
 }
 function profBanner() {
@@ -6258,7 +6259,16 @@ function renderProf(grid) {
     els.push(
       mk(
         'h:pfc',
-        `<div class="pf-sec pf-cont"><h3>Continuar jogando</h3><div class="pf-row">${d.recent.map(g => card(g)).join('')}</div></div>`
+        (() => {
+          const np = Math.ceil(d.recent.length / 5);
+          PFP = Math.max(0, Math.min(PFP, np - 1));
+          const ar = (k, dis, p) =>
+            `<button type="button" data-pf="${k}"${dis ? ' disabled' : ''} aria-label="${k === 'prev' ? 'Anteriores' : 'Próximos'}" title="${k === 'prev' ? 'Anteriores' : 'Próximos'}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg></button>`;
+          return `<div class="pf-sec pf-cont"><div class="pf-ch"><h3>Continuar jogando</h3>${np > 1 ? ar('prev', PFP === 0, 'm15 18-6-6 6-6') + ar('next', PFP >= np - 1, 'm9 18 6-6-6-6') : ''}</div><div class="pf-row">${d.recent
+            .slice(PFP * 5, PFP * 5 + 5)
+            .map(g => card(g))
+            .join('')}</div></div>`;
+        })()
       )
     );
   els.push(mk('h:pfn', profNums(d)));
@@ -6604,7 +6614,10 @@ $('#grid').addEventListener(
     const b = e.target.closest('[data-pf]');
     if (b) {
       e.stopPropagation();
-      if (b.dataset.pf === 'edit') profEdit();
+      if (b.dataset.pf === 'prev' || b.dataset.pf === 'next') {
+        PFP += b.dataset.pf === 'next' ? 1 : -1;
+        render();
+      } else if (b.dataset.pf === 'edit') profEdit();
       else profExport();
       return;
     }

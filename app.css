@@ -5205,15 +5205,37 @@ header svg {
   text-transform: uppercase;
   color: var(--mu);
 }
+/* Continuar jogando: 5 por vez, alinhado com o Top 5, com setas para trocar */
+.pf-cont {
+  width: min(100%, calc(5 * var(--w, 150px) + 4 * var(--gx, 18px) + 44px));
+}
+.pf-ch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.pf-ch h3 {
+  margin: 0;
+  flex: 1;
+}
+.pf-ch button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+}
+.pf-ch button:disabled {
+  opacity: 0.35;
+}
 .pf-row {
   display: flex;
   gap: var(--gx, 18px);
-  overflow-x: auto;
-  padding: 10px 12px 16px;
-  margin: -10px -12px 0;
 }
 .pf-row .card {
-  flex: 0 0 var(--w, 150px);
+  flex: 0 0 calc((100% - 4 * var(--gx, 18px)) / 5);
   min-width: 0;
 }
 #grid.prof .t5 {
@@ -5566,17 +5588,4 @@ aside > .ver {
   align-items: center;
   gap: 10px;
   margin-top: 12px;
-}
-
-/* perfil: capas do Top 5 menores */
-#grid.prof .t5s {
-  flex-basis: min(var(--w, 150px), 13vh, calc((100% - 4 * var(--gx, 18px)) / 5));
-}
-#grid.prof .t5r {
-  padding-top: 26px;
-}
-#grid.prof .t5s .crown {
-  width: 30px;
-  height: 30px;
-  top: -25px;
 }
