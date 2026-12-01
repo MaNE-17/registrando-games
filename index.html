@@ -274,7 +274,8 @@ button.more{padding-left:12px;padding-right:12px;align-self:center}button.more{d
 .shf-r{display:flex;gap:var(--gx);overflow-x:auto;overflow-y:hidden;padding:18px 28px 52px;margin:-12px -28px -26px;scroll-behavior:smooth;scrollbar-width:none}.shf-r::-webkit-scrollbar{height:0}.shf-r .card{flex:0 0 var(--w);width:var(--w)}.shf-e{padding:20px 4px}
 .shf-all{margin-top:6px}
 .shf-h{cursor:grab;user-select:none}.shf-h button{cursor:pointer}.shf-g{color:var(--mu);opacity:.5;flex:none}.shf-h:hover .shf-g{opacity:1}
-.shf-drag,.shf-drag *{cursor:grabbing!important;user-select:none}.shf-mv{outline:2px dashed color-mix(in srgb,var(--ac) 60%,transparent);outline-offset:6px;border-radius:10px}
+.shf-drag,.shf-drag *{cursor:grabbing!important;user-select:none}
+.shf-inst{grid-column:1/-1}.instg{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--w),1fr));gap:var(--gy) var(--gx);padding-top:6px}
 .shelf{margin-bottom:-18px}.shelf .shf-h{margin-bottom:6px}
 .shf-sm .shf-r .card{flex:0 0 calc(var(--w) * .78);width:calc(var(--w) * .78)}
 .lchips{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-top:22px}
@@ -878,7 +879,7 @@ function renderDet(grid){const g=S.games.find(x=>x.id===DET);LSEL=DET;const ph=r
  if(!rp||!grid.querySelector('.dback')){grid.innerHTML=`<button type="button" class="dback" onclick="closeDet()" title="Voltar (Esc)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Voltar</button><div class="rp" id="rp"></div>`;rp=$('#rp');RPH=null}
  if(ph!==RPH){rp.innerHTML=ph;RPH=ph}}
 function render(){const g0=$('#grid'),st0=g0.scrollTop;try{renderIn()}finally{if(g0.scrollTop!==st0)g0.scrollTop=st0}}
-function renderIn(){
+function renderIn(){if(window.SHDRAG)return;
  const sig=JSON.stringify([F.smart,F.sp,F.status,F.platform,F.genre,F.list,$('#q').value,INST,YR,FAV]);if(sig!==SELSIG){SEL=null;SELSIG=sig}
  side();const grid=$('#grid');
  if(DET){const ds=JSON.stringify([F.smart,F.sp,F.status,F.platform,F.genre,F.list,$('#q').value,INST,YR,FAV,VIEW]);if(ds!==DETSIG||!S.games.some(g=>g.id===DET)){DET=null;CC.clear();grid.replaceChildren()}}
@@ -921,23 +922,25 @@ function shelfEls(nInst,instEls){const out=[];
  const order=SHV.some(x=>x.t==='inst')?SHV:[...SHV,{t:'inst',id:'inst'}];
  const grip='<svg class="shf-g" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
  for(const sh of order){
-  if(sh.t==='inst'){out.push(mk('sh:hd',`<div class="shf-h shf-all" data-shid="inst" title="Segure e arraste para mudar de lugar">${grip}<b>Instalados</b><span class="mu">${nInst}</span></div>`));out.push(...instEls);continue}
+  if(sh.t==='inst'){const sec=mk('sh:inst',`<section class="shelf shf-inst" data-shid="inst"><div class="shf-h" title="Segure e arraste para mudar de lugar">${grip}<b>Instalados</b><span class="mu">${nInst}</span></div><div class="instg"></div></section>`),ig=sec.querySelector('.instg'),cur=[...ig.children];if(cur.length!==instEls.length||cur.some((c,k)=>c!==instEls[k]))ig.replaceChildren(...instEls);out.push(sec);continue}
   const d=shelfData(sh),i=SHV.indexOf(sh);out.push(mk('sh:'+sh.id,`<section class="shelf${sh.t==='recent'?' shf-sm':''}" data-shid="${sh.id}"><div class="shf-h" title="Segure e arraste para mudar de lugar">${grip}<b>${esc(d.t)}</b><span class="mu">${d.gs.length}</span><span class="sp"></span><button type="button" class="shf-b" data-shs="-1" title="Voltar" aria-label="Rolar para a esquerda">‹</button><button type="button" class="shf-b" data-shs="1" title="Avançar" aria-label="Rolar para a direita">›</button><button type="button" class="shf-b" data-shx="${sh.id}" title="Remover prateleira" aria-label="Remover prateleira"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="shf-r">${d.gs.length?d.gs.map(card).join(''):'<div class="mu shf-e">Nenhum jogo aqui ainda.</div>'}</div></section>`))}
  return out}
-// Arrastar para reordenar (prateleiras e o bloco Instalados), trocando de lugar enquanto arrasta
-{let drag=null;
- $('#grid').addEventListener('pointerdown',e=>{const h=e.target.closest('.shf-h');if(!h||e.button||e.target.closest('button'))return;const host=h.closest('[data-shid]')||h;drag={id:host.dataset.shid,h};h.setPointerCapture(e.pointerId);document.body.classList.add('shf-drag');(host).classList.add('shf-mv');e.preventDefault()});
- $('#grid').addEventListener('pointermove',e=>{if(!drag)return;const g=$('#grid'),r=g.getBoundingClientRect();if(e.clientY<r.top+40)g.scrollTop-=14;else if(e.clientY>r.bottom-40)g.scrollTop+=14;
-  if(!SHV.some(x=>x.t==='inst'))SHV.push({t:'inst',id:'inst'});
-  // posicao de cada bloco (o bloco Instalados vai do titulo ate a ultima capa instalada)
-  const kids=[...g.children],blocks=[];
-  kids.forEach((el,k)=>{const id=el.dataset&&el.dataset.shid;if(!id)return;const top=el.getBoundingClientRect().top;let bot=el.getBoundingClientRect().bottom;
-   if(id==='inst'){for(let j=k+1;j<kids.length&&!(kids[j].dataset&&kids[j].dataset.shid);j++)bot=Math.max(bot,kids[j].getBoundingClientRect().bottom)}blocks.push({id,mid:(top+Math.min(bot,top+400))/2})});
-  const others=blocks.filter(b=>b.id!==drag.id),pos=others.filter(b=>e.clientY>b.mid).length,cur=SHV.findIndex(x=>x.id===drag.id);
-  const ordOthers=SHV.filter(x=>x.id!==drag.id);if(cur<0)return;const want=[...ordOthers.slice(0,pos),SHV[cur],...ordOthers.slice(pos)];
-  if(want.every((x,k)=>x===SHV[k]))return;SHV=want;shelfSave(true)});
- const end=()=>{if(!drag)return;document.body.classList.remove('shf-drag');document.querySelectorAll('.shf-mv').forEach(x=>x.classList.remove('shf-mv'));drag=null;shelfSave(true)};
- $('#grid').addEventListener('pointerup',end);$('#grid').addEventListener('pointercancel',end)}
+// Arrastar para reordenar (prateleiras e o bloco Instalados): o bloco "levanta", segue o mouse e os outros deslizam
+{let st=null;const G=()=>$('#grid'),blocks=()=>[...G().children].filter(c=>c.dataset&&c.dataset.shid);
+ const flip=fn=>{const its=blocks().filter(b=>b!==st.blk),f=new Map(its.map(i=>[i,i.getBoundingClientRect().top]));fn();its.forEach(i=>{const dy=f.get(i)-i.getBoundingClientRect().top;if(dy)i.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'})})};
+ const begin=(x,y)=>{const b=st.blk,r=b.getBoundingClientRect(),g=b.cloneNode(true);g.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
+  Object.assign(g.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:Math.min(r.height,320)+'px',overflow:'hidden',margin:'0',zIndex:'300',pointerEvents:'none',borderRadius:'14px',background:'var(--bg)',boxShadow:'0 18px 50px #000a',transform:'scale(1.015)',transition:'transform .18s ease',WebkitMaskImage:r.height>320?'linear-gradient(#000 70%,transparent)':''});
+  document.body.appendChild(g);window.SHDRAG=true;st.g=g;st.ox=x-r.left;st.oy=y-r.top;st.on=true;b.style.transition='opacity .18s';b.style.opacity='.25';document.body.classList.add('shf-drag')};
+ const move=e=>{if(!st)return;if(!st.on){if(Math.hypot(e.clientX-st.x,e.clientY-st.y)<6)return;begin(e.clientX,e.clientY)}
+  st.g.style.left=e.clientX-st.ox+'px';st.g.style.top=e.clientY-st.oy+'px';const gr=G().getBoundingClientRect();
+  cancelAnimationFrame(st.sc);const sp=e.clientY<gr.top+60?-12:e.clientY>gr.bottom-60?12:0;if(sp){const loop=()=>{G().scrollTop+=sp;st&&(st.sc=requestAnimationFrame(loop))};st.sc=requestAnimationFrame(loop)}
+  const others=blocks().filter(b=>b!==st.blk),pos=others.filter(b=>{const r=b.getBoundingClientRect();return e.clientY>r.top+Math.min(r.height/2,140)}).length,ref=others[pos]||null;
+  if(ref===st.blk.nextElementSibling&&(ref||!st.blk.nextElementSibling))return;if(!ref&&st.blk===blocks()[blocks().length-1])return;flip(()=>G().insertBefore(st.blk,ref))};
+ const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(!st)return;const s2=st;st=null;cancelAnimationFrame(s2.sc);if(!s2.on)return;
+  const r=s2.blk.getBoundingClientRect(),g=s2.g;g.style.transition='left .22s ease,top .22s ease,transform .22s ease,box-shadow .22s ease';g.style.left=r.left+'px';g.style.top=r.top+'px';g.style.transform='scale(1)';g.style.boxShadow='none';
+  setTimeout(()=>{g.remove();window.SHDRAG=false;s2.blk.style.opacity='';document.body.classList.remove('shf-drag');const ids=blocks().map(b=>b.dataset.shid);if(!SHV.some(x=>x.t==='inst'))SHV.push({t:'inst',id:'inst'});SHV.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));shelfSave(true)},230)};
+ $('#grid').addEventListener('pointerdown',e=>{const h=e.target.closest('.shf-h');if(!h||e.button||st||e.target.closest('button'))return;const blk=h.closest('[data-shid]');if(!blk)return;
+  st={blk,x:e.clientX,y:e.clientY,on:false};e.preventDefault();addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up)})}
 function shelfAdd(){const d=$('#shd2'),pls=[...new Set(S.games.filter(g=>!g.hidden&&!g.cat).map(g=>canonP(g.platform)).filter(Boolean))].sort((a,b)=>dispP(a).localeCompare(dispP(b)));
  $('#sh2_p').innerHTML=pls.map(p=>`<option value="${esc(p)}">${esc(dispP(p))}</option>`).join('');$('#sh2_l').innerHTML=(S.lists||[]).map(l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('')||'<option value="">Nenhuma lista criada</option>';
  let T='fav';const ui=()=>{d.querySelectorAll('[data-st2]').forEach(b=>b.classList.toggle('on',b.dataset.st2===T));$('#sh2_pw').hidden=T!=='plat';$('#sh2_lw').hidden=T!=='list'};ui();
