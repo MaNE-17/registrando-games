@@ -804,7 +804,7 @@ ipcMain.handle('api', async (_e, p, b) => {
     case 'grp_link': { const a = data.games.find(x => x.id === b.id), w = data.games.find(x => x.id === b.with); if (!a || !w || a === w) return { error: 'Jogo não encontrado.' };
       data.grpNo = (data.grpNo || []).filter(i => i !== a.id && i !== w.id); data.grpLink = data.grpLink || {}; data.grpLink[a.id] = grpKey(w); grpSync(w.id); save(); return { ok: true }; }
     case 'grp_split': { const a = data.games.find(x => x.id === b.id); if (!a) return {}; if (data.grpLink) delete data.grpLink[a.id]; data.grpNo = [...new Set([...(data.grpNo || []), a.id])]; save(); return { ok: true }; }
-    case 'state': return { grpOn: !!data.grpOn, grp: grpMap(), version: app.getVersion(), games: data.games, lists: data.lists, running: [...running], inst: data.games.filter(g => (g.appid && steamApps.has(g.appid)) || (g.lkey && launcherInst.has(g.lkey))).map(g => g.id), coversDir: COVERS(), updNew: data.updNotify === false ? null : UPDNEW, top5: (data.top5 || []).filter(id => data.games.some(g => g.id === id)).slice(0, 5),
+    case 'state': return { grpOn: data.grpOn !== false, grp: grpMap(), version: app.getVersion(), games: data.games, lists: data.lists, running: [...running], inst: data.games.filter(g => (g.appid && steamApps.has(g.appid)) || (g.lkey && launcherInst.has(g.lkey))).map(g => g.id), coversDir: COVERS(), updNew: data.updNotify === false ? null : UPDNEW, top5: (data.top5 || []).filter(id => data.games.some(g => g.id === id)).slice(0, 5),
       config: { stNames: data.stNames || {}, updNotify: data.updNotify !== false, autoRefresh: data.autoRefresh !== false, key: data.config.key || '', steamid: data.config.steamid || '', sgdb: data.config.sgdb || '', fam: data.config.fam || '', famOn: !!data.config.famOn, gh: data.config.gh || '', emus: data.emus || [], emuBusy, startup: (() => { try { return !!app.getLoginItemSettings({ args: ['--startup'] }).openAtLogin; } catch { return false; } })(), startMin: data.startMin !== false, ghRepo: data.config.ghRepo || '' }, dataDir: app.getPath('userData'), platforms: data.platforms || [], plHidden: data.plHidden || [], gHidden: data.gHidden || [], sidePlats: data.sidePlats || LCH.SIDE_DEF, sideCons: data.sideCons || [], plNames: data.plNames || {}, keys: keysAll(), padKeys: padKeysAll(), keyAlways: !!data.keyAlways, shotSnd: data.shotSnd || '', shotVol: data.shotVol ?? 80, shotsDir: SHOTS(), plIcons: data.plIcons || {}, exclP: data.exclP || [], gExtra: data.gExtra || [], pending: busy ? data.games.filter(needInfo).length : 0, refreshing, msg };
     case 'save': {
       let x = g;
@@ -1251,12 +1251,12 @@ function grpPrimary(a, inst) {
   return a.find(g => g.appid || canonPl(g.platform) === 'steam') || a.find(g => (inst || instIds()).has(g.id)) || [...a].sort((x, y) => ownSecs(y) - ownSecs(x))[0];
 }
 const canonPl = p => String(p || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-function grpMap() { if (!data.grpOn) return {}; const inst = instIds(), out = {}; for (const a of grpGroups()) { const p = grpPrimary(a, inst); out[p.id] = [p.id, ...a.filter(g => g !== p).map(g => g.id)]; } return out; }
+function grpMap() { if (data.grpOn === false) return {}; const inst = instIds(), out = {}; for (const a of grpGroups()) { const p = grpPrimary(a, inst); out[p.id] = [p.id, ...a.filter(g => g !== p).map(g => g.id)]; } return out; }
 const GRP_SHARED = ['status', 'finished', 'score', 'review', 'fav', 'hidden', 'genres', 'replays', 'released', 'rel_manual'];
 const emptyV = v => v == null || v === '' || (Array.isArray(v) && !v.length) || v === false;
 // src: jogo que acabou de ser editado (vira a fonte). Sem src: junta o que estiver vazio na principal e copia para todos.
 function grpSync(src) {
-  if (!data.grpOn) return;
+  if (data.grpOn === false) return;
   for (const a of grpGroups()) {
     const from = src ? a.find(g => g.id === src) : null;
     if (src && !from) continue;
