@@ -545,3 +545,23 @@ body.bpon>header,body.bpon>.shell{visibility:hidden}
 /* papel de parede animado: so no inicio e no detalhe */
 .bp-bgv{z-index:0}#bp:not(.scr-home):not(.scr-det) .bp-bgv{opacity:0!important}
 #bp.has-lv *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}#bp.has-lv .db{background:rgba(20,24,32,.72)}#bp.has-lv .dt-g{background:rgba(10,12,18,.8)}
+
+.bp-bgi.flip,.bp-bgv.flip{scale:-1 1}
+
+/* música de fundo (BP) */
+.bo-mus{width:min(150vh,92vw);height:86vh;max-width:none;max-height:none}
+.bo-mus .mtop{display:flex;gap:1.2vh;padding:0 3vh 1.6vh}
+.bo-mus .mq,.bo-mus .mbt{display:flex;align-items:center;gap:1.2vh;padding:1.3vh 1.8vh;border-radius:1vh;background:rgba(255,255,255,.07);border:.2vh solid transparent;font-size:1.9vh;font-weight:600;cursor:pointer;white-space:nowrap}
+.bo-mus .mq{flex:1;min-width:0}.bo-mus .mq span{overflow:hidden;text-overflow:ellipsis}.bo-mus svg{width:2.2vh;height:2.2vh;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bo-mus .f{background:var(--bpa)!important;color:#fff}.bo-mus .mbt.dl{color:#ff8a8d}.bo-mus .mbt.dl.f{background:#e5484d!important;color:#fff}
+.bo-mus .mbar{display:flex;gap:3vh;align-items:center;padding:1.6vh 3vh;border-top:1px solid rgba(255,255,255,.08);border-bottom:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03)}
+.bo-mus .mcur{flex:1;min-width:0;display:flex;flex-direction:column;gap:.4vh}.bo-mus .mcur span{font-size:1.5vh;opacity:.6}.bo-mus .mcur b{font-size:2vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bo-mus .mvs{display:flex;flex-direction:column;gap:.6vh;width:min(60vh,45%)}
+.bo-mus .mv{display:flex;align-items:center;gap:1.4vh;padding:.9vh 1.4vh;border-radius:1vh;font-size:1.7vh;cursor:pointer}.bo-mus .mv span{width:20vh;opacity:.8}.bo-mus .mv b{width:6vh;text-align:right}
+.bo-mus .mv.f .szt{background:rgba(255,255,255,.3)}.bo-mus .mv.f .szt i{background:#fff}
+.bo-mus .ml{flex:1;overflow:auto;padding:1.4vh 2vh 1.6vh;display:flex;flex-direction:column;gap:.8vh;scroll-behavior:smooth}
+.bo-mus .mr{display:grid;grid-template-columns:17vh 1fr auto;gap:2vh;align-items:center;padding:1vh;border-radius:1.2vh;cursor:pointer;border:.25vh solid transparent}
+.bo-mus .mr img{width:17vh;aspect-ratio:16/9;object-fit:cover;border-radius:.8vh;background:#1b2130;display:block}
+.bo-mus .mr .mt{min-width:0;display:flex;flex-direction:column;gap:.5vh}.bo-mus .mr .mt b{font-size:2vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bo-mus .mr .mt span{font-size:1.6vh;opacity:.65}
+.bo-mus .mr .mst{font-size:1.7vh;font-weight:700;padding-right:1vh;opacity:.85}.bo-mus .mr.use{border-color:color-mix(in srgb,var(--bpa) 70%,transparent)}
+.bo-mus .bo-f{margin-top:auto}

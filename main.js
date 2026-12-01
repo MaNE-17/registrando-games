@@ -178,7 +178,12 @@ function load() { try { data = { ...data, ...JSON.parse(fs.readFileSync(U('backl
 function save() { const f = U('backlog_data.json'); fs.writeFileSync(f + '.tmp', JSON.stringify(data, null, 1)); fs.renameSync(f + '.tmp', f); }
 const rmLogo = g => { if (g.logo) try { fs.unlinkSync(path.join(COVERS(), g.logo)); } catch {} g.logo = ''; };
 const rmWall = g => { if (g.wall) try { fs.unlinkSync(path.join(COVERS(), g.wall)); } catch {} g.wall = ''; };
-const rmBgm = g => { if (g.bgm) try { fs.unlinkSync(path.join(COVERS(), g.bgm)); } catch {} delete g.bgm; delete g.bgmName; delete g.bgmVid; };
+const MUSDIR = () => U('musicas');
+const rmBgm = g => { if (g.bgm) { if (!data.games.some(x => x !== g && x.bgm === g.bgm)) try { fs.unlinkSync(path.join(MUSDIR(), g.bgm)); } catch {} } delete g.bgm; delete g.bgmName; delete g.bgmVid; };
+// nome legivel na pasta de musicas: "Jogo - Titulo.ext" (sem caracteres que quebram caminho/URL)
+const bgmFile = (g, title, ext) => { const cl = t => String(t || '').replace(/[<>:"/\\|?*#%&{}\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 80); fs.mkdirSync(MUSDIR(), { recursive: true });
+  const base = (cl(g.name) || 'Jogo') + (cl(title) ? ' - ' + cl(title) : ''); let n = base + ext, i = 2; while (fs.existsSync(path.join(MUSDIR(), n))) n = `${base} (${i++})${ext}`; return n; };
+function bgmMig() { for (const g of data.games || []) if (g.bgm) { const a = path.join(COVERS(), g.bgm), b = path.join(MUSDIR(), g.bgm); try { if (!fs.existsSync(b) && fs.existsSync(a)) { fs.mkdirSync(MUSDIR(), { recursive: true }); fs.renameSync(a, b); } } catch {} } }
 // ---------- Musica de fundo (YouTube via yt-dlp, baixado na primeira vez) ----------
 const YTDLP = () => U(path.join('bin', 'yt-dlp.exe'));
 const BGM_TMP = () => path.join(app.getPath('temp'), 'RegistrandoGamesBGM');
@@ -863,13 +868,13 @@ ipcMain.handle('api', async (_e, p, b) => {
     case 'grp_link': { const a = data.games.find(x => x.id === b.id), w = data.games.find(x => x.id === b.with); if (!a || !w || a === w) return { error: 'Jogo não encontrado.' };
       data.grpNo = (data.grpNo || []).filter(i => i !== a.id && i !== w.id); data.grpLink = data.grpLink || {}; data.grpLink[a.id] = 'id:' + w.id; grpSync(w.id); save(); return { ok: true }; }
     case 'grp_split': { const a = data.games.find(x => x.id === b.id); if (!a) return {}; if (data.grpLink) delete data.grpLink[a.id]; data.grpNo = [...new Set([...(data.grpNo || []), a.id])]; save(); return { ok: true }; }
-    case 'state': return { grpOn: data.grpOn !== false, grp: grpMap(), version: app.getVersion(), games: data.games, lists: data.lists, running: [...running], inst: data.games.filter(g => (g.appid && steamApps.has(g.appid)) || (g.lkey && launcherInst.has(g.lkey))).map(g => g.id), coversDir: COVERS(), updNew: data.updNotify === false ? null : UPDNEW, top5: (data.top5 || []).filter(id => data.games.some(g => g.id === id)).slice(0, 5),
+    case 'state': return { grpOn: data.grpOn !== false, grp: grpMap(), version: app.getVersion(), musicDir: MUSDIR(), games: data.games, lists: data.lists, running: [...running], inst: data.games.filter(g => (g.appid && steamApps.has(g.appid)) || (g.lkey && launcherInst.has(g.lkey))).map(g => g.id), coversDir: COVERS(), updNew: data.updNotify === false ? null : UPDNEW, top5: (data.top5 || []).filter(id => data.games.some(g => g.id === id)).slice(0, 5),
       config: { stNames: data.stNames || {}, updNotify: data.updNotify !== false, autoRefresh: data.autoRefresh !== false, key: data.config.key || '', steamid: data.config.steamid || '', sgdb: data.config.sgdb || '', fam: data.config.fam || '', famOn: !!data.config.famOn, gh: data.config.gh || '', emus: data.emus || [], emuBusy, startup: (() => { try { return !!app.getLoginItemSettings({ args: ['--startup'] }).openAtLogin; } catch { return false; } })(), startMin: data.startMin !== false, ghRepo: data.config.ghRepo || '' }, dataDir: app.getPath('userData'), platforms: data.platforms || [], plHidden: data.plHidden || [], gHidden: data.gHidden || [], sidePlats: data.sidePlats || LCH.SIDE_DEF, sideCons: data.sideCons || [], plNames: data.plNames || {}, keys: keysAll(), padKeys: padKeysAll(), keyAlways: !!data.keyAlways, shotSnd: data.shotSnd || '', shotVol: data.shotVol ?? 80, shotsDir: SHOTS(), plIcons: data.plIcons || {}, exclP: data.exclP || [], gExtra: data.gExtra || [], pending: busy ? data.games.filter(needInfo).length : 0, refreshing, msg };
     case 'save': {
       let x = g;
       if (x && 'exe' in b && b.exe !== x.exe) delete x.exeAuto; // .exe escolhido a mao: o app nao mexe mais
       if (!x) { x = { id: rid(), steam_min: 0, tracked_s: 0, manual_s: 0, last_played: 0, finished: null, added: now() }; data.games.push(x); }
-      for (const k of ['name', 'platform', 'genres', 'status', 'score', 'replays', 'review', 'exe', 'meta', 'meta_url', 'tracked_s', 'manual_s', 'hidden', 'cat', 'finished', 'released', 'sortname', 'fav', 'proc', 'cwd', 'args', 'rom', 'emu', 'logoSize', 'logoX', 'logoY', 'logoHide', 'bpLogoSize', 'bpLogoX', 'bpLogoY']) if (k in b) x[k] = b[k];
+      for (const k of ['name', 'platform', 'genres', 'status', 'score', 'replays', 'review', 'exe', 'meta', 'meta_url', 'tracked_s', 'manual_s', 'hidden', 'cat', 'finished', 'released', 'sortname', 'fav', 'proc', 'cwd', 'args', 'rom', 'emu', 'logoSize', 'logoX', 'logoY', 'logoHide', 'wallFlip', 'bpLogoSize', 'bpLogoX', 'bpLogoY']) if (k in b) x[k] = b[k];
       if ('released' in b) x.rel_manual = b.released != null;
       if (data.gHidden && b.genres) data.gHidden = data.gHidden.filter(n => !b.genres.includes(n));
       if (x.score == null) delete x.score; if (!Array.isArray(x.replays) || !x.replays.length) delete x.replays;
@@ -1184,19 +1189,18 @@ ipcMain.handle('api', async (_e, p, b) => {
       if (!g) return { error: 'Salve o jogo primeiro.' };
       const src = path.join(BGM_TMP(), path.basename(String(b.file || '')));
       if (!b.file || !fs.existsSync(src)) return { error: 'Baixe a música de novo.' };
-      const nm = `${g.id}-bgm-${Date.now()}${(path.extname(src) || '.m4a').toLowerCase().slice(0, 6)}`;
-      try { fs.copyFileSync(src, path.join(COVERS(), nm)); } catch (e) { return { error: 'Não consegui salvar a música: ' + e.message }; }
-      rmBgm(g); g.bgm = nm; g.bgmName = String(b.name || '').slice(0, 200); if (b.vid) g.bgmVid = String(b.vid); save(); return { ok: true };
+      rmBgm(g); const nm = bgmFile(g, b.name, (path.extname(src) || '.m4a').toLowerCase().slice(0, 6));
+      try { fs.copyFileSync(src, path.join(MUSDIR(), nm)); } catch (e) { return { error: 'Não consegui salvar a música: ' + e.message }; } g.bgm = nm; g.bgmName = String(b.name || '').slice(0, 200); if (b.vid) g.bgmVid = String(b.vid); save(); return { ok: true };
     }
     case 'bgm_pick': {
       if (!g) return { error: 'Salve o jogo primeiro.' };
       const r = await dialog.showOpenDialog(win, { title: 'Escolher música de fundo', properties: ['openFile'], filters: [{ name: 'Áudio', extensions: ['mp3', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'wav', 'flac', 'webm', 'mp4'] }, { name: 'Todos os arquivos', extensions: ['*'] }] });
       if (r.canceled || !r.filePaths[0]) return { canceled: true };
-      const src = r.filePaths[0], nm = `${g.id}-bgm-${Date.now()}${(path.extname(src) || '.mp3').toLowerCase().slice(0, 6)}`;
-      try { fs.copyFileSync(src, path.join(COVERS(), nm)); } catch (e) { return { error: 'Não consegui copiar: ' + e.message }; }
-      rmBgm(g); g.bgm = nm; g.bgmName = path.basename(src, path.extname(src)); save(); return { ok: true };
+      const src = r.filePaths[0]; rmBgm(g); const nm = bgmFile(g, path.basename(src, path.extname(src)), (path.extname(src) || '.mp3').toLowerCase().slice(0, 6));
+      try { fs.copyFileSync(src, path.join(MUSDIR(), nm)); } catch (e) { return { error: 'Não consegui copiar: ' + e.message }; } g.bgm = nm; g.bgmName = path.basename(src, path.extname(src)); save(); return { ok: true };
     }
     case 'bgm_vol': if (g) { g.bgmVol = Math.max(0, Math.min(100, Math.round(+b.v || 0))); save(); } return { ok: true };
+    case 'bgm_folder': { fs.mkdirSync(MUSDIR(), { recursive: true }); const f = g && g.bgm && path.join(MUSDIR(), g.bgm); if (f && fs.existsSync(f)) shell.showItemInFolder(f); else shell.openPath(MUSDIR()); return { ok: true }; }
     case 'bgm_clear': if (g) { rmBgm(g); save(); } return { ok: true };
     case 'wall_clear': if (g) { rmWall(g); save(); } return { ok: true };
     case 'cover_clear': if (g) { rmCover(g); g.sgc = 1; save(); } return { ok: true };
@@ -1604,7 +1608,7 @@ function show() { if (win) { if (win.isMinimized()) win.restore(); win.show(); w
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', show);
 app.whenReady().then(() => {
-  load();
+  load(); bgmMig();
   win = new BrowserWindow({ width: 1240, height: 800, ...winStBounds(), minWidth: 760, minHeight: 520, title: 'Registrando Games',
     icon: path.join(__dirname, 'icon.png'), autoHideMenuBar: true, show: false,
     // Barra de titulo integrada ao layout: os botoes minimizar/maximizar/fechar ficam por cima do cabecalho do app

@@ -81,22 +81,44 @@ let BGMG=null,BGMPV=null;
 function bgmFor(g){if(!g)return null;const m=(grpOf(g)||[g]).find(x=>x.bgm);return m?{src:bgmSrc(m),v:(m.bgmVol??100)/100}:null}
 function bgmSync(){if(BGMPV&&!BP.ov&&!BP.kb)BGMPV=null;const w=BGMPV||(BGMG?bgmFor(S.games.find(x=>x.id===BGMG)):null);
  const run=BP.on&&!document.hidden&&!(S.running&&S.running.length);if(!w||!BP.on){BGM.want(null);return}BGM.want(w.src,w.v,run)}
-window.bgmSync=bgmSync;
-window.bgmProgBP=m=>{if(!BP.on||!m.msg)return;if(m.pct!=null&&m.pct>=0){const n=performance.now();if(n-(bgmProgBP.t||0)<700)return;bgmProgBP.t=n;bpToast(m.msg+' '+m.pct+'%')}else bpToast(m.msg)};
-function bgmMenu(g){const it=[{n:'Buscar no YouTube',ar:1,fn:()=>{ovClose(true);kbOpen('Buscar música no YouTube',g.bgmQ||((g.sgname||g.name)+' OST'),'Ex.: nome do jogo OST',q=>bgmSearchBP(g,q))}}];
- if(g.bgm)it.push({n:'Remover a música',dl:1,fn:async()=>{await api('bgm_clear',{id:g.id});ovClose(true);await load();bpToast('Música removida')}});
- ovOpen({type:'menu',title:'Música de fundo',sub:g.bgm?(g.bgmName||'Música escolhida'):'Toca em loop no Big Picture quando o jogo estiver selecionado',items:it},!!BP.ov)}
-async function bgmSearchBP(g,q){q=(q||'').trim();if(!q)return;g.bgmQ=q;bpToast('Buscando no YouTube…');const r=await api('bgm_search',{q});if(r.error)return bpToast(r.error);if(!(r.items||[]).length)return bpToast('Nada encontrado. Tente outro nome.');
- ovOpen({type:'menu',title:'Resultados',sub:q,items:r.items.map(x=>({n:x.t+(x.d?' · '+fmtDur(x.d):''),ck:g.bgmVid===x.id,ar:1,fn:()=>bgmItem(g,x)}))})}
-function bgmItem(g,x){const o={type:'menu',title:x.t,sub:(x.ch||'')+(x.d?' · '+fmtDur(x.d):''),items:[
- {n:'Ouvir prévia',fn:async()=>{bpToast('Baixando a prévia…');const r=await api('bgm_get',{vid:x.id});if(r.error)return bpToast(r.error);if(BP.ov===o){BGMPV={src:r.url,v:(g.bgmVol??100)/100};bgmSync();bpToast('Tocando a prévia')}}},
- {n:'Usar esta música',fn:async()=>{bpToast('Baixando a música…');const r=await api('bgm_get',{vid:x.id});if(r.error)return bpToast(r.error);const s=await api('bgm_set',{id:g.id,file:r.file,name:x.t,vid:x.id});if(s.error)return bpToast(s.error);BGMPV=null;ovClose(true);await load();bgmSync();bpToast('Música de fundo salva')}},
- {n:'Voltar',fn:()=>{BGMPV=null;ovClose();bgmSync()}}]};ovOpen(o,true)}
-function bpBg(g){BGMG=g?g.id:null;bgmSync();{const vh=bq('.bp-bgv'),vs=vidSrc(g);if(vh){if(vs)loopVid(vh,vs);else if(vh._lv)vh._lv.stop()}}const sig=g?g.id+'|'+vidSrc(g)+'|'+wallSrc(g)+'|'+coverSrc(g):'';if(sig===BGL)return;BGL=sig;clearTimeout(BGT);const k=++BGK;
+window.bgmSync=bgmSync;window.bpMusic=g=>bgmMenu(g);
+window.bgmProgBP=m=>{if(!BP.on)return;{const o=BP.ov;if(o&&o.type==='mus'&&o.dl){if(m.pct!=null){o.pct=m.pct;const j=o.items.findIndex(x=>x.id===o.dl),e=bq(`#bpov .mr[data-mj="${j}"] .mst`);if(e&&m.pct>=0)e.textContent=m.pct+'%'}return}}if(!m.msg)return;if(m.pct!=null&&m.pct>=0){const n=performance.now();if(n-(bgmProgBP.t||0)<700)return;bgmProgBP.t=n;bpToast(m.msg+' '+m.pct+'%')}else bpToast(m.msg)};
+// tela de música de fundo (parecida com a do modo normal), navegável com o controle
+function bgmMenu(g){const o={type:'mus',g:g.id,q:g.bgmQ||((g.sgname||g.name)+' OST'),items:[],f:0,loading:0,pv:null,dl:null,pct:null,msg:''};ovOpen(o,!!BP.ov);musSearch(o)}
+const musG=o=>S.games.find(x=>x.id===o.g);
+function musF(o){const g=musG(o),F=[{k:'q',r:0},{k:'dir',r:0}];if(g&&g.bgm)F.push({k:'rm',r:0},{k:'vg',r:1});F.push({k:'vm',r:2});o.items.forEach((x,j)=>F.push({k:'it',j,r:3+j}));return F}
+async function musSearch(o){const q=(o.q||'').trim();if(!q)return;const g=musG(o);if(g)g.bgmQ=q;o.loading=1;o.items=[];o.msg='Buscando no YouTube…';const F0=musF(o);if(o.f>=F0.length)o.f=0;ovRender();
+ const r=await api('bgm_search',{q});if(BP.ov!==o)return;o.loading=0;if(r.error){o.msg=r.error;ovRender();return}
+ o.items=r.items||[];o.msg=o.items.length?'':'Nada encontrado. Tente outro nome.';const fi=musF(o).findIndex(x=>x.k==='it');if(fi>=0)o.f=fi;ovRender()}
+function musHtml(o){const g=musG(o)||{},F=musF(o);if(o.f>=F.length)o.f=F.length-1;const fk=F[o.f]||F[0],on=(k,j)=>fk.k===k&&(j==null||fk.j===j)?' f':'';
+ const vg=g.bgmVol??100,vm=bgmMaster(),bar=v=>`<div class="szt"><i style="width:${v}%"></i></div>`,cx=fk.k==='it'?o.items[fk.j]:null;
+ const st=x=>o.dl===x.id?(o.pct!=null&&o.pct>=0?o.pct+'%':'Baixando…'):o.pv===x.id?'▶ Prévia':g.bgmVid===x.id?'Em uso':'';
+ return `<div class="bo-p bo-mus"><div class="bo-h">Música de fundo<small>${esc(g.name||'')}</small></div>
+<div class="mtop"><div class="mq${on('q')}" data-mk="q">${SV('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>')}<span>${esc(o.q)}</span></div><div class="mbt${on('dir')}" data-mk="dir">${SV('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>')}Abrir pasta</div>${g.bgm?`<div class="mbt dl${on('rm')}" data-mk="rm">Remover música</div>`:''}</div>
+<div class="mbar"><div class="mcur"><span>Tocando no Big Picture</span><b>${esc(g.bgm?(g.bgmName||'Música escolhida'):'Nenhuma música')}</b></div><div class="mvs">${g.bgm?`<div class="mv${on('vg')}" data-mk="vg"><span>Volume desta música</span>${bar(vg)}<b>${vg}%</b></div>`:''}<div class="mv${on('vm')}" data-mk="vm"><span>Volume geral</span>${bar(vm)}<b>${vm}%</b></div></div></div>
+<div class="ml">${o.items.map((x,j)=>`<div class="mr${on('it',j)}${g.bgmVid===x.id?' use':''}" data-mk="it" data-mj="${j}"><img src="https://i.ytimg.com/vi/${esc(x.id)}/mqdefault.jpg" alt=""><div class="mt"><b>${esc(x.t)}</b><span>${esc(x.ch||'')}${x.d?' · '+fmtDur(x.d):''}</span></div><div class="mst">${st(x)}</div></div>`).join('')}${o.msg?`<div class="bo-m">${esc(o.msg)}</div>`:''}</div>
+<div class="bo-f">${cx?`<span data-fk="a">${glyph('a')}Usar esta música</span><span data-fk="x">${glyph('x')}${o.pv===cx.id?'Parar prévia':'Ouvir prévia'}</span>`:fk.k==='vg'||fk.k==='vm'?'<span>←/→ Ajustar volume</span>':`<span data-fk="a">${glyph('a')}Selecionar</span>`}<span data-fk="y">${glyph('y')}Pesquisar</span><span data-fk="b">${glyph('b')}Voltar</span></div></div>`}
+async function musGet(o,x){if(o.dl&&o.dl!==x.id){bpToast('Aguarde o download atual terminar.');return null}o.dl=x.id;o.pct=null;ovRender();const r=await api('bgm_get',{vid:x.id});o.dl=null;o.pct=null;if(BP.ov===o)ovRender();if(r.error){bpToast(r.error);return null}return r}
+function musIn(o,k){const F=musF(o);if(o.f>=F.length)o.f=F.length-1;const fk=F[o.f],g=musG(o);
+ if(k==='b'||k==='back'){BGMPV=null;ovClose();bgmSync();return}
+ if(k==='up'){for(let i=o.f-1;i>=0;i--)if(F[i].r<fk.r){o.f=F.findIndex(x=>x.r===F[i].r);break}ovRender();return}
+ if(k==='down'){const i=F.findIndex(x=>x.r>fk.r);if(i>=0)o.f=i;ovRender();return}
+ if(k==='left'||k==='right'){const d=k==='left'?-1:1;
+  if(fk.k==='vg'&&g){const v=Math.max(0,Math.min(100,(g.bgmVol??100)+5*d));g.bgmVol=v;clearTimeout(musIn.t);musIn.t=setTimeout(()=>api('bgm_vol',{id:g.id,v}),400);if(BGMPV)BGMPV.v=v/100;bgmSync();ovRender();return}
+  if(fk.k==='vm'){const v=Math.max(0,Math.min(100,bgmMaster()+5*d));try{localStorage.setItem('bgmVol',v)}catch{}BGM.setVol();ovRender();return}
+  const n=o.f+d;if(F[n]&&F[n].r===fk.r){o.f=n;ovRender()}return}
+ if(k==='y'||(k==='a'&&fk.k==='q')){kbOpen('Buscar música no YouTube',o.q,'Ex.: nome do jogo OST',v=>{v=(v||'').trim();if(!v)return;o.q=v;musSearch(o)});return}
+ if(k==='a'&&fk.k==='dir'){api('bgm_folder',{id:o.g});bpToast('Pasta das músicas aberta na área de trabalho');return}
+ if(k==='a'&&fk.k==='rm'){api('bgm_clear',{id:o.g}).then(load).then(()=>{bgmSync();if(BP.ov===o)ovRender();bpToast('Música removida')});return}
+ if(fk.k!=='it')return;const x=o.items[fk.j];if(!x)return;
+ if(k==='x'){if(o.pv===x.id){o.pv=null;BGMPV=null;bgmSync();ovRender();return}
+  musGet(o,x).then(r=>{if(!r||BP.ov!==o)return;o.pv=x.id;BGMPV={src:r.url,v:(g&&g.bgm?(g.bgmVol??100):100)/100};bgmSync();ovRender()});return}
+ if(k==='a')musGet(o,x).then(async r=>{if(!r)return;const s=await api('bgm_set',{id:o.g,file:r.file,name:x.t,vid:x.id});if(s.error)return bpToast(s.error);o.pv=null;BGMPV=null;await load();bgmSync();if(BP.ov===o){const F2=musF(o),i=F2.findIndex(y=>y.k==='it'&&y.j===fk.j);if(i>=0)o.f=i;ovRender()}bpToast('Música de fundo salva')})}
+function bpBg(g){BGMG=g?g.id:null;bgmSync();{const vh=bq('.bp-bgv'),vs=vidSrc(g);if(vh){vh.classList.toggle('flip',!!(g&&g.wallFlip));if(vs)loopVid(vh,vs);else if(vh._lv)vh._lv.stop()}}const sig=g?g.id+'|'+(g.wallFlip?1:0)+'|'+vidSrc(g)+'|'+wallSrc(g)+'|'+coverSrc(g):'';if(sig===BGL)return;BGL=sig;clearTimeout(BGT);const k=++BGK;
  BGT=setTimeout(()=>{const L=bpEl.querySelectorAll('.bp-bgi');
-  const use=(u,blur)=>{if(k!==BGK)return;const nx=L[BGF^1];nx.style.backgroundImage=u?`url("${u.replace(/"/g,'%22')}")`:'none';nx.classList.toggle('blur',!!blur);L[BGF].classList.remove('on');nx.classList.add('on');BGF^=1};
+  const use=(u,blur,fl)=>{if(k!==BGK)return;const nx=L[BGF^1];nx.classList.toggle('flip',!!fl);nx.style.backgroundImage=u?`url("${u.replace(/"/g,'%22')}")`:'none';nx.classList.toggle('blur',!!blur);L[BGF].classList.remove('on');nx.classList.add('on');BGF^=1};
   if(!g||vidSrc(g))return use('',false);const ws=wallSrc(g),cv=coverSrc(g);
-  if(ws){const im=new Image();im.onload=()=>use(ws,false);im.onerror=()=>use(cv,true);im.src=ws}else use(cv,true)},140)}
+  if(ws){const im=new Image();im.onload=()=>use(ws,false,g.wallFlip);im.onerror=()=>use(cv,true);im.src=ws}else use(cv,true)},140)}
 let BPTT=0;function bpToast(t){const e=bq('#bptoast');e.textContent=t;e.classList.add('on');clearTimeout(BPTT);BPTT=setTimeout(()=>e.classList.remove('on'),2600)}
 function bpClock(){bq('#bpclk').textContent=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
 setInterval(()=>{if(BP.on)bpClock()},10000);
@@ -272,7 +294,7 @@ function bpOpts(){const g=curGame();if(!g)return;const a=bpAct(g),it=[];
  it.push({n:g.fav?'Remover dos favoritos':'Adicionar aos favoritos',fn:()=>{ovClose(true);bpFav(g)}});
  it.push({n:'Trocar capa',ar:1,fn:()=>ovOpen({type:'menu',title:'Trocar capa',sub:g.name,items:[{n:'Capa vertical',ar:1,fn:()=>bpCovers(g,'cover')},{n:'Capa quadrada (1:1)',ar:1,fn:()=>bpCovers(g,'square')},...(g.sq?[{n:'Remover a capa quadrada',dl:1,fn:async()=>{await api('sq_clear',{id:g.id});ovClose(true);await load();bpPaint(true);bpToast('Capa quadrada removida')}}]:[])]},true)});
  it.push({n:'Logo',ar:1,fn:()=>bpLogoMenu(g)});
- it.push({n:'Papel de parede',ar:1,fn:()=>ovOpen({type:'menu',title:'Papel de parede',sub:g.name,items:[{n:'Buscar no SteamGridDB',ar:1,fn:()=>bpCovers(g,'hero')},{n:'Buscar no Google Imagens',ar:1,fn:()=>wallGoogle(g)},...(g.wall?[{n:'Remover o papel de parede',dl:1,fn:async()=>{await api('wall_clear',{id:g.id});ovClose(true);BGL='';await load();bpPaint(true);bpToast('Papel de parede removido')}}]:[])]},true)});
+ it.push({n:'Papel de parede',ar:1,fn:()=>ovOpen({type:'menu',title:'Papel de parede',sub:g.name,items:[{n:'Buscar no SteamGridDB',ar:1,fn:()=>bpCovers(g,'hero')},{n:'Buscar no Google Imagens',ar:1,fn:()=>wallGoogle(g)},{n:'Inverter (espelhar)',ck:!!g.wallFlip,fn:async()=>{g.wallFlip=!g.wallFlip;BP.ov.items.find(x=>x.n==='Inverter (espelhar)').ck=g.wallFlip;ovRender();await api('save',{id:g.id,wallFlip:g.wallFlip});bpBg(g)}},...(g.wall?[{n:'Remover o papel de parede',dl:1,fn:async()=>{await api('wall_clear',{id:g.id});ovClose(true);BGL='';await load();bpPaint(true);bpToast('Papel de parede removido')}}]:[])]},true)});
  it.push({n:'Música de fundo',ar:1,fn:()=>bgmMenu(g)});
  it.push({n:'Mudar status',ar:1,fn:()=>ovOpen({type:'menu',title:'Status',items:['',...ST].map(s=>({n:s?stN(s):'Sem status',ic:stIco(s,20),ck:(g.status||'')===s,fn:async()=>{const b={id:g.id,status:s};if(FINS(s)&&!g.finished)b.finished=Math.floor(Date.now()/1000);await api('save',b);ovClose(true);bpToast('Status: '+(s?stN(s):'sem status'));await load()}}))},true)});
  if((g.review||'').trim())it.push({n:'Ler review',ar:1,fn:()=>ovOpen({type:'text',title:g.name,text:g.review},true)});
@@ -340,10 +362,11 @@ function ovRender(){const el=bq('#bpov'),o=BP.ov;bpFoot();el.classList.toggle('a
   el.innerHTML=`<div class="bo-p bo-dt"><div class="bo-h">${esc(o.title)}</div><div class="dtf">${val.map((v,i)=>`<div class="dc${i===o.f?' f':''}" data-df="${i}"><span>${lab[i]}</span><b>▲</b><strong>${v}</strong><b>▼</b></div>`).join('')}</div><div class="bo-f">${o.type==='date'?`<span>${glyph('x')}Limpar</span>`:`<span>${glyph('lb')}${glyph('rb')}±10 h</span>`}<span>${glyph('a')}Salvar</span><span>${glyph('b')}Cancelar</span></div></div>`}
  else if(o.type==='shot')el.innerHTML=`<div class="bo-p bo-shot">${shotView(o)}<div class="bo-f"><span data-fk="lb">${glyph('lb')}${glyph('rb')}Anterior / próxima</span>${shotGid(o)?`<span data-fk="a">${glyph('a')}Usar como papel de parede</span>`:''}<span data-fk="y">${glyph('y')}Mostrar na pasta</span><span data-fk="x">${glyph('x')}Excluir</span><span data-fk="b">${glyph('b')}Voltar</span></div></div>`;
  else if(o.type==='shots'){el.innerHTML=`<div class="bo-p"><div class="bo-h">${esc(o.title)}<small>${esc(o.sub||'')}${o.groups?(o.items.length?` · ${o.items.length} ${o.items.length===1?'jogo':'jogos'}`:''):o.items.length?` · ${o.items.length} ${o.items.length===1?'imagem':'imagens'}`:''}</small></div>${o.items.length?(o.groups?`<div class="bo-g k-shot k-shotg">${o.items.map((it,j)=>`<div class="gc${j===o.i?' on':''}" data-oi="${j}"><img src="${esc((it.list[0]||{}).thumb||'')}" loading="lazy" decoding="async" alt=""><div class="sgn"><b>${esc(it.name)}</b><span>${it.list.length} ${it.list.length===1?'imagem':'imagens'}</span></div></div>`).join('')}</div>`:`<div class="bo-g k-shot">${o.items.map((it,j)=>`<div class="gc${j===o.i?' on':''}" data-oi="${j}"><img src="${esc(it.thumb)}" loading="lazy" decoding="async" alt=""></div>`).join('')}</div>`):`<div class="bo-m">${o.loading?'Carregando capturas…':`Nenhuma captura ainda. Durante o jogo, aperte ${esc(((S.keys||{}).shot)||'F9')} para tirar uma.`}</div>`}<div class="bo-f"><span data-fk="x">${glyph('x')}Abrir pasta</span>${o.items.length?`<span data-fk="a">${glyph('a')}${o.groups?'Abrir':'Ver'}</span>`:''}<span data-fk="b">${glyph('b')}Voltar</span></div></div>`;scrV(el.querySelector('.bo-g'),el.querySelector('.gc.on'))}
+ else if(o.type==='mus'){el.innerHTML=musHtml(o);const L=el.querySelector('.ml'),F=el.querySelector('.mr.f');if(F)scrV(L,F,false);else L.scrollTop=0}
  else if(o.type==='text')el.innerHTML=`<div class="bo-p"><div class="bo-h">${esc(o.title)}</div><div class="bo-tx" id="botx">${esc(o.text)}</div>${ft}</div>`;
  else{el.innerHTML=`<div class="bo-p"><div class="bo-h">${esc(o.title)}<small>${esc(o.sub||'')}</small></div><div class="bo-g k-${o.kind||'cover'}">${o.items.map((it,j)=>gcH(it,j,j===o.i)).join('')}</div>${o.loading?'<div class="bo-m">Carregando capas…</div>':!o.items.length?'<div class="bo-m">Nenhuma capa encontrada.</div>':''}${ft}</div>`;
   scrV(el.querySelector('.bo-g'),el.querySelector('.gc.on'))}}
-function ovIn(k){const o=BP.ov;
+function ovIn(k){const o=BP.ov;if(o.type==='mus')return musIn(o,k);
  if(o.type==='shot'){const n=o.list.items.length;if(k==='b'||k==='back'){o.list.i=o.i;ovClose();return}if(k==='left'||k==='lb'||k==='lt')o.i=(o.i-1+n)%n;else if(k==='right'||k==='rb'||k==='rt')o.i=(o.i+1)%n;else if(k==='x')return shotDel(o);else if(k==='y'){api('shot_show',{f:o.list.items[o.i].f});return}else if(k==='a'){shotWall(o);return}else return;o.list.i=o.i;ovRender();return}
  if(o.type==='shots'){if(k==='a'){const it=o.items[o.i];if(!it)return;if(o.groups){if(!it.list.length)return;ovOpen({type:'shots',title:'Capturas',sub:it.name,g:{id:it.gid,name:it.name},items:it.list,i:0},true);return}ovOpen({type:'shot',list:o,i:o.i},true);return}if(k==='x'){api('shots_open',{id:o.g&&o.g.id});bpToast('Pasta aberta na área de trabalho');return}if(k==='y')return;}
  if(o.type==='cz'){if(k==='b'||k==='back'){BP.cz=o.v0;BP.sq=o.q0;bpSq();bpZoom();ovClose();BP.hist=['home'];bpGo('cfg',false);return}
@@ -570,6 +593,7 @@ bpEl.addEventListener('click',e=>{
  const fk0=e.target.closest('[data-fk]');if(fk0&&fk0.dataset.fk){bpIn(fk0.dataset.fk);return}
  const kk=e.target.closest('[data-kr]');if(kk&&BP.kb){BP.kb.r=+kk.dataset.kr;BP.kb.c=+kk.dataset.kc;kbKey(KBL[BP.kb.lay][BP.kb.r][BP.kb.c]);return}
  if(BP.kb){if(e.target.id==='bpkb')kbClose();return}
+ const mk=e.target.closest('[data-mk]');if(mk&&BP.ov&&BP.ov.type==='mus'){const o=BP.ov,F=musF(o),i=F.findIndex(x=>x.k===mk.dataset.mk&&(x.k!=='it'||x.j===+mk.dataset.mj));if(i>=0){const same=o.f===i;o.f=i;if(F[i].k==='vg'||F[i].k==='vm'||(F[i].k==='it'&&!same))ovRender();else musIn(o,'a')}return}
  const oi=e.target.closest('[data-oi]');if(oi&&BP.ov){BP.ov.i=+oi.dataset.oi;if(BP.ov.type==='ico'){colIcoSet(BP.ov);return}if(BP.ov.type==='grid'){ovRender();bpCovApply(BP.ov)}else ovIn('a');return}
  if(BP.ov){if(e.target.id==='bpov')ovClose();return}
  const si=e.target.closest('[data-si]');if(si){BP.side.i=+si.dataset.si;sideIn('a');return}
