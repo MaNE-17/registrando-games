@@ -410,6 +410,12 @@ function load() {
     data.plMig1321 = 1;
     data.plHidden = [];
   } // o X do editor escondia plataformas sem querer: volta todas
+  if (!data.padMig151) {
+    data.padMig151 = 1; // sobreposicao passou a abrir no botao Home do controle
+    const k = data.padKeys || {};
+    if (JSON.stringify(k.ovl) === JSON.stringify(['rightStick', 'back'])) delete k.ovl;
+    data.padKeys = k;
+  }
   if (!data.padMig1371) {
     data.padMig1371 = 1;
     const k = data.padKeys || {},
@@ -2831,11 +2837,12 @@ ipcMain.handle('api', async (_e, p, b) => {
             secs: (x.steam_min || 0) * 60 + (x.tracked_s || 0) + (x.manual_s || 0),
             session: RUNAT[x.id] ? Math.floor((Date.now() - RUNAT[x.id]) / 1000) : 0
           };
-      return { game: pick(g), coversDir: COVERS(), keys: keysAll(), shots: shotsList(g ? g.id : null).items.slice(0, 200) };
+      return { game: pick(g), coversDir: COVERS(), keys: keysAll(), padOvl: padKeysAll().ovl || [], shots: shotsList(g ? g.id : null).items.slice(0, 200) };
     }
     case 'ovl_kill': {
       const pid = OVLPID;
       if (!pid) return { error: 'Não encontrei o processo do jogo.' };
+      await ovlResume(); // jogo congelado nao consegue fechar sozinho
       const alive = () => {
         try {
           process.kill(pid, 0);
@@ -2853,8 +2860,25 @@ ipcMain.handle('api', async (_e, p, b) => {
         await new Promise(r => setTimeout(r, 1000));
       }
       if (alive()) return { error: 'Não consegui fechar o jogo (ele pode estar protegido por anticheat).' };
-      if (ovlVisible()) ovlWin.hide();
       OVLPID = 0;
+      OVLHWND = '';
+      if (ovlVisible()) ovlWin.hide();
+      // volta o launcher/Big Picture para a frente (sem isso a barra de tarefas do Windows ficava por cima)
+      if (win && !win.isDestroyed() && win.isVisible()) {
+        win.show();
+        win.focus();
+        setTimeout(() => {
+          if (!win || win.isDestroyed()) return;
+          fgFocus(hwndOf(win)).catch(() => {});
+          if (win.isFullScreen()) {
+            // por um instante fica acima de tudo, para a barra de tarefas sair da frente
+            win.setAlwaysOnTop(true, 'screen-saver');
+            setTimeout(() => {
+              if (win && !win.isDestroyed()) win.setAlwaysOnTop(false);
+            }, 600);
+          }
+        }, 250);
+      }
       setTimeout(track, 500);
       return { ok: true };
     }
@@ -3752,7 +3776,7 @@ function padStart() {
         return;
       }
       // Big Picture com um jogo aberto: o botao Home do controle abre/fecha a sobreposicao (igual a Steam)
-      if ((m.t === 'down' || m.t === 'up') && ovlVisible() && ovlWin.isFocused()) {
+      if ((m.t === 'down' || m.t === 'up') && ovlVisible()) {
         ovlWin.webContents.send('pad', m);
         return;
       }
@@ -4155,6 +4179,14 @@ function fgFocus(hwnd) {
     }
   });
 }
+function hwndOf(w) {
+  try {
+    const h = w.getNativeWindowHandle();
+    return String(h.length >= 8 ? h.readBigUInt64LE(0) : h.readUInt32LE(0));
+  } catch {
+    return '';
+  }
+}
 function fgInfo() {
   fgStart();
   if (!FGP) return Promise.resolve(null);
@@ -4414,6 +4446,10 @@ function ovlShow() {
     ovlAt = Date.now();
     ovlWin.show();
     ovlWin.focus();
+    // jogo em tela cheia segura o foco: força a sobreposição para a frente (teclado e mouse funcionam na hora)
+    setTimeout(() => {
+      if (ovlVisible() && !ovlWin.isFocused()) fgFocus(hwndOf(ovlWin)).catch(() => {});
+    }, 120);
     ovlWin.webContents.send('pad', { t: 'ovl_open' });
   };
   if (ovlWin.webContents.isLoading()) ovlWin.webContents.once('did-finish-load', go);
@@ -4438,9 +4474,10 @@ const PADBTN = [
   'dpadLeft',
   'dpadRight',
   'misc1',
-  'touchpad'
+  'touchpad',
+  'guide'
 ];
-const PADK_DEF = { ovl: ['rightStick', 'back'], shot: ['rightStick', 'rt'] };
+const PADK_DEF = { ovl: ['guide'], shot: ['rightStick', 'rt'] };
 const padKeysAll = () => ({ ...PADK_DEF, ...(data.padKeys || {}) });
 const HELD = new Map();
 let PADREC = false;
@@ -4462,7 +4499,7 @@ function padCombo(m) {
   h.add(m.b);
   if (PADREC || (win && !win.isDestroyed() && win.isFocused() && !ovlVisible())) return false; // dentro do app o controle continua normal
   for (const [k, c] of Object.entries(padKeysAll())) {
-    if (c && c.length >= 2 && c.includes(m.b) && c.every(x => h.has(x))) {
+    if (c && (c.length >= 2 || (c.length === 1 && c[0] === 'guide')) && c.includes(m.b) && c.every(x => h.has(x))) {
       if (k === 'ovl') ovlToggle();
       else shotKey();
       return true;

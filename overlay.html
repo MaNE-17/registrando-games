@@ -172,7 +172,7 @@ function paintSb() {
     : `<div class="game"><div><h1>Jogo não identificado</h1><div class="pl">A janela da frente parece um jogo, mas ele não está na sua biblioteca.</div></div></div><div class="stats"></div>`;
   $('#sb').innerHTML = `<div class="brand">${SV(I.pad)}<span>Registrando Games</span><span class="sp"></span><span class="clk" id="clk"></span></div>${head}
     <nav class="menu">${L.map((x, i) => `<button class="it${x.dng ? ' dng' : ''}${KILL && x.k === 'kill' ? ' ok' : ''}${ZONE === 'sb' && i === SI ? ' f' : ''}${ZONE !== 'sb' && x.k === 'media' && !$('#md').hidden ? ' on' : ''}" data-si="${i}">${SV(x.i)}<span>${esc(x.n)}</span>${x.c != null ? `<span class="n">${x.c}</span>` : ''}</button>`).join('')}</nav>
-    <div class="sbsp"></div><div class="hint">Feche com <span class="k">${esc((D.keys && D.keys.ovl) || 'F10')}</span> ou <span class="k">Esc</span></div>`;
+    <div class="sbsp"></div><div class="hint">Feche com <span class="k">${esc((D.keys && D.keys.ovl) || 'F10')}</span>, <span class="k">Esc</span>${(D.padOvl || []).join() === 'guide' ? ' ou o botão Home do controle' : ''}</div>`;
   clk();
 }
 // ---- mídias ----

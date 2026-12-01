@@ -3965,12 +3965,13 @@ const kyLab = a =>
     .replace('Super', 'Win');
 let KREC = null;
 // ---- Combinações no controle ----
-const PKDEF = { ovl: ['rightStick', 'back'], shot: ['rightStick', 'rt'] };
+const PKDEF = { ovl: ['guide'], shot: ['rightStick', 'rt'] };
 const PKINFO = [
   ['ovl', 'Sobreposição do jogo', 'Abre e fecha a sobreposição com o jogo na frente'],
   ['shot', 'Capturar a tela', 'Tira um print do jogo na frente']
 ];
 const PKOK = [
+  'guide',
   'south',
   'east',
   'west',
@@ -4006,7 +4007,8 @@ const PLAB = {
     start: 'Start',
     leftStick: 'LS',
     rightStick: 'RS',
-    misc1: 'Share'
+    misc1: 'Share',
+    guide: 'Xbox'
   },
   ps: {
     south: '✕',
@@ -4022,7 +4024,8 @@ const PLAB = {
     leftStick: 'L3',
     rightStick: 'R3',
     touchpad: 'Touchpad',
-    misc1: 'Mic'
+    misc1: 'Mic',
+    guide: 'PS'
   },
   nin: {
     south: 'B',
@@ -4037,7 +4040,8 @@ const PLAB = {
     start: '+',
     leftStick: 'LS',
     rightStick: 'RS',
-    misc1: 'Captura'
+    misc1: 'Captura',
+    guide: 'Home'
   }
 };
 const DPL = { dpadUp: '↑', dpadDown: '↓', dpadLeft: '←', dpadRight: '→' };
@@ -4101,10 +4105,6 @@ window.bridge &&
   bridge.onPad(m => {
     if (!PREC || (m.t !== 'down' && m.t !== 'up')) return;
     if (m.t === 'down') {
-      if (m.b === 'guide') {
-        $('#ky_msg').textContent = 'O botão Home/Guide não pode ser usado (o Windows usa ele para a Xbox Game Bar).';
-        return;
-      }
       if (!PKOK.includes(m.b)) return;
       PREC.held.add(m.b);
       if (PREC.held.size > PREC.max.length) PREC.max = [...PREC.held];
@@ -4118,9 +4118,9 @@ window.bridge &&
     PREC = null;
     window.PADREC = false;
     api('pad_rec', { on: false });
-    if (c.length < 2) {
+    if (c.length < 2 && c[0] !== 'guide') {
       padKeysUi();
-      $('#ky_msg').textContent = 'Use pelo menos 2 botões juntos, para não disparar sem querer durante o jogo.';
+      $('#ky_msg').textContent = 'Use pelo menos 2 botões juntos (só o botão Home pode ser usado sozinho), para não disparar sem querer durante o jogo.';
       return;
     }
     const K = { ...PKDEF, ...(S.padKeys || {}) },
