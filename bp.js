@@ -637,7 +637,7 @@ function deskIn(k){if(!document.hasFocus())return;const el=document.activeElemen
  if(k==='y'){const c=el&&el.closest('.card[data-id],.lr[data-lid]');if(c&&window.openG)openG(c.dataset.id||c.dataset.lid);return}
  if(k==='lb'||k==='rb'){const L=[...document.querySelectorAll('#side .it')].filter(e=>e.offsetParent);if(!L.length)return;const i=L.findIndex(e=>e.classList.contains('on')),n=L[(Math.max(0,i)+(k==='rb'?1:-1)+L.length)%L.length];n.click();return}
  if(k==='lt'||k==='rt'||k==='sup'||k==='sdown'){const sc=deskScroller(el)||document.getElementById('grid');if(sc)sc.scrollBy({top:(k==='rt'||k==='sdown'?1:-1)*(k.length===2?sc.clientHeight*.85:220),behavior:'smooth'});return}}
-document.addEventListener('mousemove',()=>{if(!document.body.classList.contains('padnav'))return;document.body.classList.remove('padnav');if(DPF){DPF.classList.remove('pf');DPF=null}},{passive:true});
+let DMX=null;document.addEventListener('mousemove',e=>{const p=[e.screenX,e.screenY],q=DMX;DMX=p;if(!document.body.classList.contains('padnav'))return;if(!q||Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1])<6)return;document.body.classList.remove('padnav');if(DPF){DPF.classList.remove('pf');DPF=null}},{passive:true});
 function bpPad(m){
  if(m.t==='bp_exit'){if(BP.on){if(INTRO)introEnd(true);bpSet(false)}return}
  if(window.PADREC&&(m.t==='down'||m.t==='up'))return;

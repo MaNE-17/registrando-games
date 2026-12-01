@@ -602,4 +602,4 @@ body.bpon>header,body.bpon>.shell{visibility:hidden}
 
 body.padnav:not(.bpon) :focus,body.padnav:not(.bpon) :focus-visible{outline:none!important}
 /* com o controle, o mouse parado em cima de algo não fica marcado */
-body.padnav:not(.bpon) .shell *,body.padnav:not(.bpon) header *{pointer-events:none!important}
+body.padnav:not(.bpon) .shell *,body.padnav:not(.bpon) header *{pointer-events:none!important}body.padnav:not(.bpon){cursor:none}
