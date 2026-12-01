@@ -1700,17 +1700,6 @@ aside {
   color: var(--mu);
   font-size: 12px;
 }
-#pgf {
-  flex: none;
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  height: 24px;
-  padding: 0 14px;
-  border-top: 1px solid var(--ln);
-  background: var(--bg);
-  font-size: 11px;
-}
 .sbf .sbtog {
   flex: 1;
   justify-content: flex-start;
@@ -5524,4 +5513,14 @@ header svg {
 .cr-h {
   font-size: 12.5px;
   margin: 10px 0 0;
+}
+
+/* versão embaixo do botão Recolher (sem a barra de rodapé) */
+aside > .ver {
+  display: block;
+  margin-top: 10px;
+  text-align: center;
+  font-size: 11px;
+  opacity: 0.8;
+  white-space: nowrap;
 }
