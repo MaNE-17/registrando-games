@@ -5206,7 +5206,9 @@ header svg {
   container-type: inline-size;
   /* capas do Top 5 (--p5) e do Continuar jogando (--pw, ~17% maiores), limitadas pela largura e pela altura da janela */
   --p5: min(calc((min(100cqw, 1456px) - 44px - 6 * var(--gx, 18px)) / 7), calc((100vh - 470px) / 3.3));
-  --pw: min(var(--w, 150px), calc(var(--p5) * 1.17), calc((100cqw - 44px - 6 * var(--gx, 18px)) / 7));
+  --pw: min(calc(var(--p5) * 1.17), calc((100cqw - 44px - 6 * var(--gx, 18px)) / 7));
+  /* tamanho e espaçamento fixos no perfil: os controles de tamanho/espaço das capas da biblioteca não mexem aqui */
+  --gx: 24px;
 }
 #grid.prof .pf-ban {
   aspect-ratio: auto;
