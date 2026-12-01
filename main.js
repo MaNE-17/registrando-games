@@ -165,6 +165,7 @@ function load() { try { data = { ...data, ...JSON.parse(fs.readFileSync(U('backl
   if (!data.plMig1321) { data.plMig1321 = 1; data.plHidden = []; } // o X do editor escondia plataformas sem querer: volta todas
   if (!data.padMig1371) { data.padMig1371 = 1; const k = data.padKeys || {}, eq = (a, b) => JSON.stringify(a) === JSON.stringify(b); if (eq(k.ovl, ['leftStick', 'start'])) delete k.ovl; if (eq(k.shot, ['leftStick', 'rightShoulder'])) delete k.shot; data.padKeys = k; }
   if (!data.keyMig138) { data.keyMig138 = 1; const k = data.keys || {}; if (!k.shot || k.shot === 'F1') k.shot = 'F9'; if (!k.ovl || k.ovl === 'Shift+F1') k.ovl = 'F10'; data.keys = { ...k }; }
+  try { grpSync(); } catch {}
   delete data.padPin; // bloco de notas fixado foi removido
   if (!data.keyMig135) { data.keyMig135 = 1; const k = data.keys || {}; if (!k.shot || k.shot === 'F12') k.shot = 'F1'; if (!k.ovl || k.ovl === 'Shift+Tab') k.ovl = 'Shift+F1'; data.keys = { ...k }; }
   if (!data.stMig132) { data.stMig132 = 1; for (const g of data.games || []) { if (g.status === 'Backlog') g.status = ''; if (g.cat) delete g.cat; } }
@@ -201,7 +202,7 @@ function track() {
       for (const g of [...hit, ...extra]) {
         if (!g.appid) g.tracked_s = (g.tracked_s || 0) + 5; // Steam ja conta as horas dela
         g.last_played = now(); running.add(g.id); if (!prev.has(g.id)) RUNAT[g.id] = Date.now();
-        if (!g.status || g.status === 'Backlog' || (g.status === 'Pausado' && !prev.has(g.id))) g.status = 'Jogando';
+        if (!g.status || g.status === 'Backlog' || (g.status === 'Pausado' && !prev.has(g.id))) { g.status = 'Jogando'; grpSync(g.id); }
       }
       if (running.size && ++tick % 6 === 0) save();
       keysSync();
@@ -799,7 +800,11 @@ ipcMain.on('wall-pick', async (e, p) => {
 ipcMain.handle('api', async (_e, p, b) => {
   const g = find(b.id);
   switch (p) {
-    case 'state': return { version: app.getVersion(), games: data.games, lists: data.lists, running: [...running], inst: data.games.filter(g => (g.appid && steamApps.has(g.appid)) || (g.lkey && launcherInst.has(g.lkey))).map(g => g.id), coversDir: COVERS(), updNew: data.updNotify === false ? null : UPDNEW, top5: (data.top5 || []).filter(id => data.games.some(g => g.id === id)).slice(0, 5),
+    case 'grp_set': data.grpOn = !!b.on; grpSync(); save(); return { ok: true };
+    case 'grp_link': { const a = data.games.find(x => x.id === b.id), w = data.games.find(x => x.id === b.with); if (!a || !w || a === w) return { error: 'Jogo não encontrado.' };
+      data.grpNo = (data.grpNo || []).filter(i => i !== a.id && i !== w.id); data.grpLink = data.grpLink || {}; data.grpLink[a.id] = grpKey(w); grpSync(w.id); save(); return { ok: true }; }
+    case 'grp_split': { const a = data.games.find(x => x.id === b.id); if (!a) return {}; if (data.grpLink) delete data.grpLink[a.id]; data.grpNo = [...new Set([...(data.grpNo || []), a.id])]; save(); return { ok: true }; }
+    case 'state': return { grpOn: !!data.grpOn, grp: grpMap(), version: app.getVersion(), games: data.games, lists: data.lists, running: [...running], inst: data.games.filter(g => (g.appid && steamApps.has(g.appid)) || (g.lkey && launcherInst.has(g.lkey))).map(g => g.id), coversDir: COVERS(), updNew: data.updNotify === false ? null : UPDNEW, top5: (data.top5 || []).filter(id => data.games.some(g => g.id === id)).slice(0, 5),
       config: { stNames: data.stNames || {}, updNotify: data.updNotify !== false, autoRefresh: data.autoRefresh !== false, key: data.config.key || '', steamid: data.config.steamid || '', sgdb: data.config.sgdb || '', fam: data.config.fam || '', famOn: !!data.config.famOn, gh: data.config.gh || '', emus: data.emus || [], emuBusy, startup: (() => { try { return !!app.getLoginItemSettings({ args: ['--startup'] }).openAtLogin; } catch { return false; } })(), startMin: data.startMin !== false, ghRepo: data.config.ghRepo || '' }, dataDir: app.getPath('userData'), platforms: data.platforms || [], plHidden: data.plHidden || [], gHidden: data.gHidden || [], sidePlats: data.sidePlats || LCH.SIDE_DEF, sideCons: data.sideCons || [], plNames: data.plNames || {}, keys: keysAll(), padKeys: padKeysAll(), keyAlways: !!data.keyAlways, shotSnd: data.shotSnd || '', shotVol: data.shotVol ?? 80, shotsDir: SHOTS(), plIcons: data.plIcons || {}, exclP: data.exclP || [], gExtra: data.gExtra || [], pending: busy ? data.games.filter(needInfo).length : 0, refreshing, msg };
     case 'save': {
       let x = g;
@@ -810,7 +815,7 @@ ipcMain.handle('api', async (_e, p, b) => {
       if (data.gHidden && b.genres) data.gHidden = data.gHidden.filter(n => !b.genres.includes(n));
       if (x.score == null) delete x.score; if (!Array.isArray(x.replays) || !x.replays.length) delete x.replays;
       const fin = x.status === 'Zerado' || x.status === 'Completado'; if (fin && !x.finished && b.finished === undefined) x.finished = now();
-      save(); return { ok: true, id: x.id };
+      grpSync(x.id); save(); return { ok: true, id: x.id };
     }
     case 'games_del': {
       const ids = new Set((b.ids || []).map(String));
@@ -973,7 +978,10 @@ ipcMain.handle('api', async (_e, p, b) => {
     }
     case 'list_toggle': {
       const l = data.lists.find(x => x.id === b.list); if (!l) return {};
-      l.ids = l.ids.includes(b.game) ? l.ids.filter(i => i !== b.game) : [...l.ids, b.game]; save(); return { ok: true };
+      // jogo agrupado: tirar da lista tira todas as versoes; colocar coloca so a principal
+      const gm = grpMap(), grp = Object.values(gm).find(a => a.includes(b.game)) || [b.game];
+      if (grp.some(i => l.ids.includes(i))) l.ids = l.ids.filter(i => !grp.includes(i)); else l.ids = [...l.ids, grp[0]];
+      save(); return { ok: true };
     }
     case 'bt_batt': {
       if (process.platform !== 'win32') return { list: [] };
@@ -1224,6 +1232,43 @@ function winStBounds() {
     if (w.x + 80 > a.x + a.width || w.y + 40 > a.y + a.height || w.x + w.width < a.x + 80 || w.y < a.y - 10) return { width: w.width, height: w.height };
     return { x: w.x, y: w.y, width: w.width, height: w.height }; } catch { return {}; }
 }
+// ---------- Agrupar jogos com o mesmo nome (ex.: Assassin's Creed II na Steam e na Ubisoft) ----------
+// O card mostra um jogo so; status, nota, review etc. sao compartilhados; o tempo de cada launcher fica separado.
+const grpNorm = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[™®©]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '');
+function grpKey(g, seen) {
+  const L = data.grpLink || {};
+  if (L[g.id] && !(seen && seen.has(g.id))) { const s2 = seen || new Set(); s2.add(g.id); if (L[g.id].startsWith('k:')) return L[g.id]; }
+  return 'k:' + grpNorm(g.name);
+}
+function grpGroups() {
+  const no = new Set(data.grpNo || []), m = new Map();
+  for (const g of data.games) { if (no.has(g.id) || g.cat) continue; const k = grpKey(g); if (k === 'k:') continue; if (!m.has(k)) m.set(k, []); m.get(k).push(g); }
+  return [...m.values()].filter(a => a.length > 1);
+}
+const instIds = () => new Set(data.games.filter(g => (g.appid && steamApps.has(g.appid)) || (g.lkey && launcherInst.has(g.lkey)) || (g.exe && !g.appid && !g.lkey)).map(g => g.id));
+const ownSecs = g => (g.steam_min || 0) * 60 + (g.tracked_s || 0) + (g.manual_s || 0);
+function grpPrimary(a, inst) {
+  return a.find(g => g.appid || canonPl(g.platform) === 'steam') || a.find(g => (inst || instIds()).has(g.id)) || [...a].sort((x, y) => ownSecs(y) - ownSecs(x))[0];
+}
+const canonPl = p => String(p || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+function grpMap() { if (!data.grpOn) return {}; const inst = instIds(), out = {}; for (const a of grpGroups()) { const p = grpPrimary(a, inst); out[p.id] = [p.id, ...a.filter(g => g !== p).map(g => g.id)]; } return out; }
+const GRP_SHARED = ['status', 'finished', 'score', 'review', 'fav', 'hidden', 'genres', 'replays', 'released', 'rel_manual'];
+const emptyV = v => v == null || v === '' || (Array.isArray(v) && !v.length) || v === false;
+// src: jogo que acabou de ser editado (vira a fonte). Sem src: junta o que estiver vazio na principal e copia para todos.
+function grpSync(src) {
+  if (!data.grpOn) return;
+  for (const a of grpGroups()) {
+    const from = src ? a.find(g => g.id === src) : null;
+    if (src && !from) continue;
+    const p = from || grpPrimary(a);
+    if (!from) for (const g of a) if (g !== p) for (const k of GRP_SHARED) if (emptyV(p[k]) && !emptyV(g[k])) p[k] = JSON.parse(JSON.stringify(g[k]));
+    for (const g of a) if (g !== p) for (const k of GRP_SHARED) { if (p[k] === undefined) delete g[k]; else g[k] = JSON.parse(JSON.stringify(p[k])); }
+    // listas: se uma versao esta numa lista, a principal tambem fica
+    const pr = grpPrimary(a);
+    for (const l of data.lists || []) if (a.some(g => l.ids.includes(g.id)) && !l.ids.includes(pr.id)) l.ids.push(pr.id);
+  }
+}
+
 // ---------- Capturas de tela, atalhos globais e sobreposicao (Shift+Tab) ----------
 // As capturas ficam em Imagens\RG Capturas\<nome do jogo>. Os atalhos so ficam "presos" no Windows enquanto
 // um jogo esta aberto (assim F12 / Shift+Tab continuam funcionando normalmente nos outros programas).

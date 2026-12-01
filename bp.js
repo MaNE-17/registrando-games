@@ -66,10 +66,10 @@ function bpStyleFrom(m){const t=String(m.type||'').toLowerCase(),s=String(m.sout
 function bpClass(){bpEl.className='th-'+BP.th+' st-'+BP.style+' scr-'+BP.scr+(BP.side.open?' side-on':'')+(BP.kb?' kb-on':'')+(bpEl.classList.contains('nocur')?' nocur':'')+(BP.sq?' sqm':'')+(bpEl.classList.contains('ov-light')?' ov-light':'')+(bpEl.classList.contains('tab-f')?' tab-f':'')+(bpEl.classList.contains('top-f')?' top-f':'')}
 
 // ---- utilidades de jogo ----
-const vis=()=>S.games.filter(g=>!g.hidden);
+const vis=()=>S.games.filter(g=>!g.hidden&&!(GP[g.id]&&GP[g.id]!==g.id));
 const bpRec=l=>[...l].sort((a,b)=>(b.last_played||0)-(a.last_played||0)||NC(a,b));
-function bpAct(g){const run=S.running.includes(g.id),ins=(S.inst||[]).includes(g.id),ok=(g.appid||g.lkey)?ins:!!(g.exe||g.rom);
- if(run&&(g.exe||g.proc))return ['stop','Parar',BPI.stop];if(run||LAUNCH[g.id]>Date.now()-60000)return ['playing','Jogando',BPI.play];
+function bpAct(g){const L=grpOf(g),run=anyRun(g),ins=L?L.some(memInst):(S.inst||[]).includes(g.id),ok=L?ins:(g.appid||g.lkey)?ins:!!(g.exe||g.rom),rm=(L||[g]).find(x=>S.running.includes(x.id));
+ if(run&&rm&&(rm.exe||rm.proc))return ['stop','Parar',BPI.stop];if(run||(L||[g]).some(x=>LAUNCH[x.id]>Date.now()-60000))return ['playing','Jogando',BPI.play];
  if(!ok)return ['inst','Instalar',BPI.inst];return ['play','Jogar',BPI.play]}
 const sqSrc=g=>g.sq?encodeURI('file:///'+S.coversDir.replace(/\\/g,'/')+'/'+g.sq):'';
 function bpTile(g,j,home){const cv=(home&&(BP.sq||BP.th==='ps')&&sqSrc(g))||coverSrc(g),run=S.running.includes(g.id);
@@ -232,7 +232,14 @@ window.bpOnLoad=()=>{if(BP.on){const sg=stSig();if(sg===LSIG&&!BP.ov&&!BP.kb)ret
 
 // ---- acoes ----
 const curGame=()=>BP.scr==='home'?((x=>x&&!x.more?x:null)(BP.home.list[BP.home.idx])):BP.scr==='srch'?BP.srch.list[BP.srch.idx]:BP.scr==='edit'?detGame():BP.scr==='lib'?((x=>x&&!x.kind?x:null)((BP.lib.tabs[BP.lib.tab]||{g:[]}).g[BP.lib.idx])):BP.scr==='det'?detGame():null;
-async function bpPlay(g){const a=bpAct(g)[0];if(a==='play')setTimeout(()=>snd('launch'),60);
+// Jogo agrupado (mesmo jogo em varios launchers): pergunta a plataforma pelo controle
+function bpGrpMenu(g,mode){const L=grpOf(g).filter(m=>mode==='play'?memInst(m):!memInst(m));
+ ovOpen({type:'menu',title:mode==='play'?'Jogar por qual plataforma?':'Instalar por qual plataforma?',sub:g.name,items:L.map(m=>({n:(dispP(canonP(m.platform))||'Sem plataforma')+(secs1(m)?' · '+fmt(secs1(m)):''),fn:async()=>{ovClose(true);if(mode==='play'){bpToast('Abrindo '+g.name+'…');setTimeout(()=>snd('launch'),60);await play(m.id,true)}else{bpToast('Abrindo o launcher para instalar…');installGame(m)}}})).concat([{n:'Cancelar',fn:()=>ovClose()}])})}
+async function bpPlay(g){const a=bpAct(g)[0],GL=grpOf(g);
+ if(GL){if(a==='stop')return bpConfirmStop(GL.find(x=>S.running.includes(x.id))||g);if(a==='inst')return bpGrpMenu(g,'install');
+  if(a==='play'){const ins=GL.filter(memInst);let pref='';try{pref=(JSON.parse(localStorage.getItem('grpPref'))||{})[g.id]||''}catch{}const one=ins.length===1?ins[0].id:ins.some(x=>x.id===pref)?pref:'';
+   if(!one)return bpGrpMenu(g,'play');setTimeout(()=>snd('launch'),60);bpToast('Abrindo '+g.name+'…');return play(one,true)}}
+if(a==='play')setTimeout(()=>snd('launch'),60);
  if(a==='stop')return bpConfirmStop(g);
  if(a==='playing')return bpToast('O jogo já está abrindo.');
  if(a==='inst'){if(g.appid||g.lkey||g.uri){bpToast('Abrindo o launcher para instalar…');installGame(g)}else bpToast('Esse jogo não tem .exe. Adicione pela tela de editar, fora do Big Picture.');return}
