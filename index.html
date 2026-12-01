@@ -278,6 +278,7 @@ button.more{padding-left:12px;padding-right:12px;align-self:center}button.more{d
 .shf-inst{grid-column:1/-1}.instg{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--w),1fr));gap:var(--gy) var(--gx);padding-top:6px}
 .shelf{margin-bottom:-18px}.shelf:last-child{margin-bottom:0}.shf-inst .instg{padding-bottom:10px}.shelf .shf-h{margin-bottom:6px}
 .shf-sm .shf-r .card{flex:0 0 calc(var(--w) * .78);width:calc(var(--w) * .78)}
+#scm{position:fixed;z-index:1000;min-width:230px;padding:5px;border-radius:10px;background:var(--bg);border:1px solid var(--ln);box-shadow:0 12px 30px #0008}#scm button{display:block;width:100%;text-align:left;border:0!important;background:none;padding:8px 12px;border-radius:7px;font-size:14px}#scm button:hover{background:var(--sf)!important}#scm .dl{color:#e5484d}#scm hr{border:0;border-top:1px solid var(--ln);margin:4px 6px}
 .lchips{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-top:22px}
 .prow{display:flex;gap:10px}.pdd{flex:1;min-width:0}
 .pdb{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;height:38px;padding:0 12px}.pdb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pdb .chv{flex:none;color:var(--mu)}
@@ -1219,7 +1220,21 @@ function wMax(d){const on=d.classList.toggle('wmax');const b=d.querySelector('[d
 function wMin(){const v=$('#shv').open,i=SHI;$('#shv').close();$('#shd').close();let dk=$('#wdock');if(!dk){dk=document.createElement('div');dk.id='wdock';document.body.appendChild(dk)}
  dk.innerHTML=`<button type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg>${esc($('#sh_t').textContent)}</button>`;
  dk.firstChild.onclick=()=>{dk.remove();$('#shd').showModal();if(v&&SHL.length)shvOpen(i)}}
-winify($('#shd'));winify($('#shv'));winify($('#ld'));
+winify($('#shd'));winify($('#shv'));
+// Botao direito numa captura (grade ou imagem aberta): papel de parede, pasta, excluir
+{const m=document.createElement('div');m.id='scm';m.hidden=true;document.body.appendChild(m);let IT=null;
+ const hide=()=>{m.hidden=true;IT=null};
+ const open=(e,i)=>{e.preventDefault();IT=SHL[i];if(!IT)return;const gid=IT.gid||(SHG&&SHG.id);
+  m.innerHTML=(gid?'<button type="button" data-sa="wall">Usar como papel de parede do jogo</button>':'')+'<button type="button" data-sa="show">Mostrar na pasta</button><hr><button type="button" data-sa="del" class="dl">Excluir</button>';
+  m.hidden=false;const host=e.target.closest('dialog');if(host&&m.parentElement!==host)host.appendChild(m);
+  m.style.left=Math.max(8,Math.min(e.clientX,innerWidth-m.offsetWidth-8))+'px';m.style.top=Math.max(8,Math.min(e.clientY,innerHeight-m.offsetHeight-8))+'px'};
+ $('#sh_g').addEventListener('contextmenu',e=>{const b=e.target.closest('[data-si]');if(b)open(e,+b.dataset.si)});
+ $('#shv').addEventListener('contextmenu',e=>{if(e.target.closest('.shvi'))open(e,SHI)});
+ document.addEventListener('mousedown',e=>{if(!m.hidden&&!e.target.closest('#scm'))hide()});document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()});
+ m.onclick=async e=>{const b=e.target.closest('[data-sa]');if(!b||!IT)return;const it=IT,a=b.dataset.sa;hide();
+  if(a==='show')return api('shot_show',{f:it.f});
+  if(a==='del'){if(!await confirmX('Excluir esta captura? Ela vai para a Lixeira do Windows.','Excluir'))return;const i=SHL.indexOf(it);await api('shot_del',{f:it.f});await shotsLoad();if($('#shv').open){if(SHL.length)shvOpen(Math.min(i,SHL.length-1));else $('#shv').close()}return}
+  if(a==='wall'){const r=await api('shot_wall',{id:it.gid||(SHG&&SHG.id),f:it.f});if(r&&r.error)return note(r.error);CC.clear();await load();note('Pronto! Essa captura agora é o papel de parede do jogo.')}}}winify($('#ld'));
 $('#ld')._min=()=>{const d=$('#ld'),nm=$('#ld_name').value||'Lista';d.close();let dk=$('#wdock');if(!dk){dk=document.createElement('div');dk.id='wdock';document.body.appendChild(dk)}
  dk.innerHTML=`<button type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>${esc(nm)}</button>`;dk.firstChild.onclick=()=>{dk.remove();d.showModal()}};
 $('#sh_g').onclick=e=>{const b=e.target.closest('[data-si]');if(!b)return;if(SHM){const f=SHL[+b.dataset.si].f;SHS.has(f)?SHS.delete(f):SHS.add(f);shSmUi();return}shvOpen(+b.dataset.si)};

@@ -923,6 +923,9 @@ ipcMain.handle('api', async (_e, p, b) => {
     }
     case 'shots': return shotsList(b.id);
     case 'shot_del': { const f = shotPath(b.f); if (!f) return { error: 'Arquivo inválido.' }; try { await shell.trashItem(f); } catch { try { fs.unlinkSync(f); } catch (e) { return { error: 'Não consegui apagar a captura.' }; } } return { ok: true }; }
+    case 'shot_wall': { const f = shotPath(b.f), gg = data.games.find(x => x.id === b.id); if (!f || !gg) return { error: 'Não encontrei o jogo dessa captura.' };
+      let im = nativeImage.createFromPath(f); if (im.isEmpty()) return { error: 'Não consegui abrir a imagem.' }; const sz = im.getSize(); if (sz.width > 2560) im = im.resize({ width: 2560, quality: 'best' });
+      const r = await wallSave(gg, 'data:image/jpeg;base64,' + im.toJPEG(92).toString('base64'), 'wall'); if (r && r.error) return r; save(); return { ok: true }; }
     case 'shot_show': { const f = shotPath(b.f); if (f) shell.showItemInFolder(f); return { ok: true }; }
     case 'shots_open': { const d = b.id ? shotDir(data.games.find(x => x.id === b.id)) : SHOTS(); try { fs.mkdirSync(d, { recursive: true }); } catch {} shell.openPath(d); return { ok: true }; }
     case 'shot_now': { const ov = ovlVisible(); if (ov) ovlWin.hide(); await new Promise(r => setTimeout(r, ov ? 350 : 120)); const r = await capture(true); if (ov) ovlShow(); return r; }
