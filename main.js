@@ -1076,7 +1076,7 @@ ipcMain.handle('api', async (_e, p, b) => {
       const src = r.filePaths[0], ext = (path.extname(src) || '.mp4').toLowerCase().slice(0, 6), nm = `${g.id}-wv-${Date.now()}${ext}`;
       try { fs.copyFileSync(src, path.join(COVERS(), nm)); } catch (e) { return { error: 'Não consegui copiar o vídeo: ' + e.message }; }
       if (g.wallv) { try { fs.unlinkSync(path.join(COVERS(), g.wallv)); } catch {} }
-      g.wallv = nm; save(); return { ok: true, file: nm };
+      rmWall(g); g.wallv = nm; save(); return { ok: true, file: nm };
     }
     case 'img_local': { if (!g) return { error: 'Salve o jogo primeiro.' }; if (!/^data:image\//.test(String(b.data || '')) || !['logo', 'wall', 'sq'].includes(b.kind)) return { error: 'Imagem inválida.' }; return await wallSave(g, b.data, b.kind); }
     case 'abyss': {

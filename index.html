@@ -54,7 +54,7 @@ label{display:block;font-size:13px;color:var(--mu);margin:14px 0 5px}label b{col
 .pop{width:280px;max-height:82vh;overflow:auto}.ck{margin:6px 0;color:var(--tx)}
 .sws{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.swb{width:26px;height:26px;border-radius:50%;padding:0;border:2px solid transparent}
 .swb.on,#cc.on{outline:2px solid var(--tx);outline-offset:2px}#cc{width:30px;height:28px;padding:0;border:0;background:none;border-radius:4px}#hx{width:92px;padding:5px 8px;font-family:ui-monospace,Consolas,monospace;font-size:13px}#hx.on{outline:2px solid var(--tx);outline-offset:1px}
-#sgd{width:min(1040px,96vw);height:min(88vh,860px);padding:0;overflow:hidden}#sgd[open]{display:flex;flex-direction:column}
+#sgd{width:min(1180px,96vw);height:min(88vh,860px);padding:0;overflow:hidden}#sgd[open]{display:flex;flex-direction:column}
 .sgh{position:relative;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 62px 14px 18px;border-bottom:1px solid var(--ln)}.sgh .sp{flex:1}.sgh input[type=checkbox]{margin-right:6px}
 .sgb{flex:1;overflow:auto;padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;align-content:start}
 .sgb img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:8px;cursor:pointer;background:var(--ln)}.sgb img:hover,.sgb img:focus-visible{outline:2px solid var(--ac)}
@@ -184,8 +184,6 @@ aside{overflow-x:hidden}
 .rpb button.p.playing{gap:10px}.rpb button.p.inst{background:#2f7cf6;border-color:#2f7cf6;color:#fff;box-shadow:0 6px 22px #2f7cf655;gap:9px}.rpb button.p.inst:hover{background:#2468d6;border-color:#2468d6}.rpb button.p.stop{background:#e5484d;border-color:#e5484d;color:#fff;box-shadow:0 6px 22px #e5484d55;gap:9px}.rpb button.p.stop:hover{background:#d13c41;border-color:#d13c41}.rdot{width:9px;height:9px;border-radius:50%;background:currentColor;flex:none}
 .card{position:relative}.ctag{position:absolute;left:8px;top:8px;z-index:4;padding:3px 8px;border-radius:7px;font-size:11px;font-weight:600;background:color-mix(in srgb,var(--bg) 80%,transparent);color:var(--mu);backdrop-filter:blur(6px);pointer-events:none}
 .pli{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;background:#000a;color:#fff;display:grid;place-items:center;opacity:0;transition:opacity .15s;pointer-events:auto}.pli svg{width:16px!important;height:16px!important;color:#fff!important}.plis{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:2}.plis .pli{position:static}.nopl .plis{display:none}.card:hover .pli{opacity:1}
-.imw{position:relative}#imm{grid-column:1/-1;background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:5px;box-shadow:0 10px 30px #0008}
-#imm button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;padding:8px 12px;border-radius:7px;color:var(--tx);font-size:14px;box-shadow:none}#imm button:hover{background:color-mix(in srgb,var(--ac) 16%,transparent)!important;border:0!important}#imm button svg{width:16px;height:16px;flex:none;color:var(--ac)}#imm.rm button svg{color:#e5484d}#imm .mu{padding:8px 12px;font-size:13px}
 #gcm{position:fixed;z-index:400;min-width:200px;max-width:280px;background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:5px;box-shadow:0 10px 30px #0008}
 #gcm button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;padding:8px 12px;border-radius:7px;color:var(--tx);font-size:14px}
 #gcm button:hover{background:color-mix(in srgb,var(--ac) 16%,transparent)!important;border:0!important}
@@ -486,10 +484,9 @@ header .sw input{padding-right:30px}header svg{width:15px;height:15px}
 <div class="dh" id="d_h"><b id="d_title">Adicionar jogo</b><button type="button" id="d_x" class="xb" aria-label="Fechar" title="Fechar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div class="dg2">
 <div class="l"><div class="cv big" id="d_cv"></div>
-<div class="cvb" id="d_cvb"><button type="button" id="d_sgbtn" onclick="sgdb()">Buscar capa</button>
-<button type="button" id="d_lgbtn" onclick="sgdb('logo')">Buscar logo</button>
-<button type="button" id="d_wpbtn" onclick="sgdb('wall')">Buscar wallpaper</button><button type="button" id="d_wvbtn" onclick="wallVid()">Wallpaper animado (vídeo)</button>
-<div class="two imw"><button type="button" id="im_pk" aria-haspopup="menu">Escolher arquivo</button><button type="button" id="im_rm" aria-haspopup="menu">Remover</button><div id="imm" class="gcmx" role="menu" hidden></div></div></div>
+<div class="cvb" id="d_cvb"><button type="button" id="d_sgbtn" onclick="sgdb()">Alterar Capa</button>
+<button type="button" id="d_lgbtn" onclick="sgdb('logo')">Alterar Logo</button>
+<button type="button" id="d_wpbtn" onclick="sgdb('wall')">Alterar Wallpaper</button><button type="button" id="d_wvbtn" onclick="wallVid()">Wallpaper Animado</button></div>
 <div class="lacts"><button type="button" class="la" id="f_fav"></button><button type="button" class="la" id="f_hid"></button><div class="lawrap"><button type="button" class="la" id="f_lst"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h11M4 12h11M4 18h7"/><path d="M18 15v6M15 18h6"/></svg><span>Adicionar à lista</span></button><div id="f_lsp" hidden></div></div></div></div>
 <div class="r">
 <div class="full"><label class="cap" for="f_name">Título *</label><div class="nm"><input id="f_name" class="t" placeholder="Digite o nome e clique na lupa para buscar os dados" aria-label="Nome do jogo"><button type="button" id="f_look" class="lk" title="Buscar dados do jogo (data de lançamento, capa e logo)" aria-label="Buscar dados do jogo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button></div><div class="mu" id="look_msg"></div><div class="mu" id="d_fam" hidden>Jogo compartilhado pela Família Steam</div></div>
@@ -586,7 +583,7 @@ header .sw input{padding-right:30px}header svg{width:15px;height:15px}
 <dialog id="wpd"><div class="sgh"><b>Wallpaper · Google Imagens</b><input id="wp_q" placeholder="Nome usado na busca" aria-label="Nome usado na busca de wallpapers"><button id="wp_go" class="p">Buscar no Google</button><span class="sp"></span><button id="wp_rm">Remover wallpaper</button><button type="button" class="xb" onclick="WPD.close()" aria-label="Fechar" title="Fechar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div class="wpres" id="wp_res"></div>
 <ol class="wpinfo"><li>Escolha a resolução acima. O Google Imagens abre numa janela já filtrada nesse tamanho exato.</li><li>Clique na imagem que você gostou para abri-la e espere carregar.</li><li>Aperte <b>Usar como wallpaper</b> na barra verde que fica embaixo da janela do Google.</li></ol><p class="mu wpm" id="wp_m"></p></dialog>
-<dialog id="sgd"><div class="sgh"><b id="sg_t">Capas</b><input id="sg_q" placeholder="Nome usado na busca" aria-label="Nome usado na busca do SteamGridDB" title="Se a busca não achar, tente outro nome (ex.: o nome em inglês)"><button id="sg_go">Buscar</button><span class="sgsrc" id="sg_src" hidden><button type="button" data-src="sgdb" class="on">SteamGridDB</button><button type="button" data-src="google">Google Imagens</button></span><span id="sg_i" class="mu"></span><span class="sp"></span><button id="sg_rmlogo" hidden>Remover logo</button>
+<dialog id="sgd"><div class="sgh"><b id="sg_t">Capas</b><input id="sg_q" placeholder="Nome usado na busca" aria-label="Nome usado na busca do SteamGridDB" title="Se a busca não achar, tente outro nome (ex.: o nome em inglês)"><button id="sg_go">Buscar</button><button type="button" id="sg_pc">Escolher do PC…</button><span class="sgsrc" id="sg_src" hidden><button type="button" data-src="sgdb" class="on">SteamGridDB</button><button type="button" data-src="google">Google Imagens</button></span><span id="sg_i" class="mu"></span><span class="sp"></span><button id="sg_rmlogo" hidden>Remover logo</button>
 <label class="ck"><input type="checkbox" id="sg_all">Mostrar todas</label>
 <button id="sg_prev">‹ Anterior</button><span id="sg_p" class="mu"></span><button id="sg_next">Próxima ›</button>
 <button type="button" class="xb" onclick="SGD.close()" aria-label="Fechar" title="Fechar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="sgb" id="sg_g"></div></dialog>
@@ -862,7 +859,7 @@ function rpHtml(g){if(!g)return'<div class="rpe">Nenhum jogo nesse filtro.</div>
  const STCOL={Backlog:'#8b93a5',Jogando:'#4aa3ff',Zerado:'#52c889',Pausado:'#f5b301',Abandonado:'#e5484d'};
  const row=(k,v,ic)=>v?`<div class="ri${ic==='star'?' sc':''}" title="${k}"><i class="rii">${RI(RIC[ic]).replace('width="17" height="17"','width="22" height="22"')}</i><div class="rit">${ic==='star'?'':`<span>${k}</span>`}<b>${v}</b></div></div>`:'';
  const t=secs(g),lg=logoSrc(g),ls=g.logoSize||120,lx=g.logoX??0,ly=g.logoY??100,lh=!!g.logoHide,lgv=lg&&!lh;
- return `<div class="wp">${ws?`<img class="wpi" src="${esc(ws)}" alt="" onerror="rpFb(this)" data-cv="${esc(cv)}">`:cv?`<img class="wpi blur" src="${esc(cv)}" alt="">`:''}<div class="wpg"></div></div>
+ return `<div class="wp">${vidSrc(g)?'':ws?`<img class="wpi" src="${esc(ws)}" alt="" onerror="rpFb(this)" data-cv="${esc(cv)}">`:cv?`<img class="wpi blur" src="${esc(cv)}" alt="">`:''}<div class="wpg"></div></div>
  <div class="rpc"><div class="rpt">${lgv?`<h2 class="hl"><img class="rlogo" id="rlogo" src="${esc(lg)}" alt="${esc(g.name)}" style="${logoStyle(ls,lx,ly)}" onerror="this.parentElement.innerHTML=this.alt"></h2>`:`<h2>${esc(g.name)}</h2>`}<div class="rps">${g.score!=null?`<span class="pill rnt">Nota: <b style="color:${scC(g.score)}">${scF(g.score)}</b></span>`:''}${g.platform?`<span class="pill">${esc(dispP(canonP(g.platform)))}</span>`:''}${g.released?`<span class="pill">${dpt(g.released)}</span>`:''}${(g.genres||[]).map(x=>`<span class="pill">${esc(x)}</span>`).join('')}</div></div>
  <div class="rpg">${row('Status',g.status?`${esc(stN(g.status))}${stIco(g.status,16)}`:'','st')}${row('Finalizado em',g.finished?dpt(g.finished):'','fin')}${row('Replays',(g.replays||[]).length?`<span title="${esc((g.replays||[]).map(x=>x?dpt(x):'sem data').join(' · '))}">${g.replays.length}×</span>`:'','rep')}${row('Tempo de jogo',t?fmt(t):'','clock')}${row('Último jogo',g.last_played?dpt(g.last_played):'','hist')}</div>
  ${g.review?`<p class="rpr">${esc(g.review)}</p>`:''}
@@ -1064,7 +1061,7 @@ async function wallVid(){if(!cur)return note('Salve o jogo primeiro.');const g=S
   const ok=await new Promise(res=>{const v=document.createElement('video');v.muted=true;v.preload='auto';const t=setTimeout(()=>res(false),8000);v.oncanplay=()=>{clearTimeout(t);res(true)};v.onerror=()=>{clearTimeout(t);res(false)};v.src=vidSrc(g2)});
   if(!ok){await api('wall_video',{id:cur,clear:1});await load();paintWv();return note('Esse vídeo não pode ser reproduzido pelo app. Use MP4 (H.264), WebM ou MKV (VP9/H.264). Vídeos AVI, WMV, FLV ou em H.265/HEVC precisam ser convertidos antes (ex.: com o HandBrake).')}
   paintWv();note('Papel de parede animado definido! Ele aparece na tela de detalhes e no Big Picture, em loop.')}}
-function paintWv(){const g=S.games.find(x=>x.id===cur),b=$('#d_wvbtn');if(b)b.textContent=g&&g.wallv?'Remover wallpaper animado':'Wallpaper animado (vídeo)'}
+function paintWv(){const g=S.games.find(x=>x.id===cur),b=$('#d_wvbtn');if(b)b.textContent=g&&g.wallv?'Remover wallpaper animado':'Wallpaper Animado'}
 async function delG(){if(!await confirmX('Excluir este jogo?','Excluir'))return;const g=S.games.find(x=>x.id===cur),p=g&&canonP(g.platform);
  await api('delete',{id:cur});D.close();
  await sidePrune(p,cur);
@@ -1669,22 +1666,11 @@ async function applyCover(d){try{if(cur)await setCover(d);else{pendCover=await t
 async function pickCover(){const r=await api('pick_img');if(r.data)applyCover(r.data)}
 async function clearCover(){pendCover=null;if(!cur){paintD();return}await api('cover_clear',{id:cur});await load();paintD()}
 
-{const M=$('#imm'),SV=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
- const IC={cover:'<rect x="5" y="2" width="14" height="20" rx="2"/><circle cx="10" cy="8" r="1.6"/><path d="M5 17l4.5-4.5 3 3 2-2L19 18"/>',logo:'<path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/>',wall:'<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="10" r="1.6"/><path d="M2 17l6-5 4 3 3-2 7 5"/>'};
- const NM={cover:'Capa',logo:'Logo',wall:'Wallpaper'};let MODE=null;
- const has=k=>{const g=cur?curG():null;return k==='cover'?!!(pendCover||g&&g.cover):k==='logo'?!!(pendLogo||pendLogoD||g&&g.logo):!!(pendWall||pendWallD||g&&g.wall)};
- const close=()=>{M.hidden=true;MODE=null};
- const open=m=>{if(MODE===m){close();return}MODE=m;const ks=m==='rm'?['cover','logo','wall'].filter(has):['cover','logo','wall'];
-  M.classList.toggle('rm',m==='rm');M.innerHTML=ks.length?ks.map(k=>`<button type="button" role="menuitem" data-k="${k}">${SV(IC[k])}${m==='rm'?'Remover '+NM[k].toLowerCase():NM[k]}</button>`).join(''):'<div class="mu">Nada para remover.</div>';M.hidden=false;M.scrollIntoView({block:'nearest'})};
- $('#im_pk').onclick=e=>{e.stopPropagation();open('pk')};$('#im_rm').onclick=e=>{e.stopPropagation();open('rm')};
- D.addEventListener('mousedown',e=>{if(!M.hidden&&!e.target.closest('.imw'))close()});D.addEventListener('keydown',e=>{if(e.key==='Escape'&&!M.hidden){e.preventDefault();e.stopPropagation();close()}},true);D.addEventListener('close',close);
- M.onclick=async e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,m=MODE;close();
-  if(m==='pk'){if(k==='cover')return pickCover();const r=await api('pick_img');if(!r.data)return;
-   if(!cur){if(k==='logo'){pendLogo=null;pendLogoD=r.data}else{pendWall=null;pendWallD=r.data}$('#look_msg').textContent=NM[k]+' escolhid'+(k==='wall'?'o':'a')+': será aplicad'+(k==='wall'?'o':'a')+' ao salvar.';return}
-   const x=await api('img_local',{id:cur,kind:k,data:r.data});if(x.error)return note(x.error);$('#look_msg').textContent=NM[k]+' atualizad'+(k==='wall'?'o':'a')+'.';await load();if(D.open)paintD();return}
-  if(k==='cover')return clearCover();
-  if(k==='logo'){pendLogo=null;pendLogoD=null;if(cur)await api('logo_clear',{id:cur})}else{pendWall=null;pendWallD=null;if(cur)await api('wall_clear',{id:cur})}
-  $('#look_msg').textContent=NM[k]+' removid'+(k==='wall'?'o':'a')+'.';await load();if(D.open)paintD()}}
+$('#sg_pc').onclick=async()=>{const k=SGS.kind,NM={cover:'Capa',logo:'Logo',wall:'Wallpaper'},o=k==='wall'?'o':'a';
+ if(k==='cover'){const r=await api('pick_img');if(!r.data)return;SGS.gen++;SGD.close();applyCover(r.data);return}
+ const r=await api('pick_img');if(!r.data)return;SGS.gen++;SGD.close();
+ if(!cur){if(k==='logo'){pendLogo=null;pendLogoD=r.data}else{pendWall=null;pendWallD=r.data}$('#look_msg').textContent=NM[k]+' escolhid'+o+': será aplicad'+o+' ao salvar.';return}
+ const x=await api('img_local',{id:cur,kind:k,data:r.data});if(x.error)return note(x.error);$('#look_msg').textContent=NM[k]+' atualizad'+o+'.';await load();if(D.open)paintD()};
 const fileData=f=>new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(f)});
 D.addEventListener('paste',async e=>{const f=[...((e.clipboardData&&e.clipboardData.files)||[])].find(x=>x.type.startsWith('image/'));if(f){e.preventDefault();applyCover(await fileData(f))}});
 const dcv=$('#d_cv');dcv.addEventListener('dragover',e=>{e.preventDefault();dcv.classList.add('over')});dcv.addEventListener('dragleave',()=>dcv.classList.remove('over'));

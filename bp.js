@@ -76,10 +76,10 @@ const sqSrc=g=>g.sq?encodeURI('file:///'+S.coversDir.replace(/\\/g,'/')+'/'+g.sq
 function bpTile(g,j,home){const cv=(home&&(BP.sq||BP.th==='ps')&&sqSrc(g))||coverSrc(g),run=S.running.includes(g.id);
  return `<div class="bt" data-bi="${j}"><div class="bi">${cv?`<img src="${esc(cv)}" loading="lazy" decoding="async" alt="" onerror="this.remove()">`:''}<span class="bn">${esc(g.name)}</span></div>${run?'<i class="rn" title="Rodando"></i>':''}<span class="nm">${home?plIco(g):''}<b>${esc(g.name)}</b></span></div>`}
 let BGT=0,BGF=0,BGK=0,BGL='';
-function bpBg(g){{const vh=bq('.bp-bgv'),vs=vidSrc(g);if(vh){if(vs)loopVid(vh,vs);else if(vh._lv)vh._lv.stop()}}const sig=g?g.id+'|'+wallSrc(g)+'|'+coverSrc(g):'';if(sig===BGL)return;BGL=sig;clearTimeout(BGT);const k=++BGK;
+function bpBg(g){{const vh=bq('.bp-bgv'),vs=vidSrc(g);if(vh){if(vs)loopVid(vh,vs);else if(vh._lv)vh._lv.stop()}}const sig=g?g.id+'|'+vidSrc(g)+'|'+wallSrc(g)+'|'+coverSrc(g):'';if(sig===BGL)return;BGL=sig;clearTimeout(BGT);const k=++BGK;
  BGT=setTimeout(()=>{const L=bpEl.querySelectorAll('.bp-bgi');
   const use=(u,blur)=>{if(k!==BGK)return;const nx=L[BGF^1];nx.style.backgroundImage=u?`url("${u.replace(/"/g,'%22')}")`:'none';nx.classList.toggle('blur',!!blur);L[BGF].classList.remove('on');nx.classList.add('on');BGF^=1};
-  if(!g)return use('',false);const ws=wallSrc(g),cv=coverSrc(g);
+  if(!g||vidSrc(g))return use('',false);const ws=wallSrc(g),cv=coverSrc(g);
   if(ws){const im=new Image();im.onload=()=>use(ws,false);im.onerror=()=>use(cv,true);im.src=ws}else use(cv,true)},140)}
 let BPTT=0;function bpToast(t){const e=bq('#bptoast');e.textContent=t;e.classList.add('on');clearTimeout(BPTT);BPTT=setTimeout(()=>e.classList.remove('on'),2600)}
 function bpClock(){bq('#bpclk').textContent=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
