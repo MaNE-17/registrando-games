@@ -5203,7 +5203,10 @@ header svg {
 /* Continuar jogando: 5 por vez, alinhado com o Top 5, com setas para trocar */
 /* largura das capas no perfil: cabe o Top 5 e o Continuar jogando inteiros na tela */
 #grid.prof {
-  --pw: min(var(--w, 150px), calc((100vh - 26vh - 330px) / 3));
+  container-type: inline-size;
+  /* capas do Top 5 (--p5) e do Continuar jogando (--pw, ~17% maiores), limitadas pela largura e pela altura da janela */
+  --p5: min(calc((min(100cqw, 1456px) - 44px - 6 * var(--gx, 18px)) / 7), calc((100vh - 470px) / 3.3));
+  --pw: min(var(--w, 150px), calc(var(--p5) * 1.17), calc((100cqw - 44px - 6 * var(--gx, 18px)) / 7));
 }
 #grid.prof .pf-ban {
   aspect-ratio: auto;
@@ -5211,13 +5214,17 @@ header svg {
   min-height: 160px;
 }
 #grid.prof .t5 {
-  width: min(100%, calc(5 * var(--pw) + 4 * var(--gx, 18px) + 44px));
+  width: min(100%, calc(5 * var(--p5) + 4 * var(--gx, 18px) + 44px));
 }
-/* Continuar jogando: 7 jogos, da borda da foto do perfil até a borda do botão Editar perfil */
+/* Continuar jogando: 7 jogos grandes; a foto do perfil e o botão Editar perfil se alinham às bordas dessa fileira */
 #grid.prof .pf-cont {
-  width: min(100%, 1456px);
+  width: min(100%, calc(7 * var(--pw) + 6 * var(--gx, 18px) + 44px));
   max-width: none;
   padding: 0 22px;
+}
+#grid.prof .pf-top {
+  width: min(100%, calc(7 * var(--pw) + 6 * var(--gx, 18px) + 88px));
+  max-width: none;
 }
 #grid.prof .t5 {
   align-items: stretch;
