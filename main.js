@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, Tray, Menu, nativeImage, shell, utilityProcess, globalShortcut, desktopCapturer, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Tray, Menu, nativeImage, shell, utilityProcess, globalShortcut, desktopCapturer, screen, safeStorage } = require('electron');
 const { pathToFileURL } = require('url');
 const path = require('path'), fs = require('fs'), cp = require('child_process'), crypto = require('crypto');
 const LCH = require('./launchers'), STL = require('./steamlib');
@@ -79,6 +79,7 @@ async function updInstall() {
     for (;;) { const { done, value } = await rd.read(); if (done) break; UPD.got += value.length; if (!ws.write(value)) await new Promise(res => ws.once('drain', res)); }
     await new Promise((res, rej) => { ws.on('error', rej); ws.end(res); });
     if (fs.statSync(exe).size !== a.size) { UPD.phase = ''; return { ok: false, msg: 'Download incompleto. Tente de novo.' }; }
+    if (a.digest && /^sha256:[a-f0-9]{64}$/i.test(a.digest)) { const h = require('crypto').createHash('sha256').update(fs.readFileSync(exe)).digest('hex'); if ('sha256:' + h !== a.digest.toLowerCase()) { try { fs.unlinkSync(exe); } catch {} UPD.phase = ''; return { ok: false, msg: 'A atualização baixada não confere com a publicada (arquivo corrompido). Tente de novo.' }; } }
     UPD.phase = 'inst';
     // instalador silencioso direto; ele fecha este app, instala e reabre (--force-run)
     cp.spawn(exe, ['/S', '--force-run'], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
@@ -151,7 +152,7 @@ async function diagReport() {
 }
 const J = async u => { const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
 const find = id => data.games.find(x => x.id === id);
-function load() { try { data = { ...data, ...JSON.parse(fs.readFileSync(U('backlog_data.json'), 'utf8')) }; } catch {} data.lists = data.lists || [];
+function load() { try { data = { ...data, ...JSON.parse(fs.readFileSync(U('backlog_data.json'), 'utf8')) }; } catch {} data.lists = data.lists || []; data.config = data.config || {}; for (const k of SECRETS) if (data.config[k]) data.config[k] = secDec(data.config[k]);
   // Barra lateral: instalacao nova comeca sem launchers (eles entram quando algum jogo for encontrado).
   // Uma vez so: tira os launchers padrao que nunca tiveram jogo.
   if (!data.sideMig1) {
@@ -175,7 +176,12 @@ function load() { try { data = { ...data, ...JSON.parse(fs.readFileSync(U('backl
   if (!data.clearLP1) { data.clearLP1 = 1; for (const g of data.games || []) g.last_played = 0; }
   if (!data.fixRomTrack) { data.fixRomTrack = 1; for (const g of data.games || []) if (g.rom) { g.last_played = 0; g.tracked_s = 0; if (g.status === 'Jogando') g.status = ''; } }
   for (const g of data.games) if (!g.info4 && g.info3 && g.released) g.info4 = true; }
-function save() { const f = U('backlog_data.json'); fs.writeFileSync(f + '.tmp', JSON.stringify(data, null, 1)); fs.renameSync(f + '.tmp', f); }
+// chaves (Steam API, SteamGridDB, token do GitHub) ficam criptografadas no arquivo com o cofre do Windows (so este usuário deste PC consegue ler)
+const SECRETS = new Set(['key', 'sgdb', 'gh']);
+const encOk = () => { try { return safeStorage.isEncryptionAvailable(); } catch { return false; } };
+function secEnc(v) { if (!v || typeof v !== 'string' || !encOk()) return v; try { return 'enc1:' + safeStorage.encryptString(v).toString('base64'); } catch { return v; } }
+function secDec(v) { if (typeof v !== 'string' || !v.startsWith('enc1:')) return v; try { return safeStorage.decryptString(Buffer.from(v.slice(5), 'base64')); } catch { return ''; } }
+function save() { const f = U('backlog_data.json'); const cfg = data.config || {}; fs.writeFileSync(f + '.tmp', JSON.stringify(data, function (k, v) { return this === cfg && SECRETS.has(k) ? secEnc(v) : v; }, 1)); fs.renameSync(f + '.tmp', f); }
 const rmLogo = g => { if (g.logo) try { fs.unlinkSync(path.join(COVERS(), g.logo)); } catch {} g.logo = ''; };
 const rmWall = g => { if (g.wall) try { fs.unlinkSync(path.join(COVERS(), g.wall)); } catch {} g.wall = ''; };
 const MUSDIR = () => U('musicas');
@@ -214,6 +220,10 @@ function ytdlpGet() {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const buf = Buffer.from(await r.arrayBuffer());
     if (buf.length < 1e6) throw new Error('arquivo inválido');
+    try { // confere com o SHA-256 publicado na mesma release
+      let rs; const su = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/SHA2-256SUMS'; try { rs = await require('electron').net.fetch(su); } catch { rs = await fetch(su, { redirect: 'follow' }); }
+      if (rs.ok) { const t = await rs.text(), m = /^([a-f0-9]{64})\s+\*?yt-dlp\.exe\s*$/mi.exec(t), h = require('crypto').createHash('sha256').update(buf).digest('hex'); if (m && m[1].toLowerCase() !== h) throw new Error('arquivo corrompido (soma de verificação não confere)'); }
+    } catch (e) { if (/corrompido/.test(e.message)) throw e; }
     fs.writeFileSync(f + '.tmp', buf); fs.renameSync(f + '.tmp', f);
     return f;
   })();
@@ -896,8 +906,13 @@ async function sgFill(only) {
   }
   save();
 }
-ipcMain.on('wall-close', () => { if (wpWin && !wpWin.isDestroyed()) wpWin.close(); if (win && !win.isDestroyed()) { win.show(); win.focus(); } });
+// So aceita pedidos das paginas do proprio app (file:// dentro da pasta do app); sites abertos em outras janelas nao conseguem usar a API
+const APPDIR = path.resolve(__dirname).toLowerCase();
+function fromApp(e) { try { const u = e.senderFrame && e.senderFrame.url; if (!u || !u.startsWith('file:')) return false; return path.resolve(require('url').fileURLToPath(u)).toLowerCase().startsWith(APPDIR); } catch { return false; } }
+const fromWall = e => !!(wpWin && !wpWin.isDestroyed() && e.sender === wpWin.webContents);
+ipcMain.on('wall-close', (e) => { if (!fromWall(e)) return; if (wpWin && !wpWin.isDestroyed()) wpWin.close(); if (win && !win.isDestroyed()) { win.show(); win.focus(); } });
 ipcMain.on('wall-pick', async (e, p) => {
+  if (!fromWall(e) || !p || typeof p.src !== 'string' || !/^(https?:|data:image\/)/i.test(p.src)) return;
   const g = data.games.find(x => x.id === wpGame) || (wpGame === 'novo' ? { id: 'tmp' } : null); if (!g || !p || typeof p.src !== 'string') return;
   const r = await wallSave(g, p.src);
   if (r.error) { dialog.showMessageBox(wpWin && !wpWin.isDestroyed() ? wpWin : win, { type: 'warning', message: r.error }); return; }
@@ -906,6 +921,8 @@ ipcMain.on('wall-pick', async (e, p) => {
 });
 
 ipcMain.handle('api', async (_e, p, b) => {
+  if (!fromApp(_e)) return { error: 'Pedido recusado.' };
+  b = b || {};
   const g = find(b.id);
   switch (p) {
     case 'grp_set': data.grpOn = !!b.on; grpSync(); save(); return { ok: true };
@@ -1164,9 +1181,13 @@ ipcMain.handle('api', async (_e, p, b) => {
       const q = String(b.q || (g && g.name) || '').trim() + ' wallpaper imagesize:' + (R[b.res] || R['1080']);
       wpGame = g ? g.id : 'novo';
       if (!wpWin || wpWin.isDestroyed()) {
-        wpWin = new BrowserWindow({ width: 1280, height: 860, title: 'Google Imagens - escolha o wallpaper', autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'wallpre.js'), contextIsolation: false, sandbox: false, partition: 'persist:google' } });
+        wpWin = new BrowserWindow({ width: 1280, height: 860, title: 'Google Imagens - escolha o wallpaper', autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'wallpre.js'), contextIsolation: true, sandbox: true, partition: 'persist:google' } });
         wpWin.webContents.setUserAgent(wpWin.webContents.getUserAgent().replace(/\s?(Electron|registrando-games)\/\S+/gi, ''));
         wpWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+        // so navega dentro do Google (sites de terceiros nao abrem nessa janela)
+        const gOk = u => { try { const x = new URL(u); return x.protocol === 'https:' && /(^|\.)(google\.[a-z.]{2,8}|gstatic\.com|googleusercontent\.com)$/i.test(x.hostname); } catch { return false; } };
+        wpWin.webContents.on('will-navigate', (ev, u) => { if (!gOk(u)) ev.preventDefault(); });
+        wpWin.webContents.on('will-redirect', (ev, u) => { if (!gOk(u)) ev.preventDefault(); });
         wpWin.on('closed', () => { wpWin = null; });
       }
       wpWin.loadURL('https://www.google.com/search?tbm=isch&hl=pt-BR&q=' + encodeURIComponent(q));
@@ -1702,6 +1723,11 @@ app.on('will-quit', () => { ovlResumeSync(); try { globalShortcut.unregisterAll(
 function show() { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } }
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', show);
+// paginas do app nunca navegam para fora (ex.: um link arrastado para a janela)
+app.on('web-contents-created', (_e, wc) => {
+  wc.on('will-navigate', (ev, u) => { if (wpWin && !wpWin.isDestroyed() && wc === wpWin.webContents) return; if (!String(u).startsWith('file:')) ev.preventDefault(); });
+  wc.on('will-attach-webview', ev => ev.preventDefault());
+});
 app.whenReady().then(() => {
   load(); bgmMig(); wvMig();
   win = new BrowserWindow({ width: 1240, height: 800, ...winStBounds(), minWidth: 760, minHeight: 520, title: 'Registrando Games',
@@ -1710,7 +1736,7 @@ app.whenReady().then(() => {
     titleBarStyle: 'hidden', titleBarOverlay: { color: data.tbColor || '#161a23', symbolColor: data.tbSym || '#e9e7e1', height: 44 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true } });
   win.setMenu(null);
-  win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.loadFile(path.join(__dirname, 'index.html'));
   setTimeout(updWatch, 8000); setInterval(updWatch, 30 * 60 * 1000);
   const fromStartup = process.argv.includes('--startup');
