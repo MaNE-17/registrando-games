@@ -1,6 +1,6 @@
 {
   "name": "registrando-games",
-  "version": "1.51.3",
+  "version": "1.51.4",
   "description": "Registrando Games",
   "author": "Registrando Games",
   "main": "main.js",
@@ -41,11 +41,9 @@
       "hud.html",
       "!node_modules/sql.js/dist/*debug*",
       "!node_modules/sql.js/dist/*.zip",
-      "!node_modules/sql.js/dist/*asm*",
+      "!node_modules/sql.js/dist/sql-asm*",
       "!node_modules/sql.js/dist/worker.*",
-      "!node_modules/@kmamal/sdl/src/**",
-      "!node_modules/@kmamal/sdl/scripts/**",
-      "!**/node_modules/**/*.{md,map,ts}"
+      "!**/node_modules/**/*.{md,map}"
     ],
     "win": {
       "target": "nsis",

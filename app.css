@@ -5049,3 +5049,7 @@ header svg {
 #ctip[hidden] {
   display: none;
 }
+/* "Padrão" já no padrão: aparece apagado (não há o que restaurar) */
+.kyr button:disabled {
+  opacity: 0.4;
+}
