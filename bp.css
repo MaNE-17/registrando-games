@@ -565,3 +565,9 @@ body.bpon>header,body.bpon>.shell{visibility:hidden}
 .bo-mus .mr .mt{min-width:0;display:flex;flex-direction:column;gap:.5vh}.bo-mus .mr .mt b{font-size:2vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bo-mus .mr .mt span{font-size:1.6vh;opacity:.65}
 .bo-mus .mr .mst{font-size:1.7vh;font-weight:700;padding-right:1vh;opacity:.85}.bo-mus .mr.use{border-color:color-mix(in srgb,var(--bpa) 70%,transparent)}
 .bo-mus .bo-f{margin-top:auto}
+
+.bt .bgmd{position:absolute;right:.8vh;top:.8vh;width:3.2vh;height:3.2vh;z-index:3;border-radius:50%;box-shadow:0 .3vh 1vh rgba(0,0,0,.6);pointer-events:none;display:block}
+.bt .rn+.bgmd{right:3vh}
+.bt .bgmd svg{width:100%;height:100%;display:block;animation:bgmspin 2.4s linear infinite;animation-play-state:paused}
+.bt .bgmd.spin svg{animation-play-state:running}
+@keyframes bgmspin{to{transform:rotate(360deg)}}

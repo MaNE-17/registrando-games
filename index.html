@@ -1166,7 +1166,7 @@ const BGM=(()=>{const XF=3;let T=null,W=null,WT=0;
   if(T&&T.src===src){setVol(v);run?resume():pause();return}
   if(!run){stop();return}
   if(T)stop(500);WT=setTimeout(()=>{if(W===src)start(src,v)},T?450:350)}
- return {want,stop,setVol,pause,resume,cur:()=>T&&T.src,dbg:()=>T}})();
+ return {want,stop,setVol,pause,resume,cur:()=>T&&T.src,playing:()=>T&&!T.paused&&T.els.some(e=>!e.paused&&e.currentTime>0)?T.src:null,dbg:()=>T}})();
 window.BGM=BGM;
 const MUD=$('#mud');let MUS={gen:0,items:[],pv:null,pvA:null,dl:{}};
 function muGame(){return S.games.find(x=>x.id===cur)}
