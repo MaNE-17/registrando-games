@@ -1175,13 +1175,22 @@ $('#side').onkeydown = e => {
   if (e.key === 'Enter' && e.target.matches('[data-k]')) e.target.click();
 };
 
+// ordenado por "Mais horas": tempo total no rodapé da capa (como na Steam)
+const hrsTag = g => {
+  if ($('#sort').value !== 'hours') return '';
+  const s = secs(g);
+  if (!s) return '';
+  const h = (s / 3600).toFixed(1).replace(/\.0$/, '').replace('.', ','),
+    t = s < 3600 ? Math.max(1, Math.round(s / 60)) + ' min' : h + (h === '1' ? ' hora' : ' horas');
+  return `<span class="hrs">${t}</span>`;
+};
 function card(g) {
   const base = coverSrc(g),
     fb = FB[base],
     src = fb === 'none' ? '' : fb || base,
     run = anyRun(g),
     sc = SEL ? (SEL.has(g.id) ? ' sel' : ' dim') : '';
-  return `<div class="card${sc}" tabindex="0" data-id="${g.id}" data-tip="${esc(g.name)}"><div class="cv${src ? '' : ' noimg'}" data-i="${esc(g.name || '?')}">${src ? `<img src="${esc(src)}" loading="lazy" data-a="${g.appid || ''}" data-k="${esc(base)}" onerror="imgErr(this)" alt="">` : ''}${g.score != null ? `<span class="mc ${scL(g.score)}" title="Sua nota">${scF(g.score)}</span>` : ''}${sc === ' sel' ? '<span class="chk">✓</span>' : ''}${run ? '<span class="run">● Rodando</span>' : ''}<button class="play" data-play="${g.id}" title="Jogar" aria-label="Jogar"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8.5 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7l-10.2-6.4a1 1 0 0 0-1.53.85z"/></svg></button>${plIco(g)}</div><div class="n">${esc(g.name)}</div><div class="m"><span class="st">${g.status ? stIco(g.status, 12) + esc(stN(g.status)) : ''}</span><span class="ti">${fmt(secs(g))}</span></div></div>`;
+  return `<div class="card${sc}" tabindex="0" data-id="${g.id}" data-tip="${esc(g.name)}"><div class="cv${src ? '' : ' noimg'}" data-i="${esc(g.name || '?')}">${src ? `<img src="${esc(src)}" loading="lazy" data-a="${g.appid || ''}" data-k="${esc(base)}" onerror="imgErr(this)" alt="">` : ''}${g.score != null ? `<span class="mc ${scL(g.score)}" title="Sua nota">${scF(g.score)}</span>` : ''}${sc === ' sel' ? '<span class="chk">✓</span>' : ''}${run ? '<span class="run">● Rodando</span>' : hrsTag(g)}<button class="play" data-play="${g.id}" title="Jogar" aria-label="Jogar"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8.5 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7l-10.2-6.4a1 1 0 0 0-1.53.85z"/></svg></button>${plIco(g)}</div><div class="n">${esc(g.name)}</div><div class="m"><span class="st">${g.status ? stIco(g.status, 12) + esc(stN(g.status)) : ''}</span><span class="ti">${fmt(secs(g))}</span></div></div>`;
 }
 const CC = new Map();
 
