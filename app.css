@@ -5100,9 +5100,9 @@ header svg {
   font-weight: 600;
   white-space: nowrap;
   pointer-events: none;
-  transition: opacity 0.15s;
+  z-index: 1;
 }
-.card:hover .cv .hrs,
-.card.pf .cv .hrs {
-  opacity: 0;
+/* com o tempo na capa, o botão de jogar sobe para não ficar por cima dele */
+.cv:has(.hrs) .play {
+  bottom: 40px;
 }
