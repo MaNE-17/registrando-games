@@ -6026,6 +6026,7 @@ const top5 = () => {
 };
 const CROWN =
   '<svg class="crown" viewBox="0 0 24 24" width="38" height="38" aria-hidden="true"><path d="M2.5 18.5h19L23 6.5l-5.2 4.3L12 3 6.2 10.8 1 6.5z" fill="#f5c542" stroke="#b8860b" stroke-width="1.2" stroke-linejoin="round"/><rect x="2.5" y="19.6" width="19" height="2.6" rx="1.2" fill="#f5c542" stroke="#b8860b" stroke-width="1.2"/></svg>';
+const T5V = [3, 1, 0, 2, 4];
 function t5Els(ids, nOther) {
   const mk = (key, h) => {
     const o = CC.get(key);
@@ -6034,24 +6035,32 @@ function t5Els(ids, nOther) {
     t.innerHTML = h;
     const el = t.content.firstElementChild;
     const rw = el.querySelector('.t5r');
-    if (rw) sortable(rw, '.t5s[data-t5]', its => t5Save(its.map(i => i.dataset.t5)), { axis: 'x' });
+    // as capas ficam na ordem 4, 2, 1, 3, 5 (o 1º no meio); ao arrastar, a posição na tela vira o ranking
+    if (rw)
+      sortable(
+        rw,
+        '.t5s[data-t5]',
+        () => {
+          const R = [];
+          [...rw.children]
+            .filter(c => c.matches('.t5s'))
+            .forEach((c, v) => {
+              if (c.dataset.t5) R[T5V[v]] = c.dataset.t5;
+            });
+          t5Save(R.filter(Boolean));
+        },
+        { axis: 'x' }
+      );
     CC.set(key, { el, h });
     return el;
   };
-  const slots = [0, 1, 2, 3, 4]
-    .map(i => {
-      const g = S.games.find(x => x.id === ids[i]);
-      if (!g)
-        return `<button type="button" class="t5s t5e" data-t5add="${i}" aria-label="Escolher jogo para a posição ${i + 1}"><span>+</span>Escolher jogo</button>`;
-      return `<div class="t5s${i === 0 ? ' gold' : ''}" data-t5="${g.id}" data-pos="${i}">${i === 0 ? CROWN : ''}${card(g)}<span class="t5n">${i + 1}</span><button type="button" class="t5x" data-t5x="${g.id}" title="Tirar do top 5" aria-label="Tirar do top 5">×</button></div>`;
-    })
-    .join('');
-  const out = [
-    mk(
-      'h:t5',
-      `<div class="t5"><div class="t5h">Top 5 jogos da vida</div><div class="t5sub">Clique, segure e arraste as capas para mudar a ordem</div><div class="t5r">${slots}</div></div>`
-    )
-  ];
+  const slots = T5V.map(i => {
+    const g = S.games.find(x => x.id === ids[i]);
+    if (!g)
+      return `<button type="button" class="t5s t5e" data-t5add="${i}" aria-label="Escolher jogo para a posição ${i + 1}"><span>+</span>Escolher jogo</button>`;
+    return `<div class="t5s${i === 0 ? ' gold' : ''}" data-t5="${g.id}" data-pos="${i}">${i === 0 ? CROWN : ''}${card(g)}<span class="t5n">${i + 1}</span><button type="button" class="t5x" data-t5x="${g.id}" title="Tirar do top 5" aria-label="Tirar do top 5">×</button></div>`;
+  }).join('');
+  const out = [mk('h:t5', `<div class="t5"><div class="t5h">Top 5 jogos da vida</div><div class="t5r">${slots}</div></div>`)];
   if (nOther) out.push(mk('h:t5o', '<div class="t5o">Outros favoritos</div>'));
   return out;
 }

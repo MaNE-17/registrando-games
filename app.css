@@ -4851,11 +4851,6 @@ header svg {
   text-transform: uppercase;
   color: #f5c542;
 }
-.t5sub {
-  font-size: 12.5px;
-  color: var(--mu);
-  margin-bottom: 6px;
-}
 .t5r {
   display: flex;
   justify-content: center;
@@ -5206,14 +5201,43 @@ header svg {
   color: var(--mu);
 }
 /* Continuar jogando: 5 por vez, alinhado com o Top 5, com setas para trocar */
-.pf-cont {
-  width: min(100%, calc(5 * var(--w, 150px) + 4 * var(--gx, 18px) + 44px));
+/* largura das capas no perfil: cabe o Top 5 e o Continuar jogando inteiros na tela */
+#grid.prof {
+  --pw: min(var(--w, 150px), calc((100vh - 26vh - 330px) / 3));
+}
+#grid.prof .pf-ban {
+  aspect-ratio: auto;
+  height: min(20vw, 26vh);
+}
+.pf-cont,
+#grid.prof .t5 {
+  width: min(100%, calc(5 * var(--pw) + 4 * var(--gx, 18px) + 44px));
+}
+#grid.prof .t5 {
+  align-items: stretch;
+  gap: 0;
+  padding-bottom: 0;
+}
+#grid.prof .t5h {
+  font-size: 13px;
+  color: var(--ac);
+}
+#grid.prof .t5r {
+  padding-top: 30px;
+}
+#grid.prof .t5s {
+  flex-basis: calc((100% - 4 * var(--gx, 18px)) / 5);
+}
+/* no Top 5 o ícone da plataforma fica abaixo do botão de tirar (×) */
+.t5s .plis,
+.t5s .card > .cv > .pli {
+  top: 40px;
 }
 .pf-ch {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 .pf-ch h3 {
   margin: 0;
