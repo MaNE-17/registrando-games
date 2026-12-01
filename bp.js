@@ -27,7 +27,7 @@ const BPI={
  pad:SV('<path d="M6 11h4M8 9v4"/><path d="M15 12h.01M18 10h.01"/><path d="M17.3 5H6.7a4 4 0 0 0-4 3.6L2 15.6A3 3 0 0 0 5 19c1 0 1.9-.5 2.4-1.3L9 15h6l1.6 2.7A2.8 2.8 0 0 0 19 19a3 3 0 0 0 3-3.4l-.7-7A4 4 0 0 0 17.3 5z"/>')};
 const bpEl=document.createElement('div');bpEl.id='bp';bpEl.hidden=true;
 bpEl.innerHTML=`<div class="bp-bg"><div class="bp-bgi"></div><div class="bp-bgi"></div><div class="bp-bgv lvh"></div></div><div class="bp-sh"></div>
-<div class="bp-top"><div class="bp-av">${BPI.pad}</div><div class="bp-cw"><div class="bp-cats" id="bpcats"></div></div><button class="bp-sr" id="bpsr" title="Pesquisar jogo" aria-label="Pesquisar jogo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Pesquisar</span></button><div class="bp-bat" id="bpbat"></div><div class="bp-clk" id="bpclk"></div></div>
+<div class="bp-top"><div class="bp-av">${BPI.pad}</div><div class="bp-cw"><div class="bp-cats" id="bpcats"></div><i class="bp-disc" id="bpdisc" aria-hidden="true"></i></div><button class="bp-sr" id="bpsr" title="Pesquisar jogo" aria-label="Pesquisar jogo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Pesquisar</span></button><div class="bp-bat" id="bpbat"></div><div class="bp-clk" id="bpclk"></div></div>
 <div class="bp-sb" id="bpsb"><div class="sb-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span id="bpsbt"></span></div></div>
 <section class="bp-scr" id="bps-home"><div class="bp-sec" id="bpsec">Jogados recentemente</div><div class="bp-row"><div class="bp-trk" id="bptrk"></div></div><div class="bp-info" id="bpinfo"></div></section>
 <section class="bp-scr" id="bps-lib" hidden><div class="bl-tabs" id="bltabs"></div><div class="bl-g" id="blg"></div></section>
@@ -74,18 +74,20 @@ function bpAct(g){const L=grpOf(g),run=anyRun(g),ins=L?L.some(memInst):(S.inst||
  if(!ok)return ['inst','Instalar',BPI.inst];return ['play','Jogar',BPI.play]}
 const sqSrc=g=>g.sq?encodeURI('file:///'+S.coversDir.replace(/\\/g,'/')+'/'+g.sq):'';
 function bpTile(g,j,home){const cv=(home&&(BP.sq||BP.th==='ps')&&sqSrc(g))||coverSrc(g),run=S.running.includes(g.id);
- return `<div class="bt" data-bi="${j}"><div class="bi">${cv?`<img src="${esc(cv)}" loading="lazy" decoding="async" alt="" onerror="this.remove()">`:''}<span class="bn">${esc(g.name)}</span></div>${run?'<i class="rn" title="Rodando"></i>':''}${bgmFor(g)?BGMD:''}<span class="nm">${home?plIco(g):''}<b>${esc(g.name)}</b></span></div>`}
+ return `<div class="bt" data-bi="${j}"><div class="bi">${cv?`<img src="${esc(cv)}" loading="lazy" decoding="async" alt="" onerror="this.remove()">`:''}<span class="bn">${esc(g.name)}</span></div>${run?'<i class="rn" title="Rodando"></i>':''}<span class="nm">${home?plIco(g):''}<b>${esc(g.name)}</b></span></div>`}
 let BGT=0,BGF=0,BGK=0,BGL='';
 // ---- música de fundo por jogo (toca em loop com o jogo selecionado) ----
-let BGMG=null,BGMPV=null,INTRO=null;
+let BGMG=null,BGMPV=null,INTRO=null,BGMMUTE=false;try{BGMMUTE=localStorage.getItem('bgmMute')==='1'}catch{}
 function bgmFor(g){if(!g)return null;const m=(grpOf(g)||[g]).find(x=>x.bgm);return m?{src:bgmSrc(m),v:(m.bgmVol??100)/100}:null}
 function bgmSync(){if(BGMPV&&!BP.ov&&!BP.kb)BGMPV=null;const w=BGMPV||(BGMG?bgmFor(S.games.find(x=>x.id===BGMG)):null);
- const run=BP.on&&!INTRO&&!document.hidden&&!(S.running&&S.running.length);if(!w||!BP.on){BGM.want(null);return}BGM.want(w.src,w.v,run)}
+ const run=BP.on&&!INTRO&&!(BGMMUTE&&!BGMPV)&&!document.hidden&&!(S.running&&S.running.length);if(!w||!BP.on){BGM.want(null);return}BGM.want(w.src,w.v,run)}
 window.bgmSync=bgmSync;
 // disco no canto da capa: aparece em jogos com música e gira enquanto ela toca
-const BGMD='<i class="bgmd" title="Música de fundo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#111"/><circle cx="12" cy="12" r="8.6" fill="none" stroke="rgba(255,255,255,.14)" stroke-width=".6"/><circle cx="12" cy="12" r="6.4" fill="none" stroke="rgba(255,255,255,.12)" stroke-width=".6"/><path d="M12 1a11 11 0 0 1 9.5 5.5" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.2" stroke-linecap="round"/><circle cx="12" cy="12" r="4" fill="var(--bpa)"/><circle cx="12" cy="12" r="1.1" fill="#111"/></svg></i>';
-function bgmSpin(){if(!BP.on)return;const ps=BGM.playing&&BGM.playing(),G=ps&&!BGMPV&&BGMG?S.games.find(x=>x.id===BGMG):null,w=G&&bgmFor(G),on=w&&w.src===ps?BGMG:null;
- bpEl.querySelectorAll('.bt').forEach(t=>{const d=t.querySelector('.bgmd');if(!d)return;const i=+t.dataset.bi,par=t.parentElement,L=par&&par.id==='bptrk'?BP.home.list:par&&par.id==='srg'?BP.srch.list:par&&par.id==='blg'?((BP.lib.tabs||[])[BP.lib.tab]||{}).g:null,g=L&&L[i];d.classList.toggle('spin',!!(g&&on&&g.id===on))})}
+const BGMD='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#111"/><circle cx="12" cy="12" r="8.6" fill="none" stroke="rgba(255,255,255,.14)" stroke-width=".6"/><circle cx="12" cy="12" r="6.4" fill="none" stroke="rgba(255,255,255,.12)" stroke-width=".6"/><path d="M12 1a11 11 0 0 1 9.5 5.5" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.2" stroke-linecap="round"/><circle cx="12" cy="12" r="4" fill="var(--bpa)"/><circle cx="12" cy="12" r="1.1" fill="#111"/></svg>';
+function bgmSpin(){if(!BP.on)return;const d=bq('#bpdisc');if(!d)return;if(!d.firstChild)d.innerHTML=BGMD;const ps=BGM.playing&&BGM.playing(),G=BGMG&&!INTRO?S.games.find(x=>x.id===BGMG):null,w=G&&bgmFor(G),play=!!(w&&ps&&!BGMPV&&w.src===ps),has=!!(w&&(play||BGMMUTE));
+ d.classList.toggle('on',has);d.classList.toggle('spin',play);d.classList.toggle('mute',has&&BGMMUTE);d.title=has?(BGMMUTE?'Música mutada (R3 / M)':'Tocando: '+((((grpOf(G)||[G]).find(x=>x.bgm))||{}).bgmName||'música de fundo')):''}
+function bgmHas(){const G=BGMG&&S.games.find(x=>x.id===BGMG);return !!(G&&bgmFor(G))}
+function bgmMute(){BGMMUTE=!BGMMUTE;setTimeout(bpFoot,0);try{localStorage.setItem('bgmMute',BGMMUTE?'1':'0')}catch{}bgmSync();bgmSpin();bpToast(BGMMUTE?'Música de fundo mutada':'Música de fundo ativada')}
 setInterval(bgmSpin,400);window.bpMusic=g=>bgmMenu(g);
 window.bgmProgBP=m=>{if(!BP.on)return;{const o=BP.ov;if(o&&o.type==='mus'&&o.dl){if(m.pct!=null){o.pct=m.pct;const j=o.items.findIndex(x=>x.id===o.dl),e=bq(`#bpov .mr[data-mj="${j}"] .mst`);if(e&&m.pct>=0)e.textContent=m.pct+'%'}return}}if(!m.msg)return;if(m.pct!=null&&m.pct>=0){const n=performance.now();if(n-(bgmProgBP.t||0)<700)return;bgmProgBP.t=n;bpToast(m.msg+' '+m.pct+'%')}else bpToast(m.msg)};
 // tela de música de fundo (parecida com a do modo normal), navegável com o controle
@@ -119,7 +121,7 @@ function musIn(o,k){const F=musF(o);if(o.f>=F.length)o.f=F.length-1;const fk=F[o
  if(k==='x'){if(o.pv===x.id){o.pv=null;BGMPV=null;bgmSync();ovRender();return}
   musGet(o,x).then(r=>{if(!r||BP.ov!==o)return;o.pv=x.id;BGMPV={src:r.url,v:(g&&g.bgm?(g.bgmVol??100):100)/100};bgmSync();ovRender()});return}
  if(k==='a')musGet(o,x).then(async r=>{if(!r)return;const s=await api('bgm_set',{id:o.g,file:r.file,name:x.t,vid:x.id});if(s.error)return bpToast(s.error);o.pv=null;BGMPV=null;await load();bgmSync();if(BP.ov===o){const F2=musF(o),i=F2.findIndex(y=>y.k==='it'&&y.j===fk.j);if(i>=0)o.f=i;ovRender()}bpToast('Música de fundo salva')})}
-function bpBg(g){BGMG=g?g.id:null;bgmSync();{const vh=bq('.bp-bgv'),vs=vidSrc(g);if(vh){vh.classList.toggle('flip',!!(g&&g.wallFlip));if(vs)loopVid(vh,vs);else if(vh._lv)vh._lv.stop()}}const sig=g?g.id+'|'+(g.wallFlip?1:0)+'|'+vidSrc(g)+'|'+wallSrc(g)+'|'+coverSrc(g):'';if(sig===BGL)return;BGL=sig;clearTimeout(BGT);const k=++BGK;
+function bpBg(g){BGMG=g?g.id:null;bgmSync();{const hm=bgmHas();if(hm!==bpBg.hm){bpBg.hm=hm;bpFoot()}}{const vh=bq('.bp-bgv'),vs=vidSrc(g);if(vh){vh.classList.toggle('flip',!!(g&&g.wallFlip));if(vs)loopVid(vh,vs);else if(vh._lv)vh._lv.stop()}}const sig=g?g.id+'|'+(g.wallFlip?1:0)+'|'+vidSrc(g)+'|'+wallSrc(g)+'|'+coverSrc(g):'';if(sig===BGL)return;BGL=sig;clearTimeout(BGT);const k=++BGK;
  BGT=setTimeout(()=>{const L=bpEl.querySelectorAll('.bp-bgi');
   const use=(u,blur,fl)=>{if(k!==BGK)return;const nx=L[BGF^1];nx.classList.toggle('flip',!!fl);nx.style.backgroundImage=u?`url("${u.replace(/"/g,'%22')}")`:'none';nx.classList.toggle('blur',!!blur);L[BGF].classList.remove('on');nx.classList.add('on');BGF^=1};
   if(!g||vidSrc(g))return use('',false);const ws=wallSrc(g),cv=coverSrc(g);
@@ -136,6 +138,7 @@ function bpFoot(){let h;
  else if(BP.scr==='lib')h=[[glyph('start'),BP.lib.tf?'Alterar abas':((C=>C&&C.grp&&C.base==='col')(BP.lib.tabs[BP.lib.tab])?'Trocar ícone':'Opções')],[glyph('y'),'Ordenar'],[glyph('x'),'Filtrar'],[glyph('a'),'Selecionar'],[glyph('b'),'Voltar']];
  else if(BP.scr==='det'&&(BP.det.list||[]).length>1)h=[[glyph('lb')+glyph('rb'),'Trocar jogo'],[glyph('start'),'Opções'],[glyph('a'),'Selecionar'],[glyph('b'),'Voltar']];
  else h=[[glyph('start'),'Opções'],[glyph('a'),'Selecionar'],[glyph('b'),'Voltar']];
+ if(!BP.kb&&/^(home|lib|det|srch)$/.test(BP.scr)&&bgmHas())h.unshift([BP.style==='kb'?'<i class="g g-r3 sh">M</i>':'<i class="g g-r3 sh">R3</i>',BGMMUTE?'Ativar música':'Mutar música']);
  const KS=['a','x','y','start','b'];bq('#bpfoot').innerHTML=h.map(([g,t])=>{const k=(g.match(/g-(\w+)/)||[])[1]||'';return `<span data-fk="${k}">${g}${t}</span>`}).join('')}
 
 // ---- telas ----
@@ -146,7 +149,7 @@ function bpPaint(full){if(!BP.on)return;({home:homeRender,lib:libRender,det:detR
 
 // Inicio: so jogos instalados ou jogados recentemente
 function homeRender(full){const H=BP.home,A=bpRec(vis().filter(g=>g.last_played)),L=A.slice(0,20);if(A.length>20)L.push({id:'__more',more:true,name:'Veja mais na sua biblioteca'});H.list=L;
- const key=BP.th+(BP.sq?'q':'')+L.map(g=>g.id+(S.running.includes(g.id)?'r':'')+(bgmFor(g)?'m':'')+(g.cover||'')+(g.sq||'')).join(',');
+ const key=BP.th+(BP.sq?'q':'')+L.map(g=>g.id+(S.running.includes(g.id)?'r':'')+(g.cover||'')+(g.sq||'')).join(',');
  if(full||key!==H.rk){H.rk=key;bq('#bptrk').innerHTML=L.length?L.map((g,j)=>g.more?`<div class="bt bmore" data-bi="${j}"><div class="bi"><span class="mr">${BPI.lib}<b>Veja mais na sua biblioteca</b></span></div></div>`:bpTile(g,j,1)).join(''):'<div class="bp-empty">Nenhum jogo jogado recentemente.<br>Aperte o botão Home para abrir a Biblioteca.</div>'}
  homeSel(Math.max(0,L.findIndex(g=>g.id===H.sel)),true)}
 const TG={orig:{w:15,ws:18,g:1.4},ps:{w:11,ws:15.5,g:1.1},sq:{w:20,ws:24,g:1.4}};
@@ -207,7 +210,7 @@ async function colIcoSet(ov){const [k]=ov.items[ov.i],id=ov.c.id;
 function libRender(full){const B=BP.lib,T=B.tabs=libTabs();if(B.tab>=T.length)B.tab=0;const C=T[B.tab];
  bq('#bltabs').innerHTML=`<span class="tg">${glyph('lb')}</span>`+T.map((t,i)=>`<span class="tb${i===B.tab?' on':''}" data-lt="${i}">${esc(t.n)}${t.sub?`<b class="tsub">› ${esc(t.sub.name)}</b>`:''}<em>${t.sub?t.g.length:t.cnt!=null?t.cnt:t.g.length}</em></span>`).join('')+`<span class="tg">${glyph('rb')}</span>`;
  scrH(bq('#bltabs'),bq('#bltabs .tb.on'));if(B.tf){const t=bq('#bltabs .tb.on');t&&t.classList.add('f')}
- const key=C.k+'|'+C.g.map(g=>g.id+(g.cover||'')+(bgmFor(g)?'m':'')).join(',');
+ const key=C.k+'|'+C.g.map(g=>g.id+(g.cover||'')).join(',');
  const chg=B.lastK!==C.k;if(chg&&!B.keep)delete B.sel[C.k];B.keep=false;
  if(full||key!==B.rk){B.rk=key;const G=bq('#blg');G.classList.toggle('cols',!!C.grp);G.innerHTML=(C.grp?C.g.map(grpTile):C.g.map(bpTile)).join('')||'<div class="bp-empty">Nenhum jogo aqui.</div>';if(B.lastK!==C.k){G.scrollTop=0;G._ty=null;B.lastK=C.k}}
  libSel(Math.max(0,C.g.findIndex(g=>g.id===B.sel[C.k])),true)}
@@ -564,7 +567,7 @@ async function edPress(d){const r=edRows()[BP.ed.i];if(!r||r.t==='h'||r.t==='inf
 function edMove(d){const R=edRows();let i=BP.ed.i;do{i+=d}while(R[i]&&R[i].t==='h');if(i<0||i>=R.length)return;BP.ed.i=i;edRender()}
 
 // ---- entrada ----
-function bpIn(k){if(!BP.on)return;if(INTRO){if(k==='a'||k==='b'||k==='start')introEnd();return}LIN=performance.now();if(!(BP.ov&&BP.ov.type==='menu'&&BP.ov.items[0]&&BP.ov.items[0].pv&&(k==='up'||k==='down')))snd(k==='a'?'select':k==='b'||k==='back'?'back':k==='lb'||k==='rb'?'tab':k==='start'||k==='y'||k==='x'||k==='guide'?'menu':'move');
+function bpIn(k){if(!BP.on)return;if(INTRO){if(k==='a'||k==='b'||k==='start')introEnd();return}if(k==='r3'){if(!BP.kb)bgmMute();return}LIN=performance.now();if(!(BP.ov&&BP.ov.type==='menu'&&BP.ov.items[0]&&BP.ov.items[0].pv&&(k==='up'||k==='down')))snd(k==='a'?'select':k==='b'||k==='back'?'back':k==='lb'||k==='rb'?'tab':k==='start'||k==='y'||k==='x'||k==='guide'?'menu':'move');
  if(k==='guide'){if(BP.kb)return;if(BP.ov)BP.ov=null,ovRender();sideToggle();return}
  if(BP.kb)return kbIn(k);if(BP.ov)return ovIn(k);if(BP.side.open)return sideIn(k);
  if(BP.topF){if(k==='a'){srchOpen();return}if(k==='down'||k==='b'){BP.topF=false;topUi();return}return}
@@ -590,7 +593,7 @@ function bpIn(k){if(!BP.on)return;if(INTRO){if(k==='a'||k==='b'||k==='start')int
  if(BP.scr==='srch'){const S2=BP.srch,c=gridCols(bq('#srg'));if(k==='left')srchSel(S2.idx-1);else if(k==='right')srchSel(S2.idx+1);else if(k==='down')srchSel(S2.idx+c);
   else if(k==='up'){if(S2.idx<c)srchKb();else srchSel(S2.idx-c)}else if(k==='a'){const g=curGame();g&&detOpen(g)}}}
 const BPMAP={dpadUp:'up',dpadDown:'down',dpadLeft:'left',dpadRight:'right',lsUp:'up',lsDown:'down',lsLeft:'left',lsRight:'right',south:'a',east:'b',west:'x',north:'y',
- leftShoulder:'lb',rightShoulder:'rb',lt:'lt',rt:'rt',start:'start',back:'back',guide:'guide',rsUp:'sup',rsDown:'sdown'};
+ leftShoulder:'lb',rightShoulder:'rb',lt:'lt',rt:'rt',start:'start',back:'back',guide:'guide',rsUp:'sup',rsDown:'sdown',rightStick:'r3'};
 const REP={},RPT=new Set(['up','down','left','right','sup','sdown','lt','rt']);
 function padDown(k){bpIn(k);if(!RPT.has(k))return;clearTimeout(REP[k]);let n=0;const slow=k==='lt'||k==='rt';
  const r=()=>{n++;HOLD=true;bpIn(k);REP[k]=setTimeout(r,slow?200:Math.max(55,110-n*6))};REP[k]=setTimeout(r,slow?340:300)}
@@ -605,7 +608,7 @@ function bpPad(m){
  else if(m.t==='up')padUp(k)}
 if(window.bridge&&bridge.onPad)bridge.onPad(bpPad);
 bpEl.addEventListener('mousemove',()=>bpEl.classList.remove('nocur'));
-const BPK={f:'x',F:'x',r:'y',R:'y',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'a',Escape:'b',Backspace:'b',q:'lb',Q:'lb',e:'rb',E:'rb',o:'start',O:'start',PageUp:'lt',PageDown:'rt',Home:'guide',Tab:'guide'};
+const BPK={m:'r3',M:'r3',f:'x',F:'x',r:'y',R:'y',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'a',Escape:'b',Backspace:'b',q:'lb',Q:'lb',e:'rb',E:'rb',o:'start',O:'start',PageUp:'lt',PageDown:'rt',Home:'guide',Tab:'guide'};
 document.addEventListener('keydown',e=>{
  if(INTRO){if(!e.repeat&&performance.now()-INTRO.t0>250&&!/^(Shift|Control|Alt|Meta)$/.test(e.key))introEnd();e.preventDefault();e.stopPropagation();return}
  if(window.accMatch?accMatch(e,(S.keys&&S.keys.bp)||'F11'):e.key==='F11'){e.preventDefault();e.stopPropagation();bpSet(!BP.on);return}
