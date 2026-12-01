@@ -4331,7 +4331,7 @@
     if (m.t === 'down') {
       bpStyleFrom(m);
       bpEl.classList.add('nocur');
-      if (k === 'guide' && !BP.on) {
+      if (k === 'guide' && !BP.on && !(document.getElementById('c') && document.getElementById('c').open)) {
         bpSet(true);
         return;
       }

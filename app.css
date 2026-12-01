@@ -164,6 +164,17 @@ input[type='range'] {
 button {
   cursor: pointer;
 }
+/* botões simples respondem ao mouse (os que têm visual próprio continuam com o deles) */
+:where(button:not(:disabled)):hover {
+  background: color-mix(in srgb, var(--ac) 12%, var(--sf));
+  border-color: color-mix(in srgb, var(--ac) 45%, var(--ln));
+}
+:where(button.p:not(:disabled)):hover {
+  filter: brightness(1.08);
+}
+:where(button:disabled) {
+  cursor: default;
+}
 button.p {
   background: var(--acb);
   color: var(--on);

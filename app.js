@@ -4103,6 +4103,11 @@ $('#kp_l').onclick = e => {
 window.bridge &&
   bridge.onPad &&
   bridge.onPad(m => {
+    // diagnóstico: mostra o último botão que chegou do controle (ajuda a ver se o Home/Xbox está chegando)
+    if (m.t === 'down' && $('#c') && $('#c').open) {
+      const d = $('#kp_dbg');
+      if (d) d.textContent = `Recebido do controle (${m.name || 'controle'}): ${pLab(m.b)}${m.b === 'guide' ? ' (Home)' : ''}`;
+    }
     if (!PREC || (m.t !== 'down' && m.t !== 'up')) return;
     if (m.t === 'down') {
       if (!PKOK.includes(m.b)) return;

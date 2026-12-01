@@ -314,6 +314,39 @@ window.bridge.onPad(m => {
   const k = PM[m.b];
   if (k) input(k);
 });
+// Reserva: lê o controle também pela API de controles do Chromium. Se o processo de controles (SDL) não entregar
+// os botões enquanto a sobreposição está aberta, ela continua respondendo. Evita repetir quando os dois chegam.
+const SDLT = {};
+window.bridge.onPad(m => { if (m.t === 'down') { const k = PM[m.b]; if (k) SDLT[k] = performance.now(); } });
+(() => {
+  const BTN = { 0: 'a', 1: 'b', 2: 'x', 3: 'y', 4: 'lb', 5: 'rb', 8: 'b', 9: 'b', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
+  const prev = {}, rep = {};
+  const fire = k => setTimeout(() => { if (performance.now() - (SDLT[k] || 0) > 250) input(k); }, 90);
+  function poll() {
+    requestAnimationFrame(poll);
+    if (!D || document.hidden) return;
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    const now = {};
+    for (const p of pads) {
+      if (!p || !p.connected) continue;
+      for (const [i, k] of Object.entries(BTN)) if (p.buttons[i] && p.buttons[i].pressed) now[k] = 1;
+      const ax = p.axes || [];
+      if (ax[0] < -0.6) now.left = 1;
+      if (ax[0] > 0.6) now.right = 1;
+      if (ax[1] < -0.6) now.up = 1;
+      if (ax[1] > 0.6) now.down = 1;
+    }
+    const t = performance.now();
+    for (const k of new Set([...Object.keys(now), ...Object.keys(prev)])) {
+      if (now[k] && !prev[k]) { fire(k); rep[k] = t + 420; }
+      else if (now[k] && /up|down|left|right/.test(k) && t > rep[k]) { fire(k); rep[k] = t + 110; }
+      if (!now[k]) delete rep[k];
+    }
+    for (const k in prev) delete prev[k];
+    Object.assign(prev, now);
+  }
+  requestAnimationFrame(poll);
+})();
 function clk() { const c = $('#clk'); if (c) c.textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
 setInterval(() => { clk(); const s = $('#ses'); if (s) s.textContent = fmtSess(sessNow()); }, 15000);
 refresh();
