@@ -80,9 +80,13 @@ async function updInstall() {
     await new Promise((res, rej) => { ws.on('error', rej); ws.end(res); });
     if (fs.statSync(exe).size !== a.size) { UPD.phase = ''; return { ok: false, msg: 'Download incompleto. Tente de novo.' }; }
     UPD.phase = 'inst';
-    // instalador silencioso direto (sem janela de prompt); ele fecha este app, instala e reabre
-    cp.spawn(exe, ['/S', '--force-run'], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
-    setTimeout(() => { quitting = true; app.quit(); }, 1200);
+    // Um PowerShell separado espera este app fechar de verdade, roda o instalador silencioso, espera terminar
+    // e abre o app de novo com a janela na frente (antes o instalador reabria sozinho e as vezes o app ficava so na bandeja)
+    const q = x => "'" + String(x).replace(/'/g, "''") + "'";
+    const ps = `$ErrorActionPreference='SilentlyContinue'; Wait-Process -Id ${process.pid} -Timeout 40; Start-Sleep -Milliseconds 800; ` +
+      `Start-Process -FilePath ${q(exe)} -ArgumentList '/S' -Wait; Start-Sleep -Milliseconds 500; Start-Process -FilePath ${q(process.execPath)} -ArgumentList '--after-update'`;
+    cp.spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-EncodedCommand', Buffer.from(ps, 'utf16le').toString('base64')], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    setTimeout(() => { quitting = true; try { if (tray) tray.destroy(); } catch {} app.quit(); setTimeout(() => app.exit(0), 4000); }, 600);
     return { ok: true, msg: 'Instalando... o programa vai fechar e abrir sozinho.' };
   } catch (e) { UPD.phase = ''; return { ok: false, msg: 'Erro: ' + e.message }; }
 }
@@ -1501,8 +1505,10 @@ app.whenReady().then(() => {
   const ws = data.winSt || {};
   win.once('ready-to-show', () => {
     if (fromStartup && data.startMin !== false) { if (ws.max || ws.fs) win.maximize(); win.showInactive(); win.minimize(); return; }
-    if (ws.max) win.maximize(); win.show(); if (ws.fs) win.setFullScreen(true);
+    if (ws.max) win.maximize(); win.show(); win.focus(); if (ws.fs) win.setFullScreen(true);
   });
+  // garantia: abrindo normalmente (nao pelo Windows ao ligar), a janela tem que aparecer
+  if (!fromStartup) setTimeout(() => { try { if (win && !win.isDestroyed() && !win.isVisible()) { win.show(); win.focus(); } } catch {} }, 4000);
   for (const ev of ['maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen', 'resized', 'moved']) win.on(ev, winStSave);
   win.on('close', e => { if (!quitting) { e.preventDefault(); win.minimize(); } });
   tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 16, height: 16 }));
@@ -1515,4 +1521,4 @@ app.whenReady().then(() => {
 
   fillInfo();
 });
-app.on('before-quit', () => { quitting = true; try { if (PAD.proc) PAD.proc.kill(); } catch {} try { save(); } catch {} });
+app.on('before-quit', () => { quitting = true; try { if (tray) { tray.destroy(); tray = null; } } catch {} try { if (PAD.proc) PAD.proc.kill(); } catch {} try { save(); } catch {} });
