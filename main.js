@@ -2803,14 +2803,7 @@ ipcMain.handle('api', async (_e, p, b) => {
       shell.openPath(d);
       return { ok: true };
     }
-    case 'shot_now': {
-      const ov = ovlVisible();
-      if (ov) ovlWin.hide();
-      await new Promise(r => setTimeout(r, ov ? 350 : 120));
-      const r = await capture(true);
-      if (ov) ovlShow();
-      return r;
-    }
+    
     case 'keys_set': {
       const k = {};
       for (const n of Object.keys(KEYS_DEF)) {
@@ -2834,6 +2827,7 @@ ipcMain.handle('api', async (_e, p, b) => {
             cover: x.cover || '',
             capsule: x.capsule || '',
             appid: x.appid,
+            last_played: x.last_played || 0,
             secs: (x.steam_min || 0) * 60 + (x.tracked_s || 0) + (x.manual_s || 0),
             session: RUNAT[x.id] ? Math.floor((Date.now() - RUNAT[x.id]) / 1000) : 0
           };

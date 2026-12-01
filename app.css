@@ -5021,3 +5021,20 @@ header svg {
 #updb .sp {
   flex: 1;
 }
+
+#ctip {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  background: #0e1219;
+  color: #e9e7e1;
+  border: 1px solid #ffffff30;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12.5px;
+  box-shadow: 0 6px 18px #0008;
+  max-width: 340px;
+}
+#ctip[hidden] {
+  display: none;
+}

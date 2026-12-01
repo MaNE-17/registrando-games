@@ -1729,7 +1729,10 @@
     try {
       if (!AC) {
         AC = new AudioContext();
+        AC._m = AC.createGain();
+        AC._m.connect(AC.destination);
       }
+      if (AC.state === 'suspended') AC.resume();
       const C = AC,
         t = C.currentTime + 0.05,
         V = Math.max(0, Math.min(1, BP.snd.vol / 100)),

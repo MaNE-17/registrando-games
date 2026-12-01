@@ -1181,7 +1181,7 @@ function card(g) {
     src = fb === 'none' ? '' : fb || base,
     run = anyRun(g),
     sc = SEL ? (SEL.has(g.id) ? ' sel' : ' dim') : '';
-  return `<div class="card${sc}" tabindex="0" data-id="${g.id}" title="${esc(g.name)}"><div class="cv${src ? '' : ' noimg'}" data-i="${esc(g.name || '?')}">${src ? `<img src="${esc(src)}" loading="lazy" data-a="${g.appid || ''}" data-k="${esc(base)}" onerror="imgErr(this)" alt="">` : ''}${g.score != null ? `<span class="mc ${scL(g.score)}" title="Sua nota">${scF(g.score)}</span>` : ''}${sc === ' sel' ? '<span class="chk">✓</span>' : ''}${run ? '<span class="run">● Rodando</span>' : ''}<button class="play" data-play="${g.id}" title="Jogar" aria-label="Jogar"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8.5 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7l-10.2-6.4a1 1 0 0 0-1.53.85z"/></svg></button>${plIco(g)}</div><div class="n">${esc(g.name)}</div><div class="m"><span class="st">${g.status ? stIco(g.status, 12) + esc(stN(g.status)) : ''}</span><span class="ti">${fmt(secs(g))}</span></div></div>`;
+  return `<div class="card${sc}" tabindex="0" data-id="${g.id}" data-tip="${esc(g.name)}"><div class="cv${src ? '' : ' noimg'}" data-i="${esc(g.name || '?')}">${src ? `<img src="${esc(src)}" loading="lazy" data-a="${g.appid || ''}" data-k="${esc(base)}" onerror="imgErr(this)" alt="">` : ''}${g.score != null ? `<span class="mc ${scL(g.score)}" title="Sua nota">${scF(g.score)}</span>` : ''}${sc === ' sel' ? '<span class="chk">✓</span>' : ''}${run ? '<span class="run">● Rodando</span>' : ''}<button class="play" data-play="${g.id}" title="Jogar" aria-label="Jogar"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8.5 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7l-10.2-6.4a1 1 0 0 0-1.53.85z"/></svg></button>${plIco(g)}</div><div class="n">${esc(g.name)}</div><div class="m"><span class="st">${g.status ? stIco(g.status, 12) + esc(stN(g.status)) : ''}</span><span class="ti">${fmt(secs(g))}</span></div></div>`;
 }
 const CC = new Map();
 
@@ -5419,7 +5419,7 @@ function liHtml(g, i) {
   const base = coverSrc(g),
     fb = FB[base],
     src = fb === 'none' ? '' : fb || base;
-  return `<div class="li" tabindex="0" data-id="${g.id}" title="${esc(g.name)}"><div class="cv${src ? '' : ' noimg'}" data-i="${esc(g.name || '?')}">${src ? `<img src="${esc(src)}" data-a="${g.appid || ''}" data-k="${esc(base)}" onerror="imgErr(this)" alt="" draggable="false">` : ''}<span class="rk${i < 3 ? ' r' + (i + 1) : ''}">${i + 1}</span><button class="lx" data-rm="${g.id}" title="Remover da lista" aria-label="Remover da lista">×</button></div><div class="n">${esc(g.name)}</div></div>`;
+  return `<div class="li" tabindex="0" data-id="${g.id}" data-tip="${esc(g.name)}"><div class="cv${src ? '' : ' noimg'}" data-i="${esc(g.name || '?')}">${src ? `<img src="${esc(src)}" data-a="${g.appid || ''}" data-k="${esc(base)}" onerror="imgErr(this)" alt="" draggable="false">` : ''}<span class="rk${i < 3 ? ' r' + (i + 1) : ''}">${i + 1}</span><button class="lx" data-rm="${g.id}" title="Remover da lista" aria-label="Remover da lista">×</button></div><div class="n">${esc(g.name)}</div></div>`;
 }
 function listUi() {
   if (LDL.id) {
@@ -6606,3 +6606,41 @@ setTimeout(load, 2500);
 setInterval(() => {
   if (!D.open && !LD.open && !AD.open && !DRAGGING && !(window.bpBusy && bpBusy())) load();
 }, 8000);
+
+// nome do jogo ao parar o mouse em cima da capa: só aparece depois de 5 s parado (o title nativo aparecia rápido demais)
+(() => {
+  const tip = document.createElement('div');
+  tip.id = 'ctip';
+  tip.hidden = true;
+  document.body.appendChild(tip);
+  let el = null, tm = 0, x = 0, y = 0;
+  const hide = () => {
+    clearTimeout(tm);
+    tip.hidden = true;
+  };
+  const arm = () => {
+    clearTimeout(tm);
+    tm = setTimeout(() => {
+      if (!el || !el.isConnected || document.body.classList.contains('padnav')) return;
+      tip.textContent = el.dataset.tip;
+      tip.hidden = false;
+      const r = tip.getBoundingClientRect();
+      tip.style.left = Math.min(innerWidth - r.width - 8, x + 14) + 'px';
+      tip.style.top = Math.min(innerHeight - r.height - 8, y + 18) + 'px';
+    }, 5000);
+  };
+  document.addEventListener('mouseover', e => {
+    const c = e.target.closest && e.target.closest('[data-tip]');
+    if (c === el) return;
+    el = c;
+    hide();
+    if (el) arm();
+  }, { passive: true });
+  document.addEventListener('mousemove', e => {
+    x = e.clientX;
+    y = e.clientY;
+    if (el && tip.hidden) arm();
+  }, { passive: true });
+  document.addEventListener('mousedown', hide, true);
+  document.addEventListener('wheel', hide, { passive: true });
+})();
