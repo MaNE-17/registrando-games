@@ -3019,7 +3019,8 @@ WVRM.hidden = true;
 const WVD = $('#wvd');
 WVD.appendChild(WVRM);
 let WVS = { gen: 0, items: [], mine: [], dl: {}, pct: {} };
-const fmtSz = b => (b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB');
+const fmtSz = b =>
+  b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
 const vidOk = url =>
   new Promise(res => {
     const v = document.createElement('video');
@@ -3724,8 +3725,56 @@ async function sgdb(kind) {
   $('#sg_g').innerHTML = '';
   $('#sg_i').textContent = 'Buscando...';
   SGD.showModal();
+  wpMine();
   sgLoad(0);
 }
+// ---- wallpapers salvos do jogo: todo wallpaper escolhido fica na pasta do jogo para usar de novo ou apagar ----
+let WPM = { items: [], cur: '' };
+async function wpMine() {
+  const box = $('#sg_mine');
+  box.hidden = SGS.kind !== 'wall' || !cur;
+  if (box.hidden) return;
+  const id = cur,
+    r = await api('wp_list', { id });
+  if (id !== cur || SGS.kind !== 'wall' || !SGD.open) return;
+  WPM = { items: r.items || [], cur: r.cur || '' };
+  const n = WPM.items.length;
+  $('#sg_mn').textContent = n ? n + (n === 1 ? ' salvo' : ' salvos') : '';
+  $('#sg_mg').innerHTML = n
+    ? WPM.items
+        .map(x => {
+          const on = x.file === WPM.cur;
+          return `<div class="wvc${on ? ' on' : ''}" data-f="${esc(x.file)}"><img src="${esc(x.url)}" loading="lazy" decoding="async" alt="">${on ? '<span class="wvb">Em uso</span>' : ''}<div class="wvn" title="${esc(x.name)}">${esc(x.name)}</div><div class="wvs">${fmtSz(x.size)}</div><div class="wva"><button type="button" data-a="use"${on ? ' disabled' : ''}>${on ? 'Em uso' : 'Usar'}</button><button type="button" class="dl" data-a="del" title="Apagar o wallpaper">Apagar</button></div></div>`;
+        })
+        .join('')
+    : '<div class="mu">Nenhum wallpaper salvo ainda. Todo wallpaper que você escolher fica guardado aqui.</div>';
+}
+$('#sg_mg').onclick = async e => {
+  const b = e.target.closest('button[data-a]');
+  if (!b) return;
+  const f = b.closest('.wvc').dataset.f,
+    x = WPM.items.find(m => m.file === f);
+  if (!x || !cur) return;
+  if (b.dataset.a === 'use') {
+    const r = await api('wp_use', { id: cur, file: f });
+    if (r.error) return note(r.error);
+    pendWall = null;
+    pendWallD = null;
+    $('#sg_i').textContent = 'Wallpaper aplicado.';
+    $('#sg_rmlogo').hidden = false;
+  } else {
+    const on = f === WPM.cur;
+    if (!(await confirmX(`Apagar o wallpaper "${x.name}"? Ele sai da pasta do jogo${on ? ' e deixa de ser usado' : ''}.`, 'Apagar')))
+      return;
+    const r = await api('wp_del', { id: cur, file: f });
+    if (r.error) return note(r.error);
+    if (on) $('#sg_rmlogo').hidden = true;
+  }
+  await load();
+  if (D.open && typeof paintD === 'function') paintD();
+  wpMine();
+};
+$('#sg_dir').onclick = () => cur && api('wp_folder', { id: cur });
 async function sgLoad(page) {
   if (page === 0 && !(SGS.kind === 'wall' && SGS.src === 'abyss')) {
     const gg = S.games.find(x => x.id === SGS.id),
@@ -4125,7 +4174,8 @@ window.bridge &&
     api('pad_rec', { on: false });
     if (c.length < 2 && c[0] !== 'guide') {
       padKeysUi();
-      $('#ky_msg').textContent = 'Use pelo menos 2 botões juntos (só o botão Home pode ser usado sozinho), para não disparar sem querer durante o jogo.';
+      $('#ky_msg').textContent =
+        'Use pelo menos 2 botões juntos (só o botão Home pode ser usado sozinho), para não disparar sem querer durante o jogo.';
       return;
     }
     const K = { ...PKDEF, ...(S.padKeys || {}) },
@@ -6324,7 +6374,7 @@ $('#sg_rmlogo').onclick = async () => {
     pendWallD = null;
     if (cur) await api('wall_clear', { id: cur });
   }
-  $('#look_msg').textContent = k === 'logo' ? 'Logo removida.' : 'Wallpaper removido.';
+  $('#look_msg').textContent = k === 'logo' ? 'Logo removida.' : 'Wallpaper removido (continua salvo em "Seus wallpapers").';
   await load();
   if (D.open) paintD();
 };
@@ -6618,7 +6668,10 @@ setInterval(() => {
   tip.id = 'ctip';
   tip.hidden = true;
   document.body.appendChild(tip);
-  let el = null, tm = 0, x = 0, y = 0;
+  let el = null,
+    tm = 0,
+    x = 0,
+    y = 0;
   const hide = () => {
     clearTimeout(tm);
     tip.hidden = true;
@@ -6634,18 +6687,26 @@ setInterval(() => {
       tip.style.top = Math.min(innerHeight - r.height - 8, y + 18) + 'px';
     }, 5000);
   };
-  document.addEventListener('mouseover', e => {
-    const c = e.target.closest && e.target.closest('[data-tip]');
-    if (c === el) return;
-    el = c;
-    hide();
-    if (el) arm();
-  }, { passive: true });
-  document.addEventListener('mousemove', e => {
-    x = e.clientX;
-    y = e.clientY;
-    if (el && tip.hidden) arm();
-  }, { passive: true });
+  document.addEventListener(
+    'mouseover',
+    e => {
+      const c = e.target.closest && e.target.closest('[data-tip]');
+      if (c === el) return;
+      el = c;
+      hide();
+      if (el) arm();
+    },
+    { passive: true }
+  );
+  document.addEventListener(
+    'mousemove',
+    e => {
+      x = e.clientX;
+      y = e.clientY;
+      if (el && tip.hidden) arm();
+    },
+    { passive: true }
+  );
   document.addEventListener('mousedown', hide, true);
   document.addEventListener('wheel', hide, { passive: true });
 })();

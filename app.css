@@ -674,7 +674,8 @@ a {
   border-color: var(--ac);
   box-shadow: 0 0 0 1px var(--ac);
 }
-.wvc video {
+.wvc video,
+.wvc img {
   display: block;
   width: 100%;
   aspect-ratio: 16/9;

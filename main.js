@@ -537,6 +537,7 @@ const rmWall = g => {
       fs.unlinkSync(path.join(COVERS(), g.wall));
     } catch {}
   g.wall = '';
+  delete g.wallLib;
 };
 const MUSDIR = () => U('musicas');
 const rmBgm = g => {
@@ -860,6 +861,77 @@ function wvMig() {
       } catch {}
     }
   if (ch) save();
+}
+// ---------- Papéis de parede salvos por jogo (Dados\\wallpapers\\<Jogo>\\...): todo wallpaper escolhido fica guardado para usar de novo ----------
+// o que está em uso continua sendo uma cópia em covers (g.wall); g.wallLib = "Jogo/arquivo.jpg" diz de qual arquivo salvo ele veio
+const WPDIR = () => U('wallpapers');
+const WPEXT = /\.(jpe?g|png|webp|gif|bmp)$/i;
+function wpKeep(g) {
+  if (!g || !g.wall || !data.games.includes(g)) return '';
+  let buf;
+  try {
+    buf = fs.readFileSync(path.join(COVERS(), g.wall));
+  } catch {
+    return '';
+  }
+  const d = wvDir(g),
+    dir = path.join(WPDIR(), d);
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    for (const n of fs.readdirSync(dir)) {
+      if (!WPEXT.test(n)) continue;
+      const f = path.join(dir, n);
+      if (fs.statSync(f).size === buf.length && fs.readFileSync(f).equals(buf)) return (g.wallLib = d + '/' + n);
+    }
+    const ext = (path.extname(g.wall) || '.jpg').toLowerCase();
+    let i = 1,
+      n;
+    do n = `Wallpaper ${i++}${ext}`;
+    while (fs.existsSync(path.join(dir, n)));
+    fs.writeFileSync(path.join(dir, n), buf);
+    return (g.wallLib = d + '/' + n);
+  } catch {
+    return '';
+  }
+}
+const wpFile = f => {
+  f = String(f || '');
+  if (!f || f.includes('..') || !WPEXT.test(f)) return '';
+  const a = path.join(WPDIR(), f);
+  return fs.existsSync(a) ? a : '';
+};
+function wpList(g) {
+  if (g.wall && !wpFile(g.wallLib)) {
+    wpKeep(g);
+    save();
+  }
+  const out = [],
+    dirs = new Set([wvDir(g)]);
+  if (g.wallLib && g.wallLib.includes('/')) dirs.add(g.wallLib.split('/')[0]);
+  for (const d of dirs) {
+    let L = [];
+    try {
+      L = fs.readdirSync(path.join(WPDIR(), d));
+    } catch {}
+    for (const n of L) {
+      if (!WPEXT.test(n)) continue;
+      const f = path.join(WPDIR(), d, n);
+      let st;
+      try {
+        st = fs.statSync(f);
+      } catch {
+        continue;
+      }
+      out.push({
+        file: d + '/' + n,
+        name: n.replace(WPEXT, ''),
+        size: st.size,
+        t: st.mtimeMs,
+        url: pathToFileURL(f).href + '?v=' + Math.round(st.mtimeMs)
+      });
+    }
+  }
+  return out.sort((a, b) => b.t - a.t);
 }
 const WV_DL = new Map();
 function wvGet(g, id, title, H) {
@@ -2032,9 +2104,11 @@ async function wallSave(g, src, kind = 'wall') {
     g.logo = `${g.id}-lg-${Date.now()}${ext}`;
     fs.writeFileSync(path.join(COVERS(), g.logo), buf);
   } else {
+    wpKeep(g);
     rmWall(g);
     g.wall = `${g.id}-wp-${Date.now()}${ext}`;
     fs.writeFileSync(path.join(COVERS(), g.wall), buf);
+    wpKeep(g);
   }
   save();
   return { ok: true, file: kind === 'sq' ? g.sq : kind === 'logo' ? g.logo : kind === 'cover' ? g.cover : g.wall };
@@ -2809,7 +2883,7 @@ ipcMain.handle('api', async (_e, p, b) => {
       shell.openPath(d);
       return { ok: true };
     }
-    
+
     case 'keys_set': {
       const k = {};
       for (const n of Object.keys(KEYS_DEF)) {
@@ -2837,7 +2911,13 @@ ipcMain.handle('api', async (_e, p, b) => {
             secs: (x.steam_min || 0) * 60 + (x.tracked_s || 0) + (x.manual_s || 0),
             session: RUNAT[x.id] ? Math.floor((Date.now() - RUNAT[x.id]) / 1000) : 0
           };
-      return { game: pick(g), coversDir: COVERS(), keys: keysAll(), padOvl: padKeysAll().ovl || [], shots: shotsList(g ? g.id : null).items.slice(0, 200) };
+      return {
+        game: pick(g),
+        coversDir: COVERS(),
+        keys: keysAll(),
+        padOvl: padKeysAll().ovl || [],
+        shots: shotsList(g ? g.id : null).items.slice(0, 200)
+      };
     }
     case 'ovl_kill': {
       const pid = OVLPID;
@@ -3210,9 +3290,11 @@ ipcMain.handle('api', async (_e, p, b) => {
       if (!g || !/^tmp-wp-\d+\.\w+$/.test(String(b.file || ''))) return { ok: false };
       const src = path.join(COVERS(), b.file);
       if (!fs.existsSync(src)) return { ok: false };
+      wpKeep(g);
       rmWall(g);
       g.wall = `${g.id}-wp-${Date.now()}${path.extname(b.file)}`;
       fs.renameSync(src, path.join(COVERS(), g.wall));
+      wpKeep(g);
       save();
       return { ok: true };
     }
@@ -3377,6 +3459,55 @@ ipcMain.handle('api', async (_e, p, b) => {
         save();
       }
       return { ok: true };
+    case 'wp_list':
+      if (!g) return { items: [] };
+      {
+        const it = wpList(g);
+        return { items: it, cur: (g.wall && g.wallLib) || '' };
+      }
+    case 'wp_use': {
+      if (!g) return { error: 'Salve o jogo primeiro.' };
+      const a = wpFile(b.file);
+      if (!a) return { error: 'Papel de parede não encontrado.' };
+      wpKeep(g);
+      rmWall(g);
+      fs.mkdirSync(COVERS(), { recursive: true });
+      const n = `${g.id}-wp-${Date.now()}${path.extname(a).toLowerCase()}`;
+      try {
+        fs.copyFileSync(a, path.join(COVERS(), n));
+      } catch (e) {
+        save();
+        return { error: 'Não consegui usar esse papel de parede: ' + e.message };
+      }
+      g.wall = n;
+      g.wallLib = String(b.file);
+      save();
+      return { ok: true, file: n };
+    }
+    case 'wp_del': {
+      if (!g) return { ok: false };
+      const f = String(b.file || ''),
+        a = wpFile(f);
+      if (!a) return { ok: false };
+      try {
+        fs.unlinkSync(a);
+      } catch (e) {
+        return { error: 'Não consegui apagar: ' + e.message };
+      }
+      // o que estava em uso sai do jogo também (igual ao wallpaper animado)
+      for (const x of data.games) if (x.wallLib === f) rmWall(x);
+      save();
+      return { ok: true };
+    }
+    case 'wp_folder': {
+      if (!g) return { ok: false };
+      if (g.wall && !wpFile(g.wallLib)) wpKeep(g);
+      const dir = path.join(WPDIR(), wvDir(g));
+      fs.mkdirSync(dir, { recursive: true });
+      save();
+      shell.openPath(dir);
+      return { ok: true };
+    }
     case 'wv_list':
       if (!g) return { items: [] };
       {
@@ -4039,17 +4170,15 @@ function shotsList(id) {
   out.sort((a, b) => b.st.mtimeMs - a.st.mtimeMs);
   return {
     dir: root,
-    items: out
-      .slice(0, 3000)
-      .map(x => ({
-        f: x.f,
-        url: pathToFileURL(x.f).href + '?v=' + Math.round(x.st.mtimeMs),
-        thumb: shotThumb(x.f, x.st) || pathToFileURL(x.f).href,
-        t: Math.round(x.st.mtimeMs / 1000),
-        gid: x.gid,
-        game: x.game,
-        name: path.basename(x.f)
-      }))
+    items: out.slice(0, 3000).map(x => ({
+      f: x.f,
+      url: pathToFileURL(x.f).href + '?v=' + Math.round(x.st.mtimeMs),
+      thumb: shotThumb(x.f, x.st) || pathToFileURL(x.f).href,
+      t: Math.round(x.st.mtimeMs / 1000),
+      gid: x.gid,
+      game: x.game,
+      name: path.basename(x.f)
+    }))
   };
 }
 // Tira a imagem da tela (rapido); salvar/redimensionar vem depois

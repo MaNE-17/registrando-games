@@ -329,6 +329,75 @@
       bpToast(m.msg + ' ' + m.pct + '%');
     } else bpToast(m.msg);
   };
+  // ---- papéis de parede salvos do jogo (Dados\\wallpapers\\<Jogo>): usar de novo ou apagar ----
+  async function wpmOpen(g) {
+    const r = await api('wp_list', { id: g.id });
+    const items = r.items || [];
+    ovOpen(
+      {
+        type: 'wpm',
+        title: 'Meus papéis de parede',
+        sub: g.name,
+        g,
+        items,
+        cur: r.cur || '',
+        i: Math.max(
+          0,
+          items.findIndex(x => x.file === r.cur)
+        )
+      },
+      true
+    );
+  }
+  function wpmHtml(o) {
+    const it = o.items[o.i],
+      n = o.items.length;
+    return `<div class="bo-p"><div class="bo-h">${esc(o.title)}<small>${esc(o.sub || '')}${n ? ` · ${n} ${n === 1 ? 'salvo' : 'salvos'}` : ''}</small></div><div class="bo-g k-hero k-wpm">${o.items.map((x, j) => `<div class="gc${j === o.i ? ' on' : ''}${x.file === o.cur ? ' use' : ''}" data-oi="${j}"><img src="${esc(x.url)}" loading="lazy" decoding="async" alt="">${x.file === o.cur ? '<i class="wpu">Em uso</i>' : ''}</div>`).join('')}</div>${n ? '' : '<div class="bo-m">Nenhum papel de parede salvo ainda. Todo papel de parede que você escolher fica guardado aqui.</div>'}<div class="bo-f">${it ? `<span data-fk="a">${glyph('a')}${it.file === o.cur ? 'Em uso' : 'Usar'}</span><span data-fk="x">${glyph('x')}Apagar</span>` : ''}<span data-fk="y">${glyph('y')}Abrir pasta</span><span data-fk="b">${glyph('b')}Voltar</span></div></div>`;
+  }
+  async function wpmUse(o) {
+    const x = o.items[o.i];
+    if (!x || x.file === o.cur) return;
+    const r = await api('wp_use', { id: o.g.id, file: x.file });
+    if (!r || r.error) return bpToast((r && r.error) || 'Não consegui usar esse papel de parede.');
+    o.cur = x.file;
+    await load();
+    BGL = '';
+    bpPaint(true);
+    if (BP.ov === o) ovRender();
+    bpToast('Papel de parede trocado!');
+  }
+  function wpmDel(o) {
+    const x = o.items[o.i];
+    if (!x) return;
+    ovOpen(
+      {
+        type: 'menu',
+        title: 'Apagar este papel de parede?',
+        sub: x.name + (x.file === o.cur ? ' · em uso (o jogo fica sem papel de parede)' : ''),
+        items: [
+          {
+            n: 'Apagar',
+            dl: 1,
+            fn: async () => {
+              const r = await api('wp_del', { id: o.g.id, file: x.file });
+              ovClose();
+              if (r && r.error) return bpToast(r.error);
+              o.items = o.items.filter(y => y !== x);
+              if (x.file === o.cur) o.cur = '';
+              o.i = Math.min(o.i, Math.max(0, o.items.length - 1));
+              await load();
+              BGL = '';
+              bpPaint(true);
+              if (BP.ov === o) ovRender();
+              bpToast('Papel de parede apagado');
+            }
+          },
+          { n: 'Cancelar', fn: () => ovClose() }
+        ]
+      },
+      true
+    );
+  }
   // ---- wallpaper animado no BP: mesma ideia da tela do modo normal, com o controle ----
   function wvoOpen(g) {
     const o = {
@@ -2119,6 +2188,7 @@
             title: 'Papel de parede',
             sub: g.name,
             items: [
+              { n: 'Meus papéis de parede', ar: 1, fn: () => wpmOpen(g) },
               { n: 'Buscar no SteamGridDB', ar: 1, fn: () => bpCovers(g, 'hero') },
               { n: 'Buscar no Google Imagens', ar: 1, fn: () => wallGoogle(g) },
               { n: 'Wallpaper animado' + (g.wallv ? ' ✓' : ''), ar: 1, fn: () => wvoOpen(g) },
@@ -2680,6 +2750,9 @@
     else if (o.type === 'shots') {
       el.innerHTML = `<div class="bo-p"><div class="bo-h">${esc(o.title)}<small>${esc(o.sub || '')}${o.groups ? (o.items.length ? ` · ${o.items.length} ${o.items.length === 1 ? 'jogo' : 'jogos'}` : '') : o.items.length ? ` · ${o.items.length} ${o.items.length === 1 ? 'imagem' : 'imagens'}` : ''}</small></div>${o.items.length ? (o.groups ? `<div class="bo-g k-shot k-shotg">${o.items.map((it, j) => `<div class="gc${j === o.i ? ' on' : ''}" data-oi="${j}"><img src="${esc((it.list[0] || {}).thumb || '')}" loading="lazy" decoding="async" alt=""><div class="sgn"><b>${esc(it.name)}</b><span>${it.list.length} ${it.list.length === 1 ? 'imagem' : 'imagens'}</span></div></div>`).join('')}</div>` : `<div class="bo-g k-shot">${o.items.map((it, j) => `<div class="gc${j === o.i ? ' on' : ''}" data-oi="${j}"><img src="${esc(it.thumb)}" loading="lazy" decoding="async" alt=""></div>`).join('')}</div>`) : `<div class="bo-m">${o.loading ? 'Carregando capturas…' : `Nenhuma captura ainda. Durante o jogo, aperte ${esc((S.keys || {}).shot || 'F9')} para tirar uma.`}</div>`}<div class="bo-f"><span data-fk="x">${glyph('x')}Abrir pasta</span>${o.items.length ? `<span data-fk="a">${glyph('a')}${o.groups ? 'Abrir' : 'Ver'}</span>` : ''}<span data-fk="b">${glyph('b')}Voltar</span></div></div>`;
       scrV(el.querySelector('.bo-g'), el.querySelector('.gc.on'));
+    } else if (o.type === 'wpm') {
+      el.innerHTML = wpmHtml(o);
+      scrV(el.querySelector('.bo-g'), el.querySelector('.gc.on'));
     } else if (o.type === 'wvo') {
       el.innerHTML = wvoHtml(o);
       const L = el.querySelector('.ml'),
@@ -2894,6 +2967,15 @@
       ovRender();
       return;
     }
+    if (o.type === 'wpm') {
+      if (k === 'a') return wpmUse(o);
+      if (k === 'x') return wpmDel(o);
+      if (k === 'y') {
+        api('wp_folder', { id: o.g.id });
+        bpToast('Pasta dos papéis de parede aberta na área de trabalho');
+        return;
+      }
+    }
     if (o.type === 'grid' && (k === 'y' || k === 'x')) {
       k === 'y' ? covRename(o) : covPc(o);
       return;
@@ -2912,6 +2994,7 @@
       else bpCovApply(o);
       return;
     } else return;
+    if (o.type === 'wpm') return ovRender();
     if (o.i >= n - c * 2) bpCovMore(o);
     bq('.bo-g .gc.on')?.classList.remove('on');
     const e = bq(`.bo-g .gc[data-oi="${o.i}"]`);
