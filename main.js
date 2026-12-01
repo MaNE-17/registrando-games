@@ -862,6 +862,25 @@ function wvMig() {
     }
   if (ch) save();
 }
+// ---------- Perfil (tela inicial): nome, foto e banner ficam em Dados\\perfil ----------
+function profOut() {
+  const p = data.profile || {},
+    url = f => {
+      try {
+        if (!f) return '';
+        const a = U(f),
+          st = fs.statSync(a);
+        return pathToFileURL(a).href + '?v=' + Math.round(st.mtimeMs);
+      } catch {
+        return '';
+      }
+    };
+  let def = '';
+  try {
+    def = require('os').userInfo().username || '';
+  } catch {}
+  return { name: p.name || def || 'Jogador', avatar: url(p.avatar), banner: url(p.banner) };
+}
 // ---------- Papéis de parede salvos por jogo (Dados\\wallpapers\\<Jogo>\\...): todo wallpaper escolhido fica guardado para usar de novo ----------
 // o que está em uso continua sendo uma cópia em covers (g.wall); g.wallLib = "Jogo/arquivo.jpg" diz de qual arquivo salvo ele veio
 const WPDIR = () => U('wallpapers');
@@ -2424,6 +2443,7 @@ ipcMain.handle('api', async (_e, p, b) => {
         coversDir: COVERS(),
         updNew: data.updNotify === false ? null : UPDNEW,
         top5: (data.top5 || []).filter(id => data.games.some(g => g.id === id)).slice(0, 5),
+        profile: profOut(),
         config: {
           ovlPause: data.ovlPause !== false,
           intro: data.introMode || 'def',
@@ -2698,6 +2718,33 @@ ipcMain.handle('api', async (_e, p, b) => {
           if (g.rom && g.emu === c.id && g.args === emuArgs(g.rom, old, oldPos)) g.args = emuArgs(g.rom, c.flags, c.pos);
       save();
       return { ok: true, id: c.id };
+    }
+    case 'profile_set':
+      data.profile = data.profile || {};
+      data.profile.name = String(b.name || '')
+        .trim()
+        .slice(0, 40);
+      save();
+      return { ok: true };
+    case 'profile_img': {
+      const k = b.kind === 'banner' ? 'banner' : 'avatar';
+      data.profile = data.profile || {};
+      if (data.profile[k])
+        try {
+          fs.unlinkSync(U(data.profile[k]));
+        } catch {}
+      delete data.profile[k];
+      if (b.data) {
+        const m = /^data:image\/(png|jpe?g|webp);base64,/.exec(String(b.data));
+        if (!m) return { error: 'Imagem inválida.' };
+        const buf = Buffer.from(String(b.data).split(',')[1] || '', 'base64');
+        if (buf.length < 100 || buf.length > 30e6) return { error: 'Imagem inválida ou grande demais.' };
+        fs.mkdirSync(U('perfil'), { recursive: true });
+        data.profile[k] = `perfil/${k}-${Date.now()}.${m[1] === 'png' ? 'png' : m[1] === 'webp' ? 'webp' : 'jpg'}`;
+        fs.writeFileSync(U(data.profile[k]), buf);
+      }
+      save();
+      return { ok: true };
     }
     case 'top5_set': {
       const ok = new Set(data.games.map(g => g.id));
@@ -3171,8 +3218,9 @@ ipcMain.handle('api', async (_e, p, b) => {
         let buf,
           ct = 'image/jpeg';
         if (/^file:/i.test(u)) {
-          const p = require('url').fileURLToPath(u);
-          if (path.dirname(p).toLowerCase() !== COVERS().toLowerCase()) return { error: 'x' };
+          const p = path.resolve(require('url').fileURLToPath(u));
+          const dn = path.dirname(p).toLowerCase();
+          if (dn !== COVERS().toLowerCase() && dn !== U('perfil').toLowerCase()) return { error: 'x' };
           buf = fs.readFileSync(p);
           ct = /\.png$/i.test(p) ? 'image/png' : /\.webp$/i.test(p) ? 'image/webp' : 'image/jpeg';
         } else {

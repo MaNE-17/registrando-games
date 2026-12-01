@@ -206,6 +206,8 @@ let S = { games: [], lists: [], running: [], config: {}, coversDir: '' },
   catv = false,
   INST = false,
   FAV = false,
+  PROF = false,
+  PROFSIG = null,
   favv = false,
   YR = 0,
   pendCover = null;
@@ -580,7 +582,8 @@ const ICO = {
     '<path d="M22 12H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M6 16h.01"/><path d="M10 16h.01"/>'
   ),
   lists: IC('<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>'),
-  fav: IC('<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/>')
+  fav: IC('<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/>'),
+  prof: IC('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>')
 };
 for (const [n, k] of Object.entries(BRAND)) ICO[k] = IB(BRAND_D[n]);
 for (const c of CONSOLES) ICO[CSLUG(c.n)] = conIcon(c);
@@ -608,7 +611,7 @@ function side() {
     ni = vis.filter(g => (S.inst || []).includes(g.id)).length,
     nf = S.games.filter(g => !g.hidden && g.fav).length;
   const it = (l, n, on, k, v, o) =>
-    `<div class="it ${on ? 'on' : ''}" tabindex="0" data-k="${k}" data-v="${esc(v)}" data-o="${o}" title="${l}"><i class="lb">${ICO[o]}<em class="tx">${l}</em></i><span>${n}</span></div>`;
+    `<div class="it ${on && (k === 'prof') === PROF ? 'on' : ''}" tabindex="0" data-k="${k}" data-v="${esc(v)}" data-o="${o}" title="${l}"><i class="lb">${ICO[o]}<em class="tx">${l}</em></i><span>${n}</span></div>`;
   const rows = {
     all: it('Biblioteca', vis.length, F.smart === 'all' && !F.sp && !INST && !FAV, 'smart', 'all', 'all'),
     inst: it('Instalados', ni, INST, 'inst', '1', 'inst'),
@@ -672,6 +675,7 @@ function side() {
     p: sec('p', 'Plataformas', ord.filter(isC))
   };
   const out =
+    it('Perfil', '', PROF, 'prof', '1', 'prof') +
     ord
       .filter(k => !PK.has(k) && !isC(k))
       .map(k => rows[k])
@@ -1127,6 +1131,17 @@ $('#side').onclick = e => {
   if (!t) return;
   const k = t.dataset.k,
     v = t.dataset.v;
+  if (k === 'prof') {
+    profGo();
+    return;
+  }
+  // saindo do perfil: o item clicado abre direto (sem alternar o que estava ligado antes)
+  if (PROF) {
+    PROF = false;
+    INST = FAV = false;
+    if (k === 'plat') F = { smart: 'all' };
+    if (k === 'lists') F = { smart: 'all' };
+  }
   if (k === 'lists') {
     INST = false;
     FAV = false;
@@ -1760,8 +1775,21 @@ function renderIn() {
   }
   grid.classList.toggle('detw', !!DET);
   if (DET) {
-    grid.classList.remove('groups', 'bylist', 'lvw');
+    grid.classList.remove('groups', 'bylist', 'lvw', 'prof');
     renderDet(grid);
+    fbUi();
+    return;
+  }
+  // perfil: qualquer busca ou filtro mexido na barra de cima volta para a biblioteca
+  if (PROF && PROFSIG === null) PROFSIG = profSig();
+  if (PROF && profSig() !== PROFSIG) {
+    PROF = false;
+    side();
+  }
+  grid.classList.toggle('prof', PROF);
+  if (PROF) {
+    grid.classList.remove('groups', 'bylist', 'lvw');
+    renderProf(grid);
     fbUi();
     return;
   }
@@ -1773,11 +1801,10 @@ function renderIn() {
   grid.classList.toggle('lvw', VIEW === 'list' && F.smart !== 'lists');
   if (F.smart === 'lists') renderGroups(grid);
   else if (VIEW === 'list') renderLv(l, grid);
-  else if (!l.length && !t5on() && !shelfOn())
+  else if (!l.length && !shelfOn())
     grid.innerHTML = `<div class="empty">${S.games.length ? 'Nenhum jogo nesse filtro.' : 'Nada por aqui ainda. Importe da Steam em Configurações ou adicione um jogo.'}</div>`;
   else {
-    const T5 = t5on() ? top5() : [],
-      lo = t5on() ? l.filter(g => !T5.includes(g.id)) : l;
+    const lo = l;
     const gp = BYL() ? groupsByList(lo) : BYY() ? groupsByYear(lo) : null,
       seq = gp
         ? gp.flatMap(x => [{ hd: x }, ...x.games.map(g => ({ g, k: g.id + '@' + (x.id || x.key) }))])
@@ -1810,7 +1837,6 @@ function renderIn() {
       CC.set(it.k, { el, h });
       return el;
     });
-    if (t5on()) els.unshift(...t5Els(T5, lo.length));
     if (shelfOn()) {
       const sh = shelfEls(lo.length, els.splice(0));
       els.push(...sh);
@@ -4859,12 +4885,18 @@ try {
 } catch {}
 const TAB0 = (() => {
   try {
+    // v1.55: o Perfil passa a ser a tela inicial (uma vez; depois vale o que a pessoa escolher em Configurações)
+    if (!localStorage.getItem('startTabV2')) {
+      localStorage.setItem('startTabV2', '1');
+      if (!localStorage.getItem('startTab')) localStorage.setItem('startTab', 'prof');
+    }
     return localStorage.getItem('startTab') || '';
   } catch {
     return '';
   }
 })();
-if (TAB0) {
+if (TAB0 === 'prof') PROF = true;
+else if (TAB0) {
   INST = TAB0 === 'inst';
   FAV = TAB0 === 'fav';
   F = TAB0 === 'lists' ? { smart: 'lists' } : TAB0.startsWith('p:') ? { smart: 'all', sp: TAB0.slice(2) } : { smart: 'all' };
@@ -4879,7 +4911,7 @@ function tabUi() {
   const pl = [...(S.sidePlats || SIDE_DEF).filter(n => BRAND[n]), ...(S.sideCons || [])];
   if (v.startsWith('p:') && !pl.includes(v.slice(2))) pl.push(v.slice(2));
   e.innerHTML =
-    `<option value="">Última usada</option><option value="all">Biblioteca</option><option value="inst">Instalados</option><option value="lists">Listas</option><option value="fav">Favoritos</option>` +
+    `<option value="prof">Perfil</option><option value="">Última usada</option><option value="all">Biblioteca</option><option value="inst">Instalados</option><option value="lists">Listas</option><option value="fav">Favoritos</option>` +
     (pl.length
       ? `<optgroup label="Launchers e plataformas">${pl.map(n => `<option value="p:${esc(n)}">${esc(dispP(n))}</option>`).join('')}</optgroup>`
       : '');
@@ -5936,7 +5968,6 @@ D.addEventListener('close', () =>
 );
 
 // ---- Top 5 jogos da vida ----
-const t5on = () => FAV && VIEW !== 'list' && F.smart !== 'lists' && !BYL() && !$('#q').value.trim();
 const top5 = () => {
   const ok = new Set(S.games.map(g => g.id));
   return (S.top5 || []).filter(id => ok.has(id)).slice(0, 5);
@@ -6024,6 +6055,377 @@ $('#grid').addEventListener(
       t5Ui();
       T5D.showModal();
       $('#t5_q').focus();
+    }
+  },
+  true
+);
+// ---- Perfil (tela inicial): foto, nome, números, continuar jogando, Top 5 da vida e estatísticas ----
+const profSig = () => JSON.stringify([F.smart, F.sp, F.status, F.platform, F.genre, F.list, $('#q').value, YR, $('#sort').value, VIEW]);
+function profGo() {
+  DET = null;
+  PROF = true;
+  INST = FAV = false;
+  F = { smart: 'all' };
+  YR = 0;
+  $('#q').value = '';
+  PROFSIG = profSig();
+  CC.clear();
+  $('#grid').replaceChildren();
+  render();
+  $('#grid').scrollTop = 0;
+}
+const nfmt = n => Math.round(n).toLocaleString('pt-BR');
+const PFI = {
+  exp: '<path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  play: '<path d="M6 4l14 8-14 8z"/>',
+  plat: '<rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 12h4M8 10v4"/><path d="M15 11h.01M18 13h.01"/>',
+  rep: '<path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  star: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+};
+const pfIc = (k, s = 15) =>
+  `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PFI[k]}</svg>`;
+function profData() {
+  const V = S.games.filter(g => !g.hidden && !g.cat),
+    T = V.filter(topOnly),
+    yNow = new Date().getFullYear();
+  const pl = new Map();
+  for (const g of V) {
+    const p = canonP(g.platform) || 'Sem plataforma',
+      o = pl.get(p) || { n: 0, s: 0 };
+    o.n++;
+    o.s += secs1(g);
+    pl.set(p, o);
+  }
+  const yr = new Map(),
+    addY = ts => {
+      if (!ts) return;
+      const y = new Date(ts * 1000).getFullYear();
+      yr.set(y, (yr.get(y) || 0) + 1);
+    };
+  for (const g of T) {
+    addY(g.finished);
+    for (const r of g.replays || []) addY(r);
+  }
+  const gen = new Map();
+  for (const g of T) for (const x of g.genres || []) gen.set(x, (gen.get(x) || 0) + 1);
+  const sc = T.filter(g => g.score != null && g.score !== ''),
+    rep = T.filter(g => (g.replays || []).length).sort((a, b) => b.replays.length - a.replays.length || secs(b) - secs(a))[0],
+    most = T.filter(g => secs(g) > 0).sort((a, b) => secs(b) - secs(a))[0],
+    G0 = [...gen].sort((a, b) => b[1] - a[1])[0];
+  return {
+    n: V.length,
+    hrs: V.reduce((a, g) => a + secs1(g), 0) / 3600,
+    fin: T.filter(g => g.finished || FINS(g.status)).length,
+    lists: (S.lists || []).length,
+    plats: [...pl].sort((a, b) => b[1].n - a[1].n).slice(0, 6),
+    years: [...yr].sort((a, b) => a[0] - b[0]).slice(-12),
+    yNow,
+    finNow: yr.get(yNow) || 0,
+    avg: sc.length ? sc.reduce((a, g) => a + +g.score, 0) / sc.length : null,
+    nsc: sc.length,
+    genre: G0,
+    rep,
+    most,
+    recent: T.filter(recOk)
+      .sort((a, b) => recLP(b) - recLP(a))
+      .slice(0, 12)
+  };
+}
+function profBanner() {
+  const P = S.profile || {};
+  if (P.banner) return P.banner;
+  const t = top5()
+    .map(id => S.games.find(g => g.id === id))
+    .filter(Boolean);
+  const g = [...t, ...S.games.filter(g => !g.hidden && g.wall).sort((a, b) => secs(b) - secs(a))].find(g => wallSrc(g));
+  return g ? wallSrc(g) : '';
+}
+const profAv = (P, cls = 'pf-av') =>
+  `<div class="${cls}">${P.avatar ? `<img src="${esc(P.avatar)}" alt="">` : `<span>${esc((P.name || '?').trim()[0] || '?').toUpperCase()}</span>`}</div>`;
+function profHero(d) {
+  const P = S.profile || {},
+    bn = profBanner();
+  return `<div class="pf-hero"><div class="pf-ban"${bn ? ` style="background-image:url('${esc(bn).replace(/'/g, '%27')}')"` : ''}></div><div class="pf-top">${profAv(P)}<div class="pf-id"><h1>${esc(P.name || 'Jogador')}</h1><div class="pf-st"><span><b>${nfmt(d.n)}</b> jogos</span><span><b>${nfmt(d.hrs)}</b> horas jogadas</span><span><b>${nfmt(d.fin)}</b> terminados</span><span><b>${nfmt(d.lists)}</b> ${d.lists === 1 ? 'lista' : 'listas'}</span></div></div><span class="sp"></span><button type="button" data-pf="exp">${pfIc('exp')}Exportar card</button><button type="button" data-pf="edit">${pfIc('edit')}Editar perfil</button></div></div>`;
+}
+const pfMini = (g, sub) => {
+  const base = coverSrc(g),
+    fb = FB[base],
+    src = fb === 'none' ? '' : fb || base;
+  return `<div class="pf-g" data-pfg="${g.id}" role="button" tabindex="0"><div class="cv${src ? '' : ' noimg'}" data-i="${esc(g.name || '?')}">${src ? `<img src="${esc(src)}" loading="lazy" data-a="${g.appid || ''}" data-k="${esc(base)}" onerror="imgErr(this)" alt="">` : ''}</div><div><b>${esc(g.name)}</b>${sub}</div></div>`;
+};
+function profNums(d) {
+  const mx = Math.max(1, ...d.plats.map(x => x[1].n)),
+    ymx = Math.max(1, ...d.years.map(x => x[1])),
+    rec = d.years.find(x => x[1] === ymx);
+  const plat = d.plats.length
+    ? d.plats
+        .map(
+          ([p, o]) =>
+            `<div class="pf-bar" title="${o.n} ${o.n === 1 ? 'jogo' : 'jogos'} · ${fmt(o.s)}"><span>${esc(dispP(p))}</span><i><em style="width:${Math.max(2, (o.n / mx) * 100).toFixed(1)}%"></em></i><b>${o.n}</b></div>`
+        )
+        .join('')
+    : '<p class="mu">Nenhum jogo ainda.</p>';
+  const yrs = d.years.length
+    ? `<div class="pf-yrs">${d.years.map(([y, n]) => `<div class="pf-y${n === ymx ? ' on' : ''}" title="${n} ${n === 1 ? 'jogo terminado' : 'jogos terminados'} em ${y}"><small>${n}</small><div class="pf-yb"><i style="height:${Math.max(3, (n / ymx) * 100).toFixed(1)}%"></i></div><span>${y}</span></div>`).join('')}</div><p class="pf-rec">Seu ano recorde: <b>${rec[0]}</b>, com <b>${rec[1]} ${rec[1] === 1 ? 'jogo terminado' : 'jogos terminados'}</b></p>`
+    : '<p class="mu">Marque a data em que terminou seus jogos para ver o gráfico por ano.</p>';
+  const tops =
+    (d.most ? pfMini(d.most, `<span>Mais jogado · <b>${fmt(secs(d.most))}</b></span>`) : '') +
+    (d.rep
+      ? pfMini(
+          d.rep,
+          `<span>Mais rejogado · jogado <b>${d.rep.replays.length + 1} vezes</b></span><small>${[d.rep.finished, ...d.rep.replays]
+            .filter(Boolean)
+            .map(x => new Date(x * 1000).getFullYear())
+            .join(' · ')}</small>`
+        )
+      : '');
+  const tile = (v, l) => `<div class="pf-tile"><b>${v}</b><span>${l}</span></div>`;
+  return `<div class="pf-sec"><h3>Seus números</h3><div class="pf-num">
+<div class="pf-card"><h4>${pfIc('plat')}Plataformas mais jogadas</h4>${plat}</div>
+<div class="pf-card"><h4>${pfIc('rep')}Destaques</h4>${tops || '<p class="mu">Jogue um pouco para aparecer aqui.</p>'}</div>
+<div class="pf-card"><h4>${pfIc('cal')}Jogos terminados por ano</h4>${yrs}</div>
+<div class="pf-card"><h4>${pfIc('star')}Resumo</h4><div class="pf-tiles">${tile(d.avg != null ? scF(d.avg.toFixed(1)) : '–', d.avg != null ? `nota média (${d.nsc} ${d.nsc === 1 ? 'jogo' : 'jogos'})` : 'nota média')}${tile(nfmt(d.finNow), 'terminados em ' + d.yNow)}${d.genre ? `<div class="pf-tile w"><b>${esc(d.genre[0])}</b><span>gênero que mais aparece (${d.genre[1]} jogos)</span></div>` : ''}</div></div>
+</div></div>`;
+}
+function renderProf(grid) {
+  const d = profData(),
+    mk = (key, h, fn) => {
+      const o = CC.get(key);
+      if (o && o.h === h) return o.el;
+      const t = document.createElement('template');
+      t.innerHTML = h;
+      const el = t.content.firstElementChild;
+      fn && fn(el);
+      CC.set(key, { el, h });
+      return el;
+    };
+  const els = [mk('h:pfh', profHero(d))];
+  if (d.recent.length)
+    els.push(
+      mk(
+        'h:pfc',
+        `<div class="pf-sec pf-cont"><h3>Continuar jogando</h3><div class="pf-row">${d.recent.map(g => card(g)).join('')}</div></div>`
+      )
+    );
+  els.push(...t5Els(top5(), 0));
+  els.push(mk('h:pfn', profNums(d)));
+  const cur = [...grid.children];
+  if (cur.length !== els.length || cur.some((c, i) => c !== els[i])) grid.replaceChildren(...els);
+}
+// ---- Editar perfil ----
+const PFD = $('#pfd');
+function profEdit() {
+  const P = S.profile || {};
+  $('#pf_name').value = P.name || '';
+  $('#pf_av').innerHTML = profAv(P, 'pf-av sm');
+  $('#pf_avrm').hidden = !P.avatar;
+  $('#pf_bn').style.backgroundImage = profBanner() ? `url('${profBanner().replace(/'/g, '%27')}')` : '';
+  $('#pf_bnrm').hidden = !P.banner;
+  PFD.showModal();
+}
+const imgFit = (src, w, h, sq) =>
+  new Promise(ok => {
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement('canvas');
+      let sx = 0,
+        sy = 0,
+        sw = im.width,
+        sh = im.height;
+      if (sq) {
+        const z = Math.min(sw, sh);
+        sx = (sw - z) / 2;
+        sy = (sh - z) / 2;
+        sw = sh = z;
+      }
+      const k = Math.min(1, w / sw, h / sh);
+      c.width = Math.round(sw * k);
+      c.height = Math.round(sh * k);
+      c.getContext('2d').drawImage(im, sx, sy, sw, sh, 0, 0, c.width, c.height);
+      ok(c.toDataURL('image/jpeg', 0.92));
+    };
+    im.onerror = () => ok(null);
+    im.src = src;
+  });
+async function profImg(kind) {
+  const r = await api('pick_img');
+  if (!r || !r.data) return;
+  const d = kind === 'avatar' ? await imgFit(r.data, 512, 512, true) : await imgFit(r.data, 2560, 1440);
+  if (!d) return note('Não consegui abrir essa imagem.');
+  const x = await api('profile_img', { kind, data: d });
+  if (x && x.error) return note(x.error);
+  await load();
+  profEdit();
+}
+$('#pf_avpc').onclick = () => profImg('avatar');
+$('#pf_bnpc').onclick = () => profImg('banner');
+$('#pf_avrm').onclick = async () => {
+  await api('profile_img', { kind: 'avatar' });
+  await load();
+  profEdit();
+};
+$('#pf_bnrm').onclick = async () => {
+  await api('profile_img', { kind: 'banner' });
+  await load();
+  profEdit();
+};
+$('#pf_name').onchange = async () => {
+  await api('profile_set', { name: $('#pf_name').value });
+  await load();
+};
+$('#pf_ok').onclick = async () => {
+  await api('profile_set', { name: $('#pf_name').value });
+  PFD.close();
+  await load();
+};
+// ---- Exportar card do perfil (imagem) ----
+async function profExport() {
+  const P = S.profile || {},
+    d = profData(),
+    T5 = top5()
+      .map(id => S.games.find(g => g.id === id))
+      .filter(Boolean);
+  const b64 = async u => {
+    if (!u) return null;
+    if (u.startsWith('data:')) return loadImg(u);
+    const r = await api('img_b64', { url: u.replace(/\?v=\d+$/, '') });
+    return r && r.data ? loadImg(r.data) : null;
+  };
+  const [ban, av, ...cov] = await Promise.all([b64(profBanner()), b64(P.avatar), ...T5.map(gameImg)]);
+  const W = 1600,
+    H = 1000,
+    cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const c = cv.getContext('2d'),
+    ac = (getComputedStyle(document.documentElement).getPropertyValue('--acb') || '#2b4fd8').trim() || '#2b4fd8',
+    FNT = '"Segoe UI",Arial,sans-serif';
+  c.fillStyle = '#0b0f19';
+  c.fillRect(0, 0, W, H);
+  if (ban) {
+    const s = Math.max(W / ban.width, 420 / ban.height);
+    c.drawImage(ban, (W - ban.width * s) / 2, 0, ban.width * s, ban.height * s);
+  }
+  let gr = c.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, 'rgba(11,15,25,.15)');
+  gr.addColorStop(0.36, 'rgba(11,15,25,.85)');
+  gr.addColorStop(0.5, '#0b0f19');
+  c.fillStyle = gr;
+  c.fillRect(0, 0, W, H);
+  // foto
+  const ax = 80,
+    ay = 150,
+    ar = 95;
+  c.save();
+  c.beginPath();
+  c.arc(ax + ar, ay + ar, ar + 6, 0, Math.PI * 2);
+  c.fillStyle = '#f2f5fa';
+  c.fill();
+  c.beginPath();
+  c.arc(ax + ar, ay + ar, ar, 0, Math.PI * 2);
+  c.clip();
+  if (av) c.drawImage(av, ax, ay, ar * 2, ar * 2);
+  else {
+    c.fillStyle = ac;
+    c.fillRect(ax, ay, ar * 2, ar * 2);
+    c.fillStyle = '#fff';
+    c.font = `700 90px ${FNT}`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(((P.name || '?').trim()[0] || '?').toUpperCase(), ax + ar, ay + ar + 4);
+  }
+  c.restore();
+  c.textAlign = 'left';
+  c.textBaseline = 'alphabetic';
+  c.fillStyle = '#f2f5fa';
+  c.font = `800 64px ${FNT}`;
+  c.fillText(fitTxt(c, P.name || 'Jogador', W - 420), ax + ar * 2 + 44, ay + 110);
+  const st = [
+    [nfmt(d.n), 'jogos'],
+    [nfmt(d.hrs), 'horas jogadas'],
+    [nfmt(d.fin), 'terminados']
+  ];
+  let x = ax + ar * 2 + 46;
+  for (const [v, l] of st) {
+    c.font = `800 30px ${FNT}`;
+    c.fillStyle = '#f2f5fa';
+    c.fillText(v, x, ay + 162);
+    x += c.measureText(v).width + 9;
+    c.font = `500 24px ${FNT}`;
+    c.fillStyle = '#9aa3b5';
+    c.fillText(l, x, ay + 162);
+    x += c.measureText(l).width + 40;
+  }
+  // Top 5
+  c.fillStyle = '#f5c542';
+  c.font = `800 22px ${FNT}`;
+  c.fillText('TOP 5 JOGOS DA VIDA', 80, 470);
+  const cw = 260,
+    chh = 390,
+    gap = (W - 160 - cw * 5) / 4;
+  T5.forEach((g, i) => {
+    const x = 80 + i * (cw + gap),
+      y = 500;
+    c.save();
+    rr(c, x, y, cw, chh, 16);
+    c.clip();
+    c.fillStyle = '#232a3b';
+    c.fillRect(x, y, cw, chh);
+    const im = cov[i];
+    if (im) {
+      const s = Math.max(cw / im.width, chh / im.height);
+      c.drawImage(im, x + (cw - im.width * s) / 2, y + (chh - im.height * s) / 2, im.width * s, im.height * s);
+    }
+    c.restore();
+    if (i === 0) {
+      c.strokeStyle = '#f5c542';
+      c.lineWidth = 5;
+      rr(c, x - 2, y - 2, cw + 4, chh + 4, 18);
+      c.stroke();
+    }
+    c.fillStyle = i === 0 ? '#f5c542' : '#000b';
+    rr(c, x + 12, y + chh - 52, 40, 40, 10);
+    c.fill();
+    c.fillStyle = i === 0 ? '#2a2000' : '#fff';
+    c.font = `800 22px ${FNT}`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(String(i + 1), x + 32, y + chh - 31);
+    c.textAlign = 'left';
+    c.textBaseline = 'alphabetic';
+    c.fillStyle = '#e6eaf2';
+    c.font = `600 21px ${FNT}`;
+    c.fillText(fitTxt(c, g.name || '', cw), x, y + chh + 34);
+  });
+  if (!T5.length) {
+    c.fillStyle = '#6b7385';
+    c.font = `500 24px ${FNT}`;
+    c.fillText('Escolha seu Top 5 no perfil do Registrando Games.', 80, 540);
+  }
+  c.fillStyle = '#5b647a';
+  c.font = `500 18px ${FNT}`;
+  c.textAlign = 'right';
+  c.fillText('Registrando Games', W - 80, H - 30);
+  const r = await api('save_imgs', { items: [{ data: cv.toDataURL('image/png'), name: 'Perfil - ' + (P.name || 'Jogador') }], ext: 'png' });
+  if (r && r.error) note('Não consegui salvar a imagem.');
+}
+$('#grid').addEventListener(
+  'click',
+  e => {
+    const b = e.target.closest('[data-pf]');
+    if (b) {
+      e.stopPropagation();
+      if (b.dataset.pf === 'edit') profEdit();
+      else profExport();
+      return;
+    }
+    const g = e.target.closest('[data-pfg]');
+    if (g) {
+      e.stopPropagation();
+      openDet(g.dataset.pfg);
     }
   },
   true

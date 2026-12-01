@@ -5106,3 +5106,336 @@ header svg {
 .cv:has(.hrs) .play {
   bottom: 40px;
 }
+
+/* ---------- Perfil (tela inicial) ---------- */
+#grid.prof {
+  display: block;
+  padding-top: 0;
+}
+#grid.prof > * + * {
+  margin-top: 30px;
+}
+.pf-hero {
+  position: relative;
+  margin: 0 -22px;
+}
+.pf-ban {
+  height: 260px;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--ac) 45%, #0b0f19), #0b0f19) center 30% / cover no-repeat;
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent);
+  mask-image: linear-gradient(to bottom, #000 45%, transparent);
+}
+.pf-top {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 22px;
+  margin: -96px auto 0;
+  padding: 0 44px;
+  max-width: 1500px;
+}
+.pf-av {
+  flex: none;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 5px solid var(--bg);
+  background: var(--acb);
+  box-shadow: 0 10px 30px #0006;
+  display: grid;
+  place-items: center;
+}
+.pf-av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pf-av span {
+  font-size: 54px;
+  font-weight: 800;
+  color: #fff;
+}
+.pf-av.sm {
+  width: 64px;
+  height: 64px;
+  border-width: 2px;
+  box-shadow: none;
+}
+.pf-av.sm span {
+  font-size: 26px;
+}
+.pf-id {
+  min-width: 0;
+  padding-bottom: 12px;
+}
+.pf-id h1 {
+  margin: 0 0 6px;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pf-st {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  color: var(--mu);
+  font-size: 13.5px;
+}
+.pf-st b {
+  color: var(--tx);
+  font-size: 16px;
+  margin-right: 3px;
+}
+.pf-top .sp {
+  flex: 1;
+}
+.pf-top > button {
+  margin-bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.pf-sec,
+#grid.prof .t5 {
+  max-width: 1500px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 22px;
+  padding-right: 22px;
+}
+.pf-sec h3 {
+  margin: 0 0 14px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--mu);
+}
+.pf-row {
+  display: flex;
+  gap: var(--gx, 18px);
+  overflow-x: auto;
+  padding: 10px 12px 16px;
+  margin: -10px -12px 0;
+  scrollbar-width: thin;
+}
+.pf-row .card {
+  flex: 0 0 var(--w, 150px);
+  min-width: 0;
+}
+#grid.prof .t5 {
+  border-bottom: 0;
+  margin-bottom: 0;
+}
+.pf-num {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.pf-card {
+  background: var(--sf);
+  border: 1px solid var(--ln);
+  border-radius: 14px;
+  padding: 18px 20px;
+  min-width: 0;
+}
+.pf-card h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mu);
+}
+.pf-bar {
+  display: grid;
+  grid-template-columns: 130px 1fr 44px;
+  align-items: center;
+  gap: 14px;
+  font-size: 13.5px;
+  margin-bottom: 11px;
+}
+.pf-bar span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pf-bar i {
+  height: 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--tx) 10%, transparent);
+  overflow: hidden;
+}
+.pf-bar em {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--ac);
+}
+.pf-bar b {
+  text-align: right;
+  color: var(--mu);
+  font-weight: 600;
+}
+.pf-g {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px;
+  margin: 0 -8px 6px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.pf-g:hover {
+  background: color-mix(in srgb, var(--tx) 6%, transparent);
+}
+.pf-g .cv {
+  position: relative;
+  flex: none;
+  width: 62px;
+  aspect-ratio: 2/3;
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--ln);
+}
+.pf-g .cv img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pf-g > div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.pf-g b {
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pf-g span,
+.pf-g small {
+  font-size: 13px;
+  color: var(--mu);
+}
+.pf-g span b {
+  font-size: inherit;
+  color: var(--tx);
+}
+.pf-yrs {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 170px;
+}
+.pf-y {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  min-width: 0;
+}
+.pf-yb {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.pf-y i {
+  width: min(42px, 100%);
+  border-radius: 6px 6px 3px 3px;
+  background: color-mix(in srgb, var(--tx) 14%, transparent);
+}
+.pf-y.on i {
+  background: var(--ac);
+}
+.pf-y small,
+.pf-y span {
+  font-size: 11.5px;
+  color: var(--mu);
+}
+.pf-y.on small {
+  color: var(--tx);
+  font-weight: 700;
+}
+.pf-rec {
+  margin: 14px 0 0;
+  font-size: 13.5px;
+  color: var(--mu);
+}
+.pf-rec b {
+  color: var(--tx);
+}
+.pf-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.pf-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tx) 5%, transparent);
+  min-width: 0;
+}
+.pf-tile.w {
+  grid-column: 1/-1;
+}
+.pf-tile b {
+  font-size: 24px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pf-tile span {
+  font-size: 12.5px;
+  color: var(--mu);
+}
+@media (max-width: 1100px) {
+  .pf-num {
+    grid-template-columns: 1fr;
+  }
+}
+/* editar perfil */
+#pfd {
+  width: min(560px, 94vw);
+}
+#pfd .cap {
+  display: block;
+  margin: 14px 0 8px;
+}
+#pfd input {
+  width: 100%;
+}
+.pfe {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pfe .mu {
+  font-size: 12px;
+}
+.pf-bnp {
+  height: 110px;
+  border-radius: 10px;
+  margin-bottom: 10px;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--ac) 45%, #0b0f19), #0b0f19) center / cover no-repeat;
+  border: 1px solid var(--ln);
+}
