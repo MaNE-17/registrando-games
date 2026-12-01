@@ -1839,6 +1839,7 @@ function renderIn() {
     side();
   }
   grid.classList.toggle('prof', PROF);
+  document.body.classList.toggle('prof-on', PROF && !DET);
   if (PROF) {
     grid.classList.remove('groups', 'bylist', 'lvw');
     renderProf(grid);
@@ -6188,12 +6189,7 @@ function profData() {
 }
 function profBanner() {
   const P = S.profile || {};
-  if (P.banner) return P.banner;
-  const t = top5()
-    .map(id => S.games.find(g => g.id === id))
-    .filter(Boolean);
-  const g = [...t, ...S.games.filter(g => !g.hidden && g.wall).sort((a, b) => secs(b) - secs(a))].find(g => wallSrc(g));
-  return g ? wallSrc(g) : '';
+  return P.banner || '';
 }
 const profAv = (P, cls = 'pf-av') =>
   `<div class="${cls}">${P.avatar ? `<img src="${esc(P.avatar)}" alt="">` : `<span>${esc((P.name || '?').trim()[0] || '?').toUpperCase()}</span>`}</div>`;
@@ -6254,7 +6250,7 @@ function renderProf(grid) {
       CC.set(key, { el, h });
       return el;
     };
-  const els = [mk('h:pfh', profHero(d))];
+  const els = [mk('h:pfh', profHero(d)), ...t5Els(top5(), 0)];
   if (d.recent.length)
     els.push(
       mk(
@@ -6262,7 +6258,6 @@ function renderProf(grid) {
         `<div class="pf-sec pf-cont"><h3>Continuar jogando</h3><div class="pf-row">${d.recent.map(g => card(g)).join('')}</div></div>`
       )
     );
-  els.push(...t5Els(top5(), 0));
   els.push(mk('h:pfn', profNums(d)));
   const cur = [...grid.children];
   if (cur.length !== els.length || cur.some((c, i) => c !== els[i])) grid.replaceChildren(...els);
@@ -6278,39 +6273,112 @@ function profEdit() {
   $('#pf_bnrm').hidden = !P.banner;
   PFD.showModal();
 }
-const imgFit = (src, w, h, sq) =>
-  new Promise(ok => {
-    const im = new Image();
-    im.onload = () => {
-      const c = document.createElement('canvas');
-      let sx = 0,
-        sy = 0,
-        sw = im.width,
-        sh = im.height;
-      if (sq) {
-        const z = Math.min(sw, sh);
-        sx = (sw - z) / 2;
-        sy = (sh - z) / 2;
-        sw = sh = z;
-      }
-      const k = Math.min(1, w / sw, h / sh);
-      c.width = Math.round(sw * k);
-      c.height = Math.round(sh * k);
-      c.getContext('2d').drawImage(im, sx, sy, sw, sh, 0, 0, c.width, c.height);
-      ok(c.toDataURL('image/jpeg', 0.92));
-    };
-    im.onerror = () => ok(null);
-    im.src = src;
-  });
 async function profImg(kind) {
   const r = await api('pick_img');
   if (!r || !r.data) return;
-  const d = kind === 'avatar' ? await imgFit(r.data, 512, 512, true) : await imgFit(r.data, 2560, 1440);
-  if (!d) return note('Não consegui abrir essa imagem.');
+  const d = await cropOpen(r.data, kind);
+  if (!d) return;
   const x = await api('profile_img', { kind, data: d });
   if (x && x.error) return note(x.error);
   await load();
   profEdit();
+}
+// ---- Ajustar a foto/banner: arrastar para posicionar e zoom ----
+const CRD = $('#crd'),
+  CRK = { avatar: { W: 340, H: 340, OW: 512, OH: 512 }, banner: { W: 720, H: 144, OW: 2560, OH: 512 } };
+let CR = null;
+function crDraw() {
+  const c = CR,
+    w = c.iw * c.s0 * c.z,
+    h = c.ih * c.s0 * c.z;
+  c.x = Math.min(0, Math.max(c.W - w, c.x));
+  c.y = Math.min(0, Math.max(c.H - h, c.y));
+  const i = $('#cr_i');
+  i.style.width = w + 'px';
+  i.style.height = h + 'px';
+  i.style.transform = `translate(${c.x}px,${c.y}px)`;
+}
+function crZoom(z, px, py) {
+  const c = CR,
+    z2 = Math.max(1, Math.min(5, z));
+  px = px ?? c.W / 2;
+  py = py ?? c.H / 2;
+  c.x = px - (px - c.x) * (z2 / c.z);
+  c.y = py - (py - c.y) * (z2 / c.z);
+  c.z = z2;
+  $('#cr_z').value = z2;
+  crDraw();
+}
+function cropOpen(src, kind) {
+  return new Promise(done => {
+    const im = new Image();
+    im.onload = () => {
+      const k = CRK[kind];
+      CR = { ...k, kind, im, iw: im.width, ih: im.height, z: 1, done };
+      CR.s0 = Math.max(k.W / im.width, k.H / im.height);
+      CR.x = (k.W - im.width * CR.s0) / 2;
+      CR.y = (k.H - im.height * CR.s0) / 2;
+      const st = $('#cr_st');
+      st.style.width = k.W + 'px';
+      st.style.height = k.H + 'px';
+      st.classList.toggle('round', kind === 'avatar');
+      $('#cr_i').src = src;
+      $('#cr_t').textContent = kind === 'avatar' ? 'Ajustar foto' : 'Ajustar banner';
+      $('#cr_z').value = 1;
+      crDraw();
+      CRD.showModal();
+    };
+    im.onerror = () => {
+      note('Não consegui abrir essa imagem.');
+      done(null);
+    };
+    im.src = src;
+  });
+}
+function crEnd(ok) {
+  const c = CR;
+  if (!c) return;
+  CR = null;
+  CRD.close();
+  if (!ok) return c.done(null);
+  const cv = document.createElement('canvas'),
+    f = c.OW / c.W;
+  cv.width = c.OW;
+  cv.height = c.OH;
+  const x = cv.getContext('2d');
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(c.im, c.x * f, c.y * f, c.iw * c.s0 * c.z * f, c.ih * c.s0 * c.z * f);
+  c.done(cv.toDataURL('image/jpeg', 0.92));
+}
+$('#cr_z').oninput = e => CR && crZoom(+e.target.value);
+$('#cr_ok').onclick = () => crEnd(true);
+$('#cr_c').onclick = () => crEnd(false);
+CRD.addEventListener('close', () => CR && crEnd(false));
+{
+  const st = $('#cr_st');
+  let drag = null;
+  st.addEventListener('pointerdown', e => {
+    if (!CR) return;
+    drag = { x: e.clientX - CR.x, y: e.clientY - CR.y };
+    st.setPointerCapture(e.pointerId);
+  });
+  st.addEventListener('pointermove', e => {
+    if (!drag || !CR) return;
+    CR.x = e.clientX - drag.x;
+    CR.y = e.clientY - drag.y;
+    crDraw();
+  });
+  st.addEventListener('pointerup', () => (drag = null));
+  st.addEventListener(
+    'wheel',
+    e => {
+      if (!CR) return;
+      e.preventDefault();
+      const r = st.getBoundingClientRect();
+      crZoom(CR.z * (e.deltaY < 0 ? 1.08 : 1 / 1.08), e.clientX - r.left, e.clientY - r.top);
+    },
+    { passive: false }
+  );
 }
 $('#pf_avpc').onclick = () => profImg('avatar');
 $('#pf_bnpc').onclick = () => profImg('banner');

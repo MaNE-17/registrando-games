@@ -5120,7 +5120,8 @@ header svg {
   margin: 0 -22px;
 }
 .pf-ban {
-  height: 260px;
+  aspect-ratio: 5/1;
+  min-height: 280px;
   background: linear-gradient(120deg, color-mix(in srgb, var(--ac) 45%, #0b0f19), #0b0f19) center 30% / cover no-repeat;
   -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent);
   mask-image: linear-gradient(to bottom, #000 45%, transparent);
@@ -5130,7 +5131,7 @@ header svg {
   display: flex;
   align-items: flex-end;
   gap: 22px;
-  margin: -96px auto 0;
+  margin: -110px auto 0;
   padding: 0 44px;
   max-width: 1500px;
 }
@@ -5140,7 +5141,7 @@ header svg {
   height: 132px;
   border-radius: 50%;
   overflow: hidden;
-  border: 5px solid var(--bg);
+  border: 6px solid var(--ac);
   background: var(--acb);
   box-shadow: 0 10px 30px #0006;
   display: grid;
@@ -5221,7 +5222,6 @@ header svg {
   overflow-x: auto;
   padding: 10px 12px 16px;
   margin: -10px -12px 0;
-  scrollbar-width: thin;
 }
 .pf-row .card {
   flex: 0 0 var(--w, 150px);
@@ -5467,4 +5467,70 @@ header svg {
 }
 .bgcw .swb {
   box-shadow: inset 0 0 0 1px #8884;
+}
+
+/* perfil: título do Top 5 na cor de destaque, sem o cabeçalho de busca/filtros */
+#grid.prof .t5h {
+  color: var(--ac);
+}
+body.prof-on header {
+  display: none;
+}
+body.prof-on .pf-ban {
+  -webkit-app-region: drag;
+}
+/* ajustar foto/banner */
+#crd {
+  width: min(780px, 96vw);
+}
+.cr-st {
+  position: relative;
+  overflow: hidden;
+  margin: 4px auto 0;
+  border-radius: 10px;
+  background: #000;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.cr-st:active {
+  cursor: grabbing;
+}
+.cr-st img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: none;
+  pointer-events: none;
+}
+.cr-m {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 2px #fff6;
+  border-radius: inherit;
+}
+.cr-st.round .cr-m {
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 9999px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 2px #fff9;
+}
+.cr-z {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  color: var(--mu);
+  font-size: 18px;
+}
+.cr-z input {
+  flex: 1;
+}
+.cr-h {
+  font-size: 12.5px;
+  margin: 10px 0 0;
+}
+body.prof-on .pf-top {
+  -webkit-app-region: no-drag;
 }
