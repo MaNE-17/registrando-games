@@ -48,7 +48,8 @@ function scrV(c,el,smooth){if(!c||!el)return;let t=0,e=el;while(e&&e!==c){t+=e.o
  const p=Math.round(c.clientHeight*.12),b=t+el.offsetHeight;let y=c._raf?c._tgt:c.scrollTop;const y0=y;if(t-p<y)y=t-p;else if(b+p>y+c.clientHeight)y=b+p-c.clientHeight;y=Math.max(0,Math.min(y,c.scrollHeight-c.clientHeight));
  if(y===y0&&y===c.scrollTop)return;if(!smooth){if(c._raf){cancelAnimationFrame(c._raf);c._raf=0}c.scrollTop=y;c._tgt=y;return}scrollAnim(c,y)}
 function scrH(c,el){if(!c||!el)return;c.scrollTo({left:Math.max(0,el.offsetLeft-c.clientWidth/2+el.offsetWidth/2),behavior:'smooth'})}
-const lgStyle=g=>{const s=(g.bpLogoSize||120)/120,x=g.bpLogoX||0,y=g.bpLogoY||0;return `height:${(13*s).toFixed(2)}vh;width:auto;max-height:none;max-width:none;transform:translate(${x}vw,${-y}vh)`};
+// a logo fica dentro de uma área (altura 13vh × largura 40vh no tamanho padrão); logos largas não passam da largura. "Largura da área" expande o limite
+const lgStyle=g=>{const s=(g.bpLogoSize||120)/120,w=(g.bpLogoW||100)/100,x=g.bpLogoX||0,y=g.bpLogoY||0;return `height:${(13*s).toFixed(2)}vh;width:${(40*s*w).toFixed(2)}vh;object-fit:contain;object-position:left bottom;max-height:none;max-width:none;transform:translate(${x}vw,${-y}vh)`};
 
 // ---- rotulos dos botoes conforme o controle ----
 const BPGL={xbox:{a:'A',b:'B',x:'X',y:'Y',lb:'LB',rb:'RB',start:'☰',lt:'LT',rt:'RT',r3:'RS'},ps5:{lb:'L1',rb:'R1',lt:'L2',rt:'R2',r3:'R3'},ps4:{lb:'L1',rb:'R1',lt:'L2',rt:'R2',r3:'R3'},
@@ -343,12 +344,12 @@ async function covPc(ov){const r=await api('pick_img');if(!r||!r.data)return;bpT
 function bpLogoMenu(g){g=S.games.find(x=>x.id===g.id)||g;ovOpen({type:'menu',title:'Logo',sub:g.name,items:[
   {n:'Ajustar tamanho e posição',ar:1,fn:()=>bpLogoSize(g)},{n:'Trocar logo',ar:1,fn:()=>bpCovers(g,'logo')},
   {n:g.logoHide?'Mostrar a logo':'Ocultar a logo (mostrar o nome)',fn:async()=>{await api('save',{id:g.id,logoHide:!g.logoHide});ovClose(true);await load();bpPaint(true)}},
-  {n:'Restaurar tamanho e posição',fn:async()=>{await api('save',{id:g.id,bpLogoSize:120,bpLogoX:0,bpLogoY:0});ovClose(true);await load();bpPaint(true);bpToast('Logo restaurada')}},
+  {n:'Restaurar tamanho e posição',fn:async()=>{await api('save',{id:g.id,bpLogoSize:120,bpLogoX:0,bpLogoY:0,bpLogoW:100});ovClose(true);await load();bpPaint(true);bpToast('Logo restaurada')}},
   ...(g.logo?[{n:'Remover a logo',dl:1,fn:async()=>{await api('logo_clear',{id:g.id});ovClose(true);await load();bpPaint(true);bpToast('Logo removida')}}]:[])]},true)}
 function bpLogoSizeOld(g){ovOpen({type:'size',g,v:g.logoSize||120,g0:g.logoSize||120,title:'Tamanho da logo'},true);if(BP.scr==='home'||BP.scr==='det')bpEl.classList.add('ov-light')}
-function bpLogoSize(g){if(!(BP.scr==='home'||BP.scr==='det'))detOpen(g);const v=[g.bpLogoSize||120,g.bpLogoX||0,g.bpLogoY||0];ovOpen({type:'logo',g,v:[...v],v0:v,f:0,title:'Logo no Big Picture'},true);bpEl.classList.add('ov-light');logoLive(BP.ov)}
-const LGR=[{n:'Tamanho',min:40,max:260,st:5,u:'%'},{n:'Horizontal',min:0,max:50,st:1,u:''},{n:'Vertical',min:-20,max:30,st:1,u:''}];
-function logoLive(o){const L={bpLogoSize:o.v[0],bpLogoX:o.v[1],bpLogoY:o.v[2]};bpEl.querySelectorAll('.bi-lg').forEach(im=>im.style.cssText=lgStyle(L))}
+function bpLogoSize(g){if(!(BP.scr==='home'||BP.scr==='det'))detOpen(g);const v=[g.bpLogoSize||120,g.bpLogoX||0,g.bpLogoY||0,g.bpLogoW||100];ovOpen({type:'logo',g,v:[...v],v0:v,f:0,title:'Logo no Big Picture'},true);bpEl.classList.add('ov-light');logoLive(BP.ov)}
+const LGR=[{n:'Tamanho',min:40,max:260,st:5,u:'%'},{n:'Horizontal',min:0,max:50,st:1,u:''},{n:'Vertical',min:-20,max:30,st:1,u:''},{n:'Largura da área',min:50,max:250,st:5,u:'%'}];
+function logoLive(o){const L={bpLogoSize:o.v[0],bpLogoX:o.v[1],bpLogoY:o.v[2],bpLogoW:o.v[3]};bpEl.querySelectorAll('.bi-lg').forEach(im=>im.style.cssText=lgStyle(L))}
 const gcH=(it,j,on)=>`<div class="gc${on?' on':''}" data-oi="${j}"><img src="${esc(it.thumb)}" loading="lazy" decoding="async" alt=""></div>`;
 async function bpCovMore(ov){if(ov.loading||!ov.more)return;ov.loading=true;const first=!ov.items.length;if(first)ovRender();const n0=ov.items.length;
  try{const r=ov.kind==='abyss'?await api('abyss',{id:ov.g.id,page:ov.page+1,q:ov.q}):await api('sgdb',{id:ov.g.id,page:ov.page+1,kind:ov.kind||'cover',q:ov.q});if(r.error){bpToast(r.error);ov.more=false}else{ov.page++;ov.items.push(...(r.items||[]));ov.more=!!r.more}}catch{ov.more=false}
@@ -404,8 +405,8 @@ function ovIn(k){const o=BP.ov;if(o.type==='mus')return musIn(o,k);
   if(k==='left'||k==='lb')o.v=Math.max(70,o.v-5);else if(k==='right'||k==='rb')o.v=Math.min(160,o.v+5);else if(k==='y')o.v=100;else if(k==='x'){BP.sq=!BP.sq;bpSq();ovRender();return}
   else if(k==='a'){try{localStorage.setItem('bpcz',BP.cz);localStorage.setItem('bpsq',BP.sq?'1':'0')}catch{}ovClose();bpToast('Tamanho salvo: '+BP.cz+'%');BP.hist=['home'];bpGo('cfg',false);return}else return;BP.cz=o.v;bpZoom();ovRender();return}
  if(o.type==='logo'){if(k==='b'||k==='back'){o.v=[...o.v0];logoLive(o);ovClose();return}
-  const r=LGR[o.f];if(k==='up')o.f=(o.f+2)%3;else if(k==='down')o.f=(o.f+1)%3;else if(k==='left'||k==='lb')o.v[o.f]=Math.max(r.min,o.v[o.f]-r.st);else if(k==='right'||k==='rb')o.v[o.f]=Math.min(r.max,o.v[o.f]+r.st);
-  else if(k==='y'){o.v=[120,0,0]}else if(k==='a'){api('save',{id:o.g.id,bpLogoSize:o.v[0],bpLogoX:o.v[1],bpLogoY:o.v[2]}).then(load);ovClose(true);bpToast('Logo salva');return}else return;logoLive(o);ovRender();return}
+  const r=LGR[o.f];const NL=LGR.length;if(k==='up')o.f=(o.f+NL-1)%NL;else if(k==='down')o.f=(o.f+1)%NL;else if(k==='left'||k==='lb')o.v[o.f]=Math.max(r.min,o.v[o.f]-r.st);else if(k==='right'||k==='rb')o.v[o.f]=Math.min(r.max,o.v[o.f]+r.st);
+  else if(k==='y'){o.v=[120,0,0,100]}else if(k==='a'){api('save',{id:o.g.id,bpLogoSize:o.v[0],bpLogoX:o.v[1],bpLogoY:o.v[2],bpLogoW:o.v[3]}).then(load);ovClose(true);bpToast('Logo salva');return}else return;logoLive(o);ovRender();return}
  if(o.type==='date'||o.type==='hm'){const D=o.type==='date';if(k==='b'||k==='back'){ovClose();return}
   if(k==='left')o.f=Math.max(0,o.f-1);else if(k==='right')o.f=Math.min(o.v.length-1,o.f+1);
   else if(k==='up'||k==='down'||k==='lb'||k==='rb'){let d=k==='up'?1:k==='down'?-1:0;if(!D&&(k==='lb'||k==='rb')){o.v[0]=Math.max(0,o.v[0]+(k==='rb'?10:-10))}else if(d){
