@@ -5439,3 +5439,32 @@ header svg {
   background: linear-gradient(120deg, color-mix(in srgb, var(--ac) 45%, #0b0f19), #0b0f19) center / cover no-repeat;
   border: 1px solid var(--ln);
 }
+
+/* tema personalizado: cor do fundo */
+.bgcw {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.bgcw #bgc {
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.bgcw #bgx {
+  width: 92px;
+  padding: 5px 8px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 13px;
+}
+.bgcw .sws {
+  width: 100%;
+}
+.bgcw .swb {
+  box-shadow: inset 0 0 0 1px #8884;
+}

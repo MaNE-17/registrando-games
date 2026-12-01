@@ -18,15 +18,43 @@ try {
 } catch {}
 if (TH.acc !== 'custom' && !PRE[TH.acc]) TH.acc = 'logo';
 if (!/^#[0-9a-f]{6}$/i.test(TH.custom || '')) TH.custom = '#52c889';
+if (!/^#[0-9a-f]{6}$/i.test(TH.bgc || '')) TH.bgc = '#1b2230';
+// tema personalizado: fundo, painéis, linhas e textos calculados a partir de uma cor só
+const hexRgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
+const mixHex = (a, b, k) =>
+  '#' +
+  hexRgb(a)
+    .map((v, i) => Math.round(v + (hexRgb(b)[i] - v) * k))
+    .map(v => v.toString(16).padStart(2, '0'))
+    .join('');
+const THV = ['--bg', '--sf', '--ln', '--tx', '--mu'];
+const BGP = ['#1b2230', '#241b33', '#14261f', '#2a1a1a', '#10222e', '#f1efea', '#e9eef7', '#f3ece4'];
 const lum = h => {
   const c = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 };
 function applyTheme() {
   const r = document.documentElement;
-  if (TH.mode === 'auto') r.removeAttribute('data-theme');
-  else r.dataset.theme = TH.mode;
-  DK = TH.mode === 'dark' || (TH.mode === 'auto' && matchMedia('(prefers-color-scheme:dark)').matches);
+  THV.forEach(k => r.style.removeProperty(k));
+  r.style.removeProperty('color-scheme');
+  if (TH.mode === 'custom') {
+    const b = TH.bgc,
+      dk = lum(b) < 0.3,
+      W = dk ? '#ffffff' : '#000000',
+      tx = dk ? '#ecebe6' : '#1d2330';
+    r.dataset.theme = dk ? 'dark' : 'light';
+    r.style.setProperty('--bg', b);
+    r.style.setProperty('--sf', mixHex(b, dk ? '#ffffff' : '#ffffff', dk ? 0.06 : 0.55));
+    r.style.setProperty('--ln', mixHex(b, W, dk ? 0.13 : 0.1));
+    r.style.setProperty('--tx', tx);
+    r.style.setProperty('--mu', mixHex(tx, b, 0.42));
+    r.style.setProperty('color-scheme', dk ? 'dark' : 'light');
+    DK = dk;
+  } else {
+    if (TH.mode === 'auto') r.removeAttribute('data-theme');
+    else r.dataset.theme = TH.mode;
+    DK = TH.mode === 'dark' || (TH.mode === 'auto' && matchMedia('(prefers-color-scheme:dark)').matches);
+  }
   const ac = TH.acc === 'custom' ? TH.custom : PRE[TH.acc][DK ? 1 : 0],
     fill = ac; // botoes coloridos usam exatamente a mesma cor de destaque
   r.style.setProperty('--ac', ac);
@@ -96,6 +124,13 @@ function swbOnly() {
 }
 function paintSw() {
   $('#th_mode').value = TH.mode;
+  $('#bgcw').hidden = TH.mode !== 'custom';
+  $('#bgc').value = TH.bgc;
+  if (document.activeElement !== $('#bgx')) $('#bgx').value = TH.bgc;
+  $('#bgp').innerHTML = BGP.map(
+    c =>
+      `<button type="button" class="swb${TH.bgc.toLowerCase() === c ? ' on' : ''}" data-bg="${c}" style="background:${c}" title="${c}" aria-label="Cor do tema ${c}"></button>`
+  ).join('');
   const curHex = (TH.acc === 'custom' ? TH.custom : (PRE[TH.acc] || PRE.logo)[DK ? 1 : 0]).toLowerCase();
   $('#swa').innerHTML =
     `<button type="button" class="swb${TH.acc === 'logo' ? ' on' : ''}" data-acc="logo" style="background:${PRE.logo[0]}" title="Cor do Registrando Games" aria-label="Cor do Registrando Games"></button>` +
@@ -117,6 +152,23 @@ function saveTh() {
 $('#th_mode').onchange = e => {
   TH.mode = e.target.value;
   saveTh();
+};
+const setBg = v => {
+  TH.bgc = v.toLowerCase();
+  TH.mode = 'custom';
+  saveTh();
+};
+$('#bgc').oninput = e => setBg(e.target.value);
+$('#bgx').oninput = e => {
+  let v = e.target.value.trim();
+  if (v && v[0] !== '#') v = '#' + v;
+  if (/^#[0-9a-f]{3}$/i.test(v)) v = '#' + [...v.slice(1)].map(c => c + c).join('');
+  if (/^#[0-9a-f]{6}$/i.test(v)) setBg(v);
+};
+$('#bgp').onclick = e => {
+  e.stopPropagation();
+  const b = e.target.closest('[data-bg]');
+  if (b) setBg(b.dataset.bg);
 };
 $('#swa').onclick = e => {
   e.stopPropagation();
