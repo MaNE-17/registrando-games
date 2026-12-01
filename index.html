@@ -273,6 +273,10 @@ button.more{padding-left:12px;padding-right:12px;align-self:center}button.more{d
 .shf-b{width:30px;height:30px;padding:0!important;display:grid;place-items:center;border-radius:8px;font-size:18px;line-height:1;color:var(--mu)}
 .shf-r{display:flex;gap:var(--gx);overflow-x:auto;overflow-y:hidden;padding:18px 28px 52px;margin:-12px -28px -26px;scroll-behavior:smooth;scrollbar-width:none}.shf-r::-webkit-scrollbar{height:0}.shf-r .card{flex:0 0 var(--w);width:var(--w)}.shf-e{padding:20px 4px}
 .shf-all{margin-top:6px}
+.shf-h{cursor:grab;user-select:none}.shf-h button{cursor:pointer}.shf-g{color:var(--mu);opacity:.5;flex:none}.shf-h:hover .shf-g{opacity:1}
+.shf-drag,.shf-drag *{cursor:grabbing!important;user-select:none}.shf-mv{outline:2px dashed color-mix(in srgb,var(--ac) 60%,transparent);outline-offset:6px;border-radius:10px}
+.shelf{margin-bottom:-18px}.shelf .shf-h{margin-bottom:6px}
+.shf-sm .shf-r .card{flex:0 0 calc(var(--w) * .78);width:calc(var(--w) * .78)}
 .lchips{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-top:22px}
 .prow{display:flex;gap:10px}.pdd{flex:1;min-width:0}
 .pdb{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;height:38px;padding:0 12px}.pdb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pdb .chv{flex:none;color:var(--mu)}
@@ -895,14 +899,15 @@ function renderIn(){
    if(o){const a=o.el.querySelector('.cv img'),b=el.querySelector('.cv img');if(a&&b&&a.getAttribute('src')===b.getAttribute('src'))b.replaceWith(a)}
    CC.set(it.k,{el,h});return el});
   if(t5on())els.unshift(...t5Els(T5,lo.length));
-  if(shelfOn())els.unshift(...shelfEls(lo.length));
+  if(shelfOn()){const sh=shelfEls(lo.length,els.splice(0));els.push(...sh)}
   const cur=[...grid.children];
   if(cur.length!==els.length||cur.some((c,i)=>c!==els[i])){const st=grid.scrollTop;grid.replaceChildren(...els);grid.scrollTop=st}}
  fbUi();if(!$('#fp').hidden)fpUi();yrBtn();if(!$('#yp').hidden)yrUi();qlUi(l);const n=$('#nl');if(n)n.focus()}
 // ---- Prateleiras (tela Instalados): fileiras de favoritos, recentes, por plataforma ou de uma lista ----
 let SHV=[];try{SHV=JSON.parse(localStorage.getItem('shelves'))||[]}catch{}
+SHV.forEach(x=>{if(!x.id)x.id=x.t==='inst'?'inst':Math.random().toString(36).slice(2,9)});
 const shelfOn=()=>INST&&!F.sp&&!F.list&&!FAV&&F.smart==='all';
-const shelfSave=()=>{try{localStorage.setItem('shelves',JSON.stringify(SHV))}catch{}CC.forEach((v,k)=>{if(k.startsWith('sh:'))CC.delete(k)});render()};
+const shelfSave=keep=>{try{localStorage.setItem('shelves',JSON.stringify(SHV))}catch{}if(!keep)CC.forEach((v,k)=>{if(k.startsWith('sh:'))CC.delete(k)});render()};
 const topOnly=g=>!(GP[g.id]&&GP[g.id]!==g.id)&&!g.hidden&&!g.cat;
 function shelfData(sh){let gs=[],t='';
  if(sh.t==='fav'){t='Favoritos';gs=S.games.filter(g=>topOnly(g)&&g.fav).sort(NC)}
@@ -910,19 +915,36 @@ function shelfData(sh){let gs=[],t='';
  else if(sh.t==='plat'){t=dispP(sh.v)||sh.v;gs=S.games.filter(g=>topOnly(g)&&(grpOf(g)||[g]).some(x=>canonP(x.platform)===sh.v)).sort(NC)}
  else if(sh.t==='list'){const L=(S.lists||[]).find(l=>l.id===sh.v);t=L?L.name:'Lista apagada';const ids=L?L.ids:[];const seen=new Set();gs=ids.map(i=>S.games.find(g=>g.id===i)).filter(Boolean).map(g=>S.games.find(x=>x.id===(GP[g.id]||g.id))||g).filter(g=>!seen.has(g.id)&&seen.add(g.id))}
  return {t,gs}}
-function shelfEls(nInst){const out=[];
- const mk=(k,h,cls)=>{const o=CC.get(k);if(o&&o.h===h)return o.el;const t=document.createElement('template');t.innerHTML=h;const el=t.content.firstElementChild;CC.set(k,{el,h});return el};
+function shelfEls(nInst,instEls){const out=[];
+ const mk=(k,h)=>{const o=CC.get(k);if(o&&o.h===h)return o.el;const t=document.createElement('template');t.innerHTML=h;const el=t.content.firstElementChild;CC.set(k,{el,h});return el};
  out.push(mk('sh:add','<div class="shadd"><button type="button" id="sh_add"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar prateleira</button></div>'));
- SHV.forEach((sh,i)=>{const d=shelfData(sh);out.push(mk('sh:'+i,`<section class="shelf" data-shi="${i}"><div class="shf-h"><b>${esc(d.t)}</b><span class="mu">${d.gs.length}</span><span class="sp"></span><button type="button" class="shf-b" data-shs="-1" title="Voltar" aria-label="Rolar para a esquerda">‹</button><button type="button" class="shf-b" data-shs="1" title="Avançar" aria-label="Rolar para a direita">›</button><button type="button" class="shf-b" data-shx="${i}" title="Remover prateleira" aria-label="Remover prateleira"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="shf-r">${d.gs.length?d.gs.map(card).join(''):'<div class="mu shf-e">Nenhum jogo aqui ainda.</div>'}</div></section>`))});
- if(SHV.length)out.push(mk('sh:hd',`<div class="shf-h shf-all"><b>Instalados</b><span class="mu">${nInst}</span></div>`.replace('</span>',`</span>`)));
+ const order=SHV.some(x=>x.t==='inst')?SHV:[...SHV,{t:'inst',id:'inst'}];
+ const grip='<svg class="shf-g" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+ for(const sh of order){
+  if(sh.t==='inst'){out.push(mk('sh:hd',`<div class="shf-h shf-all" data-shid="inst" title="Segure e arraste para mudar de lugar">${grip}<b>Instalados</b><span class="mu">${nInst}</span></div>`));out.push(...instEls);continue}
+  const d=shelfData(sh),i=SHV.indexOf(sh);out.push(mk('sh:'+sh.id,`<section class="shelf${sh.t==='recent'?' shf-sm':''}" data-shid="${sh.id}"><div class="shf-h" title="Segure e arraste para mudar de lugar">${grip}<b>${esc(d.t)}</b><span class="mu">${d.gs.length}</span><span class="sp"></span><button type="button" class="shf-b" data-shs="-1" title="Voltar" aria-label="Rolar para a esquerda">‹</button><button type="button" class="shf-b" data-shs="1" title="Avançar" aria-label="Rolar para a direita">›</button><button type="button" class="shf-b" data-shx="${sh.id}" title="Remover prateleira" aria-label="Remover prateleira"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="shf-r">${d.gs.length?d.gs.map(card).join(''):'<div class="mu shf-e">Nenhum jogo aqui ainda.</div>'}</div></section>`))}
  return out}
+// Arrastar para reordenar (prateleiras e o bloco Instalados), trocando de lugar enquanto arrasta
+{let drag=null;
+ $('#grid').addEventListener('pointerdown',e=>{const h=e.target.closest('.shf-h');if(!h||e.button||e.target.closest('button'))return;const host=h.closest('[data-shid]')||h;drag={id:host.dataset.shid,h};h.setPointerCapture(e.pointerId);document.body.classList.add('shf-drag');(host).classList.add('shf-mv');e.preventDefault()});
+ $('#grid').addEventListener('pointermove',e=>{if(!drag)return;const g=$('#grid'),r=g.getBoundingClientRect();if(e.clientY<r.top+40)g.scrollTop-=14;else if(e.clientY>r.bottom-40)g.scrollTop+=14;
+  if(!SHV.some(x=>x.t==='inst'))SHV.push({t:'inst',id:'inst'});
+  // posicao de cada bloco (o bloco Instalados vai do titulo ate a ultima capa instalada)
+  const kids=[...g.children],blocks=[];
+  kids.forEach((el,k)=>{const id=el.dataset&&el.dataset.shid;if(!id)return;const top=el.getBoundingClientRect().top;let bot=el.getBoundingClientRect().bottom;
+   if(id==='inst'){for(let j=k+1;j<kids.length&&!(kids[j].dataset&&kids[j].dataset.shid);j++)bot=Math.max(bot,kids[j].getBoundingClientRect().bottom)}blocks.push({id,mid:(top+Math.min(bot,top+400))/2})});
+  const others=blocks.filter(b=>b.id!==drag.id),pos=others.filter(b=>e.clientY>b.mid).length,cur=SHV.findIndex(x=>x.id===drag.id);
+  const ordOthers=SHV.filter(x=>x.id!==drag.id);if(cur<0)return;const want=[...ordOthers.slice(0,pos),SHV[cur],...ordOthers.slice(pos)];
+  if(want.every((x,k)=>x===SHV[k]))return;SHV=want;shelfSave(true)});
+ const end=()=>{if(!drag)return;document.body.classList.remove('shf-drag');document.querySelectorAll('.shf-mv').forEach(x=>x.classList.remove('shf-mv'));drag=null;shelfSave(true)};
+ $('#grid').addEventListener('pointerup',end);$('#grid').addEventListener('pointercancel',end)}
 function shelfAdd(){const d=$('#shd2'),pls=[...new Set(S.games.filter(g=>!g.hidden&&!g.cat).map(g=>canonP(g.platform)).filter(Boolean))].sort((a,b)=>dispP(a).localeCompare(dispP(b)));
  $('#sh2_p').innerHTML=pls.map(p=>`<option value="${esc(p)}">${esc(dispP(p))}</option>`).join('');$('#sh2_l').innerHTML=(S.lists||[]).map(l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('')||'<option value="">Nenhuma lista criada</option>';
  let T='fav';const ui=()=>{d.querySelectorAll('[data-st2]').forEach(b=>b.classList.toggle('on',b.dataset.st2===T));$('#sh2_pw').hidden=T!=='plat';$('#sh2_lw').hidden=T!=='list'};ui();
  d.querySelector('.exo').onclick=e=>{const b=e.target.closest('[data-st2]');if(b){T=b.dataset.st2;ui()}};
- $('#sh2_ok').onclick=()=>{const v=T==='plat'?$('#sh2_p').value:T==='list'?$('#sh2_l').value:'';if((T==='plat'||T==='list')&&!v)return;SHV.push({t:T,v});d.close();shelfSave()};d.showModal()}
+ $('#sh2_ok').onclick=()=>{const v=T==='plat'?$('#sh2_p').value:T==='list'?$('#sh2_l').value:'';if((T==='plat'||T==='list')&&!v)return;const ii=SHV.findIndex(x=>x.t==='inst');const n={t:T,v,id:Math.random().toString(36).slice(2,9)};if(ii>=0)SHV.splice(ii,0,n);else SHV.push(n);d.close();shelfSave()};d.showModal()}
 $('#grid').addEventListener('click',e=>{const a=e.target.closest('#sh_add');if(a){shelfAdd();return}
- const x=e.target.closest('[data-shx]');if(x){SHV.splice(+x.dataset.shx,1);shelfSave();return}
+ const x=e.target.closest('[data-shx]');if(x){SHV=SHV.filter(v=>v.id!==x.dataset.shx);shelfSave();return}
  const sc=e.target.closest('[data-shs]');if(sc){const r=sc.closest('.shelf').querySelector('.shf-r');r.scrollBy({left:+sc.dataset.shs*r.clientWidth*.85,behavior:'smooth'})}},true);
 let SEL=null,SELSIG='';
 const filterActive=()=>!!($('#q').value.trim()||F.status||F.platform||F.sp||F.genre||F.list||INST||FAV||YR);
