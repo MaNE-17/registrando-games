@@ -10,6 +10,7 @@
   -webkit-user-select: none;
   font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
   --bpa: var(--ac, #52c889);
+  --bpon: var(--on, #fff);
 }
 #bp[hidden] {
   display: none;
@@ -375,7 +376,7 @@ body.bpon {
 }
 .bo-i.on {
   background: var(--bpa);
-  color: #fff;
+  color: var(--bpon, #fff);
 }
 .bo-i.on .ck {
   color: #fff;
@@ -484,6 +485,7 @@ body.bpon {
   font-family: 'Motiva Sans', 'Segoe UI', Arial, sans-serif !important;
   background: radial-gradient(120% 90% at 50% 0, #22324a 0, #131a26 55%, #0b0f16 100%) !important;
   --bpa: #1a9fff;
+  --bpon: #fff;
 }
 .th-steam .bp-bg {
   bottom: 42vh;
@@ -589,6 +591,7 @@ body.bpon {
 /* ---------- Xbox (tela inicial do console) ---------- */
 .th-xbox {
   --bpa: #107c10;
+  --bpon: #fff;
 }
 .th-xbox .bp-sh {
   background:
@@ -664,6 +667,7 @@ body.bpon {
 /* ---------- PlayStation (tela inicial do PS5) ---------- */
 .th-ps {
   --bpa: #0070d1;
+  --bpon: #fff;
 }
 .th-ps .bp-sh {
   background:
@@ -818,7 +822,7 @@ body.bpon {
 }
 .bl-tabs .tb.on {
   background: var(--bpa);
-  color: #fff;
+  color: var(--bpon, #fff);
 }
 .bl-tabs .tb.on em {
   opacity: 0.85;
@@ -1044,7 +1048,7 @@ body.bpon {
 }
 .bc-r.f {
   background: var(--bpa);
-  color: #fff;
+  color: var(--bpon, #fff);
 }
 .th-steam .bc-r.f {
   background: #3d4450;
@@ -1159,7 +1163,7 @@ body.bpon {
 }
 .sd-i.f {
   background: var(--bpa);
-  color: #fff;
+  color: var(--bpon, #fff);
 }
 .th-xbox .sd-i.f,
 .th-ps .sd-i.f {
@@ -1271,7 +1275,7 @@ body.bpon {
 }
 .kk.f {
   background: var(--bpa);
-  color: #fff;
+  color: var(--bpon, #fff);
   transform: scale(1.06);
   box-shadow: 0 0 0 0.3vh #fff;
 }
@@ -1561,7 +1565,7 @@ body.bpon {
 }
 .dc.f {
   background: var(--bpa);
-  color: #fff;
+  color: var(--bpon, #fff);
 }
 .dc.f b {
   opacity: 0.9;
@@ -2277,7 +2281,7 @@ body.bpon {
 }
 .czf b.on {
   background: var(--bpa);
-  color: #fff;
+  color: var(--bpon, #fff);
 }
 .bo-g.k-square {
   grid-template-columns: repeat(5, 19vh);
@@ -2788,7 +2792,7 @@ body.bp-lv #bp .dt-g {
 }
 .bo-mus .f {
   background: var(--bpa) !important;
-  color: #fff;
+  color: var(--bpon, #fff);
 }
 .bo-mus .mbt.dl {
   color: #ff8a8d;
@@ -3244,7 +3248,7 @@ body.padnav:not(.bpon) {
   top: 0.7vh;
   left: 0.7vh;
   background: var(--bpa);
-  color: #fff;
+  color: var(--bpon, #fff);
   font-style: normal;
   font-size: 1.3vh;
   font-weight: 800;
@@ -3490,7 +3494,7 @@ body.padnav:not(.bpon) {
   top: 0.7vh;
   left: 0.7vh;
   background: var(--bpa);
-  color: #fff;
+  color: var(--bpon, #fff);
   font-style: normal;
   font-size: 1.3vh;
   font-weight: 800;
