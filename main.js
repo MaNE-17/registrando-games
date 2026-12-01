@@ -1019,6 +1019,16 @@ ipcMain.handle('api', async (_e, p, b) => {
       if (r.canceled || !r.filePath) return { canceled: true };
       fs.writeFileSync(r.filePath, Buffer.from(String(b.data).split(',')[1] || '', 'base64')); shell.showItemInFolder(r.filePath); return { ok: true, path: r.filePath };
     }
+    case 'save_imgs': {
+      // Varias imagens de uma vez (lista exportada em partes): escolhe o lugar da primeira e salva as outras na mesma pasta
+      const ext = b.ext === 'jpg' ? 'jpg' : 'png', clean = n => String(n || 'lista').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 90) || 'lista', its = (b.items || []).slice(0, 200);
+      if (!its.length) return { error: 'Nada para salvar.' };
+      const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('pictures'), clean(its[0].name) + '.' + ext), filters: [{ name: ext === 'jpg' ? 'JPEG' : 'PNG', extensions: [ext] }] });
+      if (r.canceled || !r.filePath) return { canceled: true };
+      const dir = path.dirname(r.filePath), out = [];
+      its.forEach((it, i) => { let f = i === 0 ? r.filePath : path.join(dir, clean(it.name) + '.' + ext), k = 2; while (i > 0 && fs.existsSync(f)) f = path.join(dir, `${clean(it.name)} (${k++}).${ext}`); fs.writeFileSync(f, Buffer.from(String(it.data).split(',')[1] || '', 'base64')); out.push(f); });
+      shell.showItemInFolder(out[0]); return { ok: true, paths: out };
+    }
     case 'fetch_img': {
       try { const r = await fetch(b.url); if (!r.ok) throw 0; return { data: `data:${r.headers.get('content-type') || 'image/jpeg'};base64,${Buffer.from(await r.arrayBuffer()).toString('base64')}` }; }
       catch { return { error: 'Falha ao baixar a imagem.' }; }

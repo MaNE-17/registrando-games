@@ -1344,38 +1344,41 @@ function fitTxt(c,t,w){if(c.measureText(t).width<=w)return t;while(t.length>1&&c
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 async function exportList(fmt,ori){
  const gs=LDL.ids.map(id=>S.games.find(g=>g.id===id)).filter(Boolean);if(!gs.length)return note('A lista está vazia.');
- const btn=$('#ld_expo');btn.querySelectorAll('button').forEach(b=>b.disabled=true);$('#ld_n').textContent='Gerando imagem...';
+ const btn=$('#ld_exp');btn.disabled=true;$('#ld_n').textContent='Gerando imagem...';
  try{
   const imgs=await Promise.all(gs.map(gameImg));
   const ac=(getComputedStyle(document.documentElement).getPropertyValue('--acb')||'#1f9d6b').trim()||'#1f9d6b';
-  const cw=260,ch=390,gap=26,pad=64,nameH=58,target=ori==='h'?16/9:9/16;
-  // escolhe quantas colunas deixam a imagem mais perto do formato pedido (vertical 9:16 ou horizontal 16:9)
-  let cols=1,best=1e9;for(let k=1;k<=Math.min(gs.length,16);k++){const w=Math.max(pad*2+k*cw+(k-1)*gap,900),h=196+Math.ceil(gs.length/k)*(ch+nameH+gap)+pad+30,d=Math.abs(Math.log((w/h)/target));if(d<best){best=d;cols=k}}
-  const W=Math.max(pad*2+cols*cw+(cols-1)*gap,900),rows=Math.ceil(gs.length/cols),headH=196,H=headH+rows*(ch+nameH+gap)+pad+30;
-  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
-  const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#141b2b');bg.addColorStop(1,'#0b0f19');c.fillStyle=bg;c.fillRect(0,0,W,H);
-  c.fillStyle=ac;c.fillRect(pad,pad+6,8,64);
-  c.fillStyle='#f2f5fa';c.font='800 56px "Segoe UI",Arial,sans-serif';c.textBaseline='alphabetic';c.fillText(fitTxt(c,(LDL.name||'').trim()||'Minha lista',W-pad*2-30),pad+26,pad+54);
-  c.fillStyle='#8b93a5';c.font='500 22px "Segoe UI",Arial,sans-serif';c.fillText(`${gs.length} ${gs.length===1?'jogo':'jogos'}`,pad+26,pad+92);
-  const gw=cols*cw+(cols-1)*gap,x0=Math.round((W-gw)/2);
-  gs.forEach((g,i)=>{
-   const x=x0+(i%cols)*(cw+gap),y=headH+Math.floor(i/cols)*(ch+nameH+gap);
-   c.save();rr(c,x,y,cw,ch,14);c.clip();c.fillStyle='#232a3b';c.fillRect(x,y,cw,ch);
-   const im=imgs[i];
-   if(im){const s=Math.max(cw/im.width,ch/im.height),w=im.width*s,h=im.height*s;c.drawImage(im,x+(cw-w)/2,y+(ch-h)/2,w,h)}
-   else{c.fillStyle='#8b93a5';c.font='700 90px "Segoe UI",Arial';c.textAlign='center';c.textBaseline='middle';c.fillText((g.name||'?')[0].toUpperCase(),x+cw/2,y+ch/2);c.textAlign='left'}
-   c.restore();c.textBaseline='alphabetic';
-   if(LDL.ranked){const col=i===0?'#f5c542':i===1?'#c9d1dc':i===2?'#d9894b':'#2a3347',tx=i<3?'#15110a':'#f2f5fa';
-    c.fillStyle='#0008';rr(c,x+8,y+8,52,44,10);c.fill();c.fillStyle=col;rr(c,x+8,y+8,50,42,10);c.fill();
-    c.fillStyle=tx;c.font='800 24px "Segoe UI",Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(String(i+1),x+33,y+30);c.textAlign='left';c.textBaseline='alphabetic'}
-   c.fillStyle='#e6eaf2';c.font='600 19px "Segoe UI",Arial';c.fillText(fitTxt(c,g.name||'',cw),x,y+ch+30);
-  });
-  c.fillStyle='#5b647a';c.font='500 16px "Segoe UI",Arial';c.textAlign='right';c.fillText('Registrando Games',W-pad,H-26);
-  const data=cv.toDataURL(fmt==='jpg'?'image/jpeg':'image/png',.93);
-  const r=await api('save_img',{data,ext:fmt,name:(LDL.name||'').trim()||'Minha lista'});
-  if(r.error)note('Não consegui salvar a imagem.');
+  // Horizontal: 10 por fileira, 4 fileiras (40 por imagem). Vertical: 4 por fileira, 5 fileiras (20 por imagem). Passou disso, vira outra imagem.
+  const cols=Math.min(gs.length,ori==='h'?10:4),per=cols*(ori==='h'?4:5),cw=300,ch=450,gap=28,pad=70,nameH=60,headH=206;
+  const pages=Math.ceil(gs.length/per),title=(LDL.name||'').trim()||'Minha lista',items=[];
+  for(let p=0;p<pages;p++){
+   const part=gs.slice(p*per,(p+1)*per),rows=Math.ceil(part.length/cols);
+   const W=Math.max(pad*2+cols*cw+(cols-1)*gap,900),H=headH+rows*(ch+nameH+gap)+pad+30;
+   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+   const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#141b2b');bg.addColorStop(1,'#0b0f19');c.fillStyle=bg;c.fillRect(0,0,W,H);
+   c.fillStyle=ac;c.fillRect(pad,pad+6,8,64);
+   c.fillStyle='#f2f5fa';c.font='800 58px "Segoe UI",Arial,sans-serif';c.textBaseline='alphabetic';c.fillText(fitTxt(c,title,W-pad*2-30),pad+26,pad+54);
+   c.fillStyle='#8b93a5';c.font='500 23px "Segoe UI",Arial,sans-serif';c.fillText(`${gs.length} ${gs.length===1?'jogo':'jogos'}`+(pages>1?`  ·  parte ${p+1} de ${pages}`:''),pad+26,pad+94);
+   const gw=cols*cw+(cols-1)*gap,x0=Math.round((W-gw)/2);
+   part.forEach((g,j)=>{const i=p*per+j;
+    const x=x0+(j%cols)*(cw+gap),y=headH+Math.floor(j/cols)*(ch+nameH+gap);
+    c.save();rr(c,x,y,cw,ch,16);c.clip();c.fillStyle='#232a3b';c.fillRect(x,y,cw,ch);
+    const im=imgs[i];
+    if(im){const s=Math.max(cw/im.width,ch/im.height),w=im.width*s,h=im.height*s;c.drawImage(im,x+(cw-w)/2,y+(ch-h)/2,w,h)}
+    else{c.fillStyle='#8b93a5';c.font='700 100px "Segoe UI",Arial';c.textAlign='center';c.textBaseline='middle';c.fillText((g.name||'?')[0].toUpperCase(),x+cw/2,y+ch/2);c.textAlign='left'}
+    c.restore();c.textBaseline='alphabetic';
+    if(LDL.ranked){const col=i===0?'#f5c542':i===1?'#c9d1dc':i===2?'#d9894b':'#2a3347',tx=i<3?'#15110a':'#f2f5fa',bw=i>=99?66:56;
+     c.fillStyle='#0008';rr(c,x+9,y+9,bw+2,48,11);c.fill();c.fillStyle=col;rr(c,x+9,y+9,bw,46,11);c.fill();
+     c.fillStyle=tx;c.font='800 26px "Segoe UI",Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(String(i+1),x+9+bw/2,y+32);c.textAlign='left';c.textBaseline='alphabetic'}
+    c.fillStyle='#e6eaf2';c.font='600 21px "Segoe UI",Arial';c.fillText(fitTxt(c,g.name||'',cw),x,y+ch+32);
+   });
+   c.fillStyle='#5b647a';c.font='500 17px "Segoe UI",Arial';c.textAlign='right';c.fillText('Registrando Games',W-pad,H-26);c.textAlign='left';
+   items.push({data:cv.toDataURL(fmt==='jpg'?'image/jpeg':'image/png',.93),name:pages>1?`${title} (${p+1} de ${pages})`:title});
+  }
+  const r=await api('save_imgs',{items,ext:fmt});
+  if(r&&r.error)note('Não consegui salvar a imagem.');
  }catch{note('Não consegui gerar a imagem.')}
- btn.querySelectorAll('button').forEach(b=>b.disabled=false);btn.hidden=true;$('#ld_exp').hidden=false;listUi()}
+ btn.disabled=false;listUi()}
 let EXO='v',EXF='png';try{const v=JSON.parse(localStorage.getItem('expopt'))||{};if(v.o)EXO=v.o;if(v.f)EXF=v.f}catch{}
 function exUi(){document.querySelectorAll('#ex_o [data-o]').forEach(b=>b.classList.toggle('on',b.dataset.o===EXO));document.querySelectorAll('#ex_f [data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===EXF))}
 $('#ld_exp').onclick=()=>{if(!LDL||!LDL.ids.length)return note('A lista está vazia.');exUi();$('#exd').showModal()};
