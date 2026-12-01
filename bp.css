@@ -541,3 +541,6 @@ body.bpon>header,body.bpon>.shell{visibility:hidden}
 .bo-g.k-shotg .gc .sgn{position:absolute;left:0;right:0;bottom:0;height:5.2vh;padding:0 1.4vh;display:flex;flex-direction:column;justify-content:center;gap:.3vh;background:#161b26}
 .bo-g.k-shotg .gc .sgn b{font-size:1.6vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bo-g.k-shotg .gc .sgn span{font-size:1.3vh;opacity:.65}
 .bo-g.k-shotg .gc{height:17.6vh}
+
+/* papel de parede animado: so no inicio e no detalhe */
+.bp-bgv{z-index:0}#bp:not(.scr-home):not(.scr-det) .bp-bgv{opacity:0!important}

@@ -1067,6 +1067,17 @@ ipcMain.handle('api', async (_e, p, b) => {
     }
     case 'logo_set': { if (!g) return { error: 'Salve o jogo primeiro.' }; try { if (!/^https:\/\/[a-z0-9.-]*steamgriddb\.com\//i.test(String(b.url))) return { error: 'Link não permitido.' }; } catch {} return await wallSave(g, b.url, 'logo'); }
     case 'wall_attach': { if (!g || !/^tmp-wp-\d+\.\w+$/.test(String(b.file || ''))) return { ok: false }; const src = path.join(COVERS(), b.file); if (!fs.existsSync(src)) return { ok: false }; rmWall(g); g.wall = `${g.id}-wp-${Date.now()}${path.extname(b.file)}`; fs.renameSync(src, path.join(COVERS(), g.wall)); save(); return { ok: true }; }
+    case 'wall_video': {
+      // papel de parede animado (video em loop). Formatos que o Chromium toca: MP4/M4V/MOV (H.264), WebM, MKV (VP9/H.264), OGV
+      if (!g) return { error: 'Salve o jogo primeiro.' };
+      if (b.clear) { if (g.wallv) { try { fs.unlinkSync(path.join(COVERS(), g.wallv)); } catch {} delete g.wallv; save(); } return { ok: true }; }
+      const r = await dialog.showOpenDialog(win, { title: 'Escolher vídeo para o papel de parede', properties: ['openFile'], filters: [{ name: 'Vídeos', extensions: ['mp4', 'm4v', 'webm', 'mkv', 'mov', 'ogv', 'ogg'] }, { name: 'Todos os arquivos', extensions: ['*'] }] });
+      if (r.canceled || !r.filePaths[0]) return { canceled: true };
+      const src = r.filePaths[0], ext = (path.extname(src) || '.mp4').toLowerCase().slice(0, 6), nm = `${g.id}-wv-${Date.now()}${ext}`;
+      try { fs.copyFileSync(src, path.join(COVERS(), nm)); } catch (e) { return { error: 'Não consegui copiar o vídeo: ' + e.message }; }
+      if (g.wallv) { try { fs.unlinkSync(path.join(COVERS(), g.wallv)); } catch {} }
+      g.wallv = nm; save(); return { ok: true, file: nm };
+    }
     case 'img_local': { if (!g) return { error: 'Salve o jogo primeiro.' }; if (!/^data:image\//.test(String(b.data || '')) || !['logo', 'wall', 'sq'].includes(b.kind)) return { error: 'Imagem inválida.' }; return await wallSave(g, b.data, b.kind); }
     case 'abyss': {
       const q = String(b.q || (g && (g.wpname || g.name)) || '').trim(); if (!q) return { error: 'Digite o nome do jogo.' };

@@ -335,7 +335,7 @@ aside,#side{overflow-x:hidden}.nosb aside{overflow-x:hidden}
 .ln{min-width:0;flex:1;display:flex;align-items:center}.ln b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ln em{display:block;font-style:normal;font-size:12px;color:var(--mu);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lf{color:var(--ac);font-size:13px}
 .rp{flex:1;position:relative;overflow:hidden;min-width:0}
-.wp{position:absolute;inset:0;background:var(--ln)}.wpi{width:100%;height:100%;object-fit:cover;display:block}.wpi.blur{filter:blur(28px) brightness(.7);transform:scale(1.15)}
+.wp{position:absolute;inset:0;background:var(--ln)}.wpi{width:100%;height:100%;object-fit:cover;display:block}.lvh{position:absolute;inset:0;opacity:0;transition:opacity .6s}.lvh.on{opacity:1}.lvv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}.wpi.blur{filter:blur(28px) brightness(.7);transform:scale(1.15)}
 .wpg{position:absolute;inset:0;background:linear-gradient(to top,color-mix(in srgb,var(--bg) 96%,transparent) 0%,color-mix(in srgb,var(--bg) 70%,transparent) 32%,transparent 62%),linear-gradient(to right,color-mix(in srgb,var(--bg) 55%,transparent),transparent 45%)}
 .rpc{position:absolute;left:0;right:0;bottom:0;padding:32px 40px 34px;display:flex;flex-direction:column;gap:16px}
 .rpt h2{margin:0;font-size:40px;line-height:1.1;letter-spacing:-.01em;text-shadow:0 2px 18px #0008}.rps{margin-top:6px;color:var(--mu);font-size:15px}
@@ -486,7 +486,7 @@ header .sw input{padding-right:30px}header svg{width:15px;height:15px}
 <div class="l"><div class="cv big" id="d_cv"></div>
 <div class="cvb" id="d_cvb"><button type="button" id="d_sgbtn" onclick="sgdb()">Buscar capa</button>
 <button type="button" id="d_lgbtn" onclick="sgdb('logo')">Buscar logo</button>
-<button type="button" id="d_wpbtn" onclick="sgdb('wall')">Buscar wallpaper</button>
+<button type="button" id="d_wpbtn" onclick="sgdb('wall')">Buscar wallpaper</button><button type="button" id="d_wvbtn" onclick="wallVid()">Wallpaper animado (vídeo)</button>
 <div class="two imw"><button type="button" id="im_pk" aria-haspopup="menu">Escolher arquivo</button><button type="button" id="im_rm" aria-haspopup="menu">Remover</button><div id="imm" class="gcmx" role="menu" hidden></div></div></div>
 <div class="lacts"><button type="button" class="la" id="f_fav"></button><button type="button" class="la" id="f_hid"></button><div class="lawrap"><button type="button" class="la" id="f_lst"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h11M4 12h11M4 18h7"/><path d="M18 15v6M15 18h6"/></svg><span>Adicionar à lista</span></button><div id="f_lsp" hidden></div></div></div></div>
 <div class="r">
@@ -821,6 +821,17 @@ let VIEW='grid',LSEL=null;try{VIEW=localStorage.getItem('view')==='list'?'list':
 const VI={list:'<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'};
 function viewUi(){const b=$('#fb_view');b.innerHTML=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--ac)">${VIEW==='list'?VI.grid:VI.list}</svg>`;b.title=VIEW==='list'?'Ver em grade':'Ver em lista';b.setAttribute('aria-label',b.title);document.body.classList.toggle('vlist',VIEW==='list')}
 function togView(){VIEW=VIEW==='list'?'grid':'list';try{localStorage.setItem('view',VIEW)}catch{}viewUi();CC.clear();$('#grid').replaceChildren();render()}
+const vidSrc=g=>g&&g.wallv?encodeURI('file:///'+S.coversDir.replace(/\\/g,'/')+'/'+g.wallv):'';
+// Video em loop "infinito": dois players; perto do fim o segundo comeca do inicio por cima, com transicao suave
+function loopVid(host,src){if(host._lv&&host._lv.src===src){host._lv.resume();return}if(host._lv)host._lv.stop();if(!src)return;
+ const mk=()=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.disablePictureInPicture=true;v.src=src;v.className='lvv';return v};
+ const A=mk(),B=mk();host.append(A,B);let cur=A,nxt=B,stopped=false,raf=0,busy=false;A.style.opacity=1;A.style.zIndex=1;B.style.opacity=0;B.style.zIndex=2;
+ const fail=()=>{if(!stopped){lv.stop();host.classList.add('lvfail')}};A.onerror=fail;
+ A.addEventListener('playing',()=>host.classList.add('on'),{once:true});A.play().catch(()=>{});
+ const tick=()=>{if(stopped)return;const d=cur.duration;if(!busy&&d&&isFinite(d)&&d>.5){const X=Math.min(1.2,d/3);if(d-cur.currentTime<=X){busy=true;const old=cur,nw=nxt;nw.currentTime=0;nw.style.transition='none';nw.style.opacity=0;nw.style.zIndex=2;old.style.zIndex=1;
+   nw.play().then(()=>{nw.style.transition=`opacity ${X}s linear`;nw.style.opacity=1;setTimeout(()=>{if(stopped)return;old.pause();old.style.opacity=0;cur=nw;nxt=old;busy=false},X*1000+60)}).catch(()=>{busy=false})}}raf=requestAnimationFrame(tick)};
+ raf=requestAnimationFrame(tick);
+ const lv={src,stop(){stopped=true;cancelAnimationFrame(raf);A.remove();B.remove();host.classList.remove('on');host._lv=null},resume(){if(!stopped&&cur.paused)cur.play().catch(()=>{})}};host._lv=lv}
 const wallSrc=g=>g.wall?encodeURI('file:///'+S.coversDir.replace(/\\/g,'/')+'/'+g.wall):g.appid?`https://cdn.akamai.steamstatic.com/steam/apps/${g.appid}/library_hero.jpg`:'';
 const dpt=ts=>new Date(ts*1000).toLocaleDateString('pt-BR');
 const BYL=()=>$('#sort').value==='bylist'&&F.smart!=='lists';
@@ -884,7 +895,7 @@ function openDet(id){if(!S.games.some(g=>g.id===id))return;const g0=$('#grid');i
 function closeDet(){if(!DET)return;const id=DET;DET=null;CC.clear();const g0=$('#grid');g0.replaceChildren();g0.classList.remove('detw');renderIn();g0.scrollTop=DETST;const c=g0.querySelector(`.card[data-id="${id}"]`);if(c)c.focus({preventScroll:true})}
 function renderDet(grid){const g=S.games.find(x=>x.id===DET);LSEL=DET;const ph=rpHtml(g);let rp=grid.querySelector('#rp');
  if(!rp||!grid.querySelector('.dback')){grid.innerHTML=`<button type="button" class="dback" onclick="closeDet()" title="Voltar (Esc)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Voltar</button><div class="rp" id="rp"></div>`;rp=$('#rp');RPH=null}
- if(ph!==RPH){rp.innerHTML=ph;RPH=ph}}
+ if(ph!==RPH){const keep=rp.querySelector('.lvh');rp.innerHTML=ph;RPH=ph;const wp=rp.querySelector('.wp'),vs=vidSrc(g);if(wp&&vs){const h=keep&&keep._lv&&keep._lv.src===vs?keep:document.createElement('div');h.className='lvh'+(h.classList.contains('on')?' on':'');const gr=wp.querySelector('.wpg');wp.insertBefore(h,gr);loopVid(h,vs)}else if(keep&&keep._lv)keep._lv.stop()}}
 function render(){const g0=$('#grid'),st0=g0.scrollTop;try{renderIn()}finally{if(g0.scrollTop!==st0)g0.scrollTop=st0}}
 function renderIn(){if(window.SHDRAG)return;
  const sig=JSON.stringify([F.smart,F.sp,F.status,F.platform,F.genre,F.list,$('#q').value,INST,YR,FAV]);if(sig!==SELSIG){SEL=null;SELSIG=sig}
@@ -1004,7 +1015,7 @@ function openG(id,pre){
  $('#f_name').value=g.name||'';$('#f_review').value=g.review??g.notes??'';$('#f_fin').value=g.finished?dstr(g.finished):'';$('#f_lp').value=g.last_played?new Date(g.last_played*1000).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(',',''):'';$('#f_rel').value=g.released?dstr(g.released):'';$('#f_sn').value=g.sortname||'';$('#rel_why').textContent=g.released?'':(g.rel_why||'');pendCover=null;pendLogo=null;pendWall=null;pendLogoD=null;pendWallD=null;$('#look_msg').textContent='';fillPl(g.platform?canonP(g.platform):'');$('#d_fam').hidden=!g.family;
  $('#f_genres').value=(g.genres||[]).join(', ');$('#f_exe').value=g.exe||'';$('#f_proc').value=g.proc||'';$('#f_cwd').value=g.cwd||'';$('#f_rom').value=g.rom||'';$('#f_emu').value=g.emu||'';$('#f_args').value=g.args||'';$('#f_score').value=g.score??'';scPaint();
  $('#st_h').textContent=Math.floor((g.steam_min||0)/60);$('#st_m').textContent=(g.steam_min||0)%60;setHM('tk',(g.tracked_s||0)+(g.manual_s||0));
- orig={tk:getHM('tk'),rel:$('#f_rel').value};tkGrp();total();paintD();D.showModal()}
+ orig={tk:getHM('tk'),rel:$('#f_rel').value};tkGrp();paintWv();total();paintD();D.showModal()}
 D.onclick=async e=>{const t=e.target;let b;
  if(t.closest('#f_hid')){hid=!hid;return paintD()}
  if(t.closest('#f_fav')){favv=!favv;return paintD()}
@@ -1037,6 +1048,13 @@ async function saveG(){
  if(getHM('tk')!==orig.tk){b.tracked_s=getHM('tk');b.manual_s=0}
  const prev=S.games.find(g=>g.id===cur),pn=canonP(b.platform);
  const r=await api('save',b);if(b.cat&&pn&&!S.games.some(x=>x.id!==(cur||r.id)&&!x.cat&&!x.hidden&&canonP(x.platform)===pn))await catPrune(pn);const lk=!!(b.exe||(prev&&(prev.appid||prev.lkey)));if(lk&&!b.cat)await sideEnsure(pn,true);else if(prev&&linkedG(prev)&&canonP(prev.platform)===pn)await sidePrune(pn,prev.id);if(prev&&canonP(prev.platform)!==pn)await sidePrune(canonP(prev.platform),prev.id);if(pendCover)await api('cover_data',{id:r.id,data:pendCover});if(pendLogo)await api('logo_set',{id:r.id,url:pendLogo});if(pendWall)await api('wall_attach',{id:r.id,file:pendWall});if(pendLogoD)await api('img_local',{id:r.id,kind:'logo',data:pendLogoD});if(pendWallD)await api('img_local',{id:r.id,kind:'wall',data:pendWallD});pendWall=null;pendLogoD=null;pendWallD=null;pendLogo=null;pendCover=null;const nl=NEWFORLIST&&LDL&&!cur,n5=NEWFORT5&&!cur;NEWFORLIST=false;NEWFORT5=false;D.close();if(n5)await api('top5_set',{ids:[...top5(),r.id].slice(0,5)});if(nl){if(LDL.id)await api('list_add',{id:LDL.id,ids:[r.id]});else if(!LDL.ids.includes(r.id))LDL.ids.push(r.id)}await load();if(nl)listUi()}
+async function wallVid(){if(!cur)return note('Salve o jogo primeiro.');const g=S.games.find(x=>x.id===cur);
+ if(g&&g.wallv){if(!await confirmX('Este jogo já tem um papel de parede animado. Remover? (Para trocar, remova e escolha outro vídeo.)','Remover'))return;await api('wall_video',{id:cur,clear:1});await load();paintWv();return}
+ const r=await api('wall_video',{id:cur});if(r&&r.error)return note(r.error);if(r&&r.ok){await load();const g2=S.games.find(x=>x.id===cur);
+  const ok=await new Promise(res=>{const v=document.createElement('video');v.muted=true;v.preload='auto';const t=setTimeout(()=>res(false),8000);v.oncanplay=()=>{clearTimeout(t);res(true)};v.onerror=()=>{clearTimeout(t);res(false)};v.src=vidSrc(g2)});
+  if(!ok){await api('wall_video',{id:cur,clear:1});await load();paintWv();return note('Esse vídeo não pode ser reproduzido pelo app. Use MP4 (H.264), WebM ou MKV (VP9/H.264). Vídeos AVI, WMV, FLV ou em H.265/HEVC precisam ser convertidos antes (ex.: com o HandBrake).')}
+  paintWv();note('Papel de parede animado definido! Ele aparece na tela de detalhes e no Big Picture, em loop.')}}
+function paintWv(){const g=S.games.find(x=>x.id===cur),b=$('#d_wvbtn');if(b)b.textContent=g&&g.wallv?'Remover wallpaper animado':'Wallpaper animado (vídeo)'}
 async function delG(){if(!await confirmX('Excluir este jogo?','Excluir'))return;const g=S.games.find(x=>x.id===cur),p=g&&canonP(g.platform);
  await api('delete',{id:cur});D.close();
  await sidePrune(p,cur);
