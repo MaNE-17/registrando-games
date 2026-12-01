@@ -154,7 +154,7 @@ label.sub{margin-top:8px!important;font-size:12px}
 @font-face{font-family:Bungee;src:url('assets/Bungee-Regular.ttf') format('truetype');font-display:swap}
 .brand{display:flex;align-items:center;gap:12px;margin-right:26px;flex:none;container-type:inline-size;width:calc(var(--sbw,260px) - 40px)}
 .brand .blg{width:33cqw!important;height:auto!important}.brand .wm{font-size:8.6cqw!important}.rgi{display:none;font-family:Bungee,"Segoe UI",system-ui,sans-serif;font-size:28px;line-height:1;letter-spacing:.02em;white-space:nowrap}
-.nosb .brand{width:42px;margin-right:52px}.nosb .brand .blg,.nosb .brand .wm{display:none!important}.nosb .rgi{display:block}
+.nosb .brand{width:42px;margin-right:52px}.nosb .brand .blg,.nosb .brand .wm{display:none!important}.nosb .rgi{display:block}.rgi img{display:block;width:44px;height:auto}:root[data-theme=light] .rgi img{filter:drop-shadow(0 0 1px #000a)}
 .blg{height:54px;width:auto;display:block}.blg-d{display:none}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .blg-l{display:none}:root:not([data-theme=light]) .blg-d{display:block}}
 :root[data-theme=dark] .blg-l{display:none}:root[data-theme=dark] .blg-d{display:block}
@@ -449,7 +449,7 @@ header .sw input{padding-right:30px}header svg{width:15px;height:15px}
 #updb{position:fixed;right:18px;bottom:18px;z-index:250;display:flex;align-items:center;gap:12px;max-width:min(440px,92vw);padding:12px 14px;border:1px solid var(--ac);border-radius:12px;background:var(--sf);box-shadow:0 10px 30px #0006;font-size:14px}
 #updb[hidden]{display:none}#updb b{color:var(--ac)}#updb .sp{flex:1}
 </style>
-<header><div class="brand"><img class="blg blg-l" src="assets/logo-black.png" alt=""><img class="blg blg-d" src="assets/logo-white.png" alt=""><div class="wm" aria-label="Registrando Games"><span class="w1">REGISTRANDO</span><span class="w2">GAMES</span></div><div class="rgi" aria-hidden="true"><span class="w1">R</span><span class="w2">G</span></div></div><div class="spc spc0" aria-hidden="true"></div>
+<header><div class="brand"><img class="blg blg-l" src="assets/logo-black.png" alt=""><img class="blg blg-d" src="assets/logo-white.png" alt=""><div class="wm" aria-label="Registrando Games"><span class="w1">REGISTRANDO</span><span class="w2">GAMES</span></div><div class="rgi" aria-hidden="true"><img src="assets/rg.png" alt=""></div></div><div class="spc spc0" aria-hidden="true"></div>
 
 <div class="sw" data-h="search"><input id="q" placeholder="Buscar jogo" aria-label="Buscar jogo"><button id="qx" class="qx" hidden aria-label="Limpar busca" title="Limpar busca">×</button><button id="ql" class="ql" hidden>+ Criar lista rápida</button></div>
 <button data-h="sort" id="fb_sort" class="fb dd" onclick="togF(event,'sort')" title="Ordenar">Nome (A–Z)</button>
@@ -1271,8 +1271,8 @@ $('#g_tab').onchange=e=>{try{if(e.target.value)localStorage.setItem('startTab',e
 function paintInst(){}
 function togInst(){INST=!INST;if(INST)FAV=false;if(F.smart==='lists')F.smart='all';try{localStorage.setItem('inst',INST?'1':'0')}catch{}paintInst();render()}
 paintInst();
-let SB=false,MC=false;
-try{SB=localStorage.getItem('sb')==='1';MC=localStorage.getItem('mc')==='1'}catch{}
+let SB=true,MC=false;
+try{SB=localStorage.getItem('sb')!=='0';MC=localStorage.getItem('mc')==='1'}catch{}
 const ICCLOSE='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg>',ICOPEN='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m14 9 3 3-3 3"/></svg>';
 function paintSb(){document.body.classList.toggle('nosb',SB);const b=$('#sbtog');b.setAttribute('aria-expanded',!SB);b.title=SB?'Expandir barra lateral':'Recolher barra lateral';b.setAttribute('aria-label',b.title);b.querySelector('.sbl').textContent='Recolher'}
 function togSb(){SB=!SB;try{localStorage.setItem('sb',SB?'1':'0')}catch{}paintSb()}
