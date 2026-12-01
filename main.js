@@ -1504,13 +1504,14 @@ app.whenReady().then(() => {
   const fromStartup = process.argv.includes('--startup');
   const ws = data.winSt || {};
   win.once('ready-to-show', () => {
-    if (fromStartup && data.startMin !== false) { if (ws.max || ws.fs) win.maximize(); win.showInactive(); win.minimize(); return; }
+    if (fromStartup && data.startMin !== false) { if (ws.max || ws.fs) win.maximize(); return; } // ao ligar o PC: fica so na bandeja
     if (ws.max) win.maximize(); win.show(); win.focus(); if (ws.fs) win.setFullScreen(true);
   });
   // garantia: abrindo normalmente (nao pelo Windows ao ligar), a janela tem que aparecer
   if (!fromStartup) setTimeout(() => { try { if (win && !win.isDestroyed() && !win.isVisible()) { win.show(); win.focus(); } } catch {} }, 4000);
   for (const ev of ['maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen', 'resized', 'moved']) win.on(ev, winStSave);
-  win.on('close', e => { if (!quitting) { e.preventDefault(); win.minimize(); } });
+  // X fecha para a bandeja (icones ocultos do Windows), igual a Steam; sair de verdade e pelo menu do icone
+  win.on('close', e => { if (!quitting) { e.preventDefault(); win.hide(); } });
   tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 16, height: 16 }));
   tray.setToolTip('Registrando Games');
   tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Abrir', click: show }, { label: 'Sair', click: () => { quitting = true; save(); app.quit(); } }]));
