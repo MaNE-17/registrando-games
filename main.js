@@ -913,7 +913,7 @@ ipcMain.handle('api', async (_e, p, b) => {
       data.grpNo = (data.grpNo || []).filter(i => i !== a.id && i !== w.id); data.grpLink = data.grpLink || {}; data.grpLink[a.id] = 'id:' + w.id; grpSync(w.id); save(); return { ok: true }; }
     case 'grp_split': { const a = data.games.find(x => x.id === b.id); if (!a) return {}; if (data.grpLink) delete data.grpLink[a.id]; data.grpNo = [...new Set([...(data.grpNo || []), a.id])]; save(); return { ok: true }; }
     case 'state': return { grpOn: data.grpOn !== false, grp: grpMap(), version: app.getVersion(), musicDir: MUSDIR(), videoDir: VIDDIR(), games: data.games, lists: data.lists, running: [...running], inst: data.games.filter(g => (g.appid && steamApps.has(g.appid)) || (g.lkey && launcherInst.has(g.lkey))).map(g => g.id), coversDir: COVERS(), updNew: data.updNotify === false ? null : UPDNEW, top5: (data.top5 || []).filter(id => data.games.some(g => g.id === id)).slice(0, 5),
-      config: { intro: data.introMode || 'def', introUrl: data.introFile && fs.existsSync(U(data.introFile)) ? pathToFileURL(U(data.introFile)).href : '', introName: data.introName || '', stNames: data.stNames || {}, updNotify: data.updNotify !== false, autoRefresh: data.autoRefresh !== false, key: data.config.key || '', steamid: data.config.steamid || '', sgdb: data.config.sgdb || '', fam: data.config.fam || '', famOn: !!data.config.famOn, gh: data.config.gh || '', emus: data.emus || [], emuBusy, startup: (() => { try { return !!app.getLoginItemSettings({ args: ['--startup'] }).openAtLogin; } catch { return false; } })(), startMin: data.startMin !== false, ghRepo: data.config.ghRepo || '' }, dataDir: app.getPath('userData'), platforms: data.platforms || [], plHidden: data.plHidden || [], gHidden: data.gHidden || [], sidePlats: data.sidePlats || LCH.SIDE_DEF, sideCons: data.sideCons || [], plNames: data.plNames || {}, keys: keysAll(), padKeys: padKeysAll(), keyAlways: !!data.keyAlways, shotSnd: data.shotSnd || '', shotVol: data.shotVol ?? 80, shotsDir: SHOTS(), plIcons: data.plIcons || {}, exclP: data.exclP || [], gExtra: data.gExtra || [], pending: busy ? data.games.filter(needInfo).length : 0, refreshing, msg };
+      config: { ovlPause: data.ovlPause !== false, intro: data.introMode || 'def', introUrl: data.introFile && fs.existsSync(U(data.introFile)) ? pathToFileURL(U(data.introFile)).href : '', introName: data.introName || '', stNames: data.stNames || {}, updNotify: data.updNotify !== false, autoRefresh: data.autoRefresh !== false, key: data.config.key || '', steamid: data.config.steamid || '', sgdb: data.config.sgdb || '', fam: data.config.fam || '', famOn: !!data.config.famOn, gh: data.config.gh || '', emus: data.emus || [], emuBusy, startup: (() => { try { return !!app.getLoginItemSettings({ args: ['--startup'] }).openAtLogin; } catch { return false; } })(), startMin: data.startMin !== false, ghRepo: data.config.ghRepo || '' }, dataDir: app.getPath('userData'), platforms: data.platforms || [], plHidden: data.plHidden || [], gHidden: data.gHidden || [], sidePlats: data.sidePlats || LCH.SIDE_DEF, sideCons: data.sideCons || [], plNames: data.plNames || {}, keys: keysAll(), padKeys: padKeysAll(), keyAlways: !!data.keyAlways, shotSnd: data.shotSnd || '', shotVol: data.shotVol ?? 80, shotsDir: SHOTS(), plIcons: data.plIcons || {}, exclP: data.exclP || [], gExtra: data.gExtra || [], pending: busy ? data.games.filter(needInfo).length : 0, refreshing, msg };
     case 'save': {
       let x = g;
       if (x && 'exe' in b && b.exe !== x.exe) delete x.exeAuto; // .exe escolhido a mao: o app nao mexe mais
@@ -1255,6 +1255,7 @@ ipcMain.handle('api', async (_e, p, b) => {
         for (const f of j.formats || []) { if (!f.height || !f.vcodec || f.vcodec === 'none' || /storyboard|mhtml/i.test(f.format_note || '') || f.ext === 'mhtml') continue; const h = f.height, x = M.get(h) || { h, fps: 0, size: 0, codec: '' }; x.fps = Math.max(x.fps, Math.round(f.fps || 0)); const sz = f.filesize || f.filesize_approx || 0; if (sz > x.size) x.size = sz; if (/^avc1/.test(f.vcodec)) x.codec = 'H.264'; else if (!x.codec && /^vp0?9/.test(f.vcodec)) x.codec = 'VP9'; else if (!x.codec) x.codec = /^av01/.test(f.vcodec) ? 'AV1' : f.vcodec.split('.')[0]; M.set(h, x); }
         return { items: [...M.values()].filter(x => x.h >= 360).sort((a, b) => b.h - a.h), d: j.duration || 0 }; } catch (e) { return { error: 'Não consegui ver as resoluções: ' + e.message }; }
     }
+    case 'ovl_pause_set': data.ovlPause = !!b.on; save(); if (!b.on) ovlResume(); return { ok: true };
     case 'yt_cancel': { const k = String(b.key || ''); ytKill(YT_RUN.get(k)); return { ok: true }; }
     case 'wv_use': { if (!g) return { error: 'Salve o jogo primeiro.' }; const f = String(b.file || ''); if (!f || f.includes('..') || !fs.existsSync(path.join(VIDDIR(), f))) return { error: 'Vídeo não encontrado.' }; g.wallv = f; save(); return { ok: true }; }
     case 'wv_off': if (g) { delete g.wallv; save(); } return { ok: true };
@@ -1554,10 +1555,16 @@ public class RGFG { [DllImport("user32.dll")] public static extern IntPtr GetFor
 [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool on);
 [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
 [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
-[DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h); }
+[DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
+[DllImport("kernel32.dll")] public static extern IntPtr OpenProcess(uint a, bool i, uint pid);
+[DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr h);
+[DllImport("ntdll.dll")] public static extern int NtSuspendProcess(IntPtr h);
+[DllImport("ntdll.dll")] public static extern int NtResumeProcess(IntPtr h); }
 "@
 [void][RGFG]::SetProcessDPIAware()
 while ($true) { $l = [Console]::In.ReadLine(); if ($l -eq $null) { break }
+ if ($l.StartsWith('s ') -or $l.StartsWith('r ')) { $rc = -1; try { $hp = [RGFG]::OpenProcess(0x0800, $false, [uint32]$l.Substring(2)); if ($hp -ne [IntPtr]::Zero) { if ($l[0] -eq 's') { $rc = [RGFG]::NtSuspendProcess($hp) } else { $rc = [RGFG]::NtResumeProcess($hp) }; [void][RGFG]::CloseHandle($hp) } } catch {}
+  [Console]::Out.WriteLine("0|x$rc|0|0|0|0|0"); [Console]::Out.Flush(); continue }
  if ($l.StartsWith('f ')) { $t = [IntPtr][long]$l.Substring(2); $ok = $false
   if ([RGFG]::IsWindow($t)) { $fw = [RGFG]::GetForegroundWindow(); $x = 0; $ft = [RGFG]::GetWindowThreadProcessId($fw, [ref]$x); $ct = [RGFG]::GetCurrentThreadId()
    [void][RGFG]::AttachThreadInput($ct, $ft, $true); [void][RGFG]::BringWindowToTop($t); $ok = [RGFG]::SetForegroundWindow($t); [void][RGFG]::AttachThreadInput($ct, $ft, $false)
@@ -1624,8 +1631,16 @@ async function pinPaint() {
 }
 const ovlVisible = () => !!(ovlWin && !ovlWin.isDestroyed() && ovlWin.isVisible());
 let OVLG = null, OVLPID = 0, OVLBUSY = false, OVLHWND = '';
+// Pausa o jogo (congela o processo) enquanto a sobreposicao esta aberta; volta ao fechar
+let OVLSUSP = 0;
+function fgCmd(line) { fgStart(); if (!FGP) return Promise.resolve(null); return new Promise(r => { const q = { r: x => r(x ? x.name : null), t: setTimeout(() => { const i = FGQ.indexOf(q); if (i >= 0) FGQ.splice(i, 1); r(null); }, 3000) }; FGQ.push(q); try { FGP.stdin.write(line + '\n'); } catch { r(null); } }); }
+async function ovlSuspend() { if (data.ovlPause === false || OVLSUSP || !OVLPID || OVLPID === process.pid) return; const pid = OVLPID; const r = await fgCmd('s ' + pid); if (r === 'x0') OVLSUSP = pid; }
+async function ovlResume() { if (!OVLSUSP) return; const pid = OVLSUSP; OVLSUSP = 0; await fgCmd('r ' + pid); }
+function ovlResumeSync() { if (!OVLSUSP || process.platform !== 'win32') return; const pid = OVLSUSP; OVLSUSP = 0;
+  const ps = `Add-Type -Name N -Namespace R -MemberDefinition '[DllImport("ntdll.dll")] public static extern int NtResumeProcess(IntPtr h); [DllImport("kernel32.dll")] public static extern IntPtr OpenProcess(uint a, bool i, uint p);'; $h=[R.N]::OpenProcess(0x0800,$false,${pid}); if ($h -ne [IntPtr]::Zero) { [void][R.N]::NtResumeProcess($h) }`;
+  try { cp.spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(ps, 'utf16le').toString('base64')], { windowsHide: true, timeout: 8000 }); } catch {} }
 // Fecha a sobreposicao e devolve o controle ao jogo sem precisar clicar
-async function ovlHide() { if (!ovlVisible()) return; ovlAt = Date.now(); await fgFocus(OVLHWND).catch(() => false); if (ovlVisible()) ovlWin.hide(); pinPaint(); }
+async function ovlHide() { if (!ovlVisible()) return; ovlAt = Date.now(); await ovlResume(); await fgFocus(OVLHWND).catch(() => false); if (ovlVisible()) ovlWin.hide(); pinPaint(); }
 async function ovlToggle() {
   if (ovlVisible()) { await ovlHide(); return; }
   if (OVLBUSY) return; OVLBUSY = true;
@@ -1639,7 +1654,8 @@ function ovlShow() {
     ovlWin.setAlwaysOnTop(true, 'screen-saver'); ovlWin.setMenu(null);
     ovlWin.loadFile(path.join(__dirname, 'overlay.html'));
     ovlWin.on('blur', () => { if (Date.now() - ovlAt > 600 && ovlVisible()) { ovlWin.hide(); pinPaint(); } });
-    ovlWin.on('hide', () => setTimeout(pinPaint, 50));
+    ovlWin.on('hide', () => { ovlResume(); setTimeout(pinPaint, 50); });
+    ovlWin.on('show', () => { setTimeout(() => { if (ovlVisible()) ovlSuspend(); }, 150); });
   } else ovlWin.setBounds(d.bounds);
   if (pinWin && !pinWin.isDestroyed()) pinWin.hide();
   const go = () => { ovlAt = Date.now(); ovlWin.show(); ovlWin.focus(); ovlWin.webContents.send('pad', { t: 'ovl_open' }); };
@@ -1681,7 +1697,7 @@ function keysSync() {
   try { globalShortcut.unregisterAll(); } catch {}
   for (const [acc, fn] of want) { let ok = false; try { ok = globalShortcut.register(acc, fn); } catch {} if (!ok) REGFAIL.push(acc); }
 }
-app.on('will-quit', () => { try { globalShortcut.unregisterAll(); } catch {} try { if (FGP) FGP.kill(); } catch {} });
+app.on('will-quit', () => { ovlResumeSync(); try { globalShortcut.unregisterAll(); } catch {} try { if (FGP) FGP.kill(); } catch {} });
 
 function show() { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } }
 if (!app.requestSingleInstanceLock()) app.quit();
