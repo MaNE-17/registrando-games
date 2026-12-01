@@ -6318,21 +6318,36 @@ function profEdit() {
   const P = S.profile || {};
   $('#pf_name').value = P.name || '';
   $('#pf_av').innerHTML = profAv(P, 'pf-av sm');
-  $('#pf_avrm').hidden = !P.avatar;
+  $('#pf_avrm').hidden = $('#pf_avadj').hidden = !P.avatar;
   $('#pf_bn').style.backgroundImage = profBanner() ? `url('${profBanner().replace(/'/g, '%27')}')` : '';
-  $('#pf_bnrm').hidden = !P.banner;
+  $('#pf_bnrm').hidden = $('#pf_bnadj').hidden = !P.banner;
   PFD.showModal();
 }
-async function profImg(kind) {
-  const r = await api('pick_img');
-  if (!r || !r.data) return;
-  const d = await cropOpen(r.data, kind);
-  if (!d) return;
-  const x = await api('profile_img', { kind, data: d });
+// recorta e salva (src = imagem original nova; sem src = reajuste da original que já está salva)
+async function profCrop(kind, src, st, keep) {
+  const r = await cropOpen(src, kind, st);
+  if (!r) return;
+  const x = await api('profile_img', { kind, data: r.data, src: keep ? undefined : src, keep, st: r.st });
   if (x && x.error) return note(x.error);
   await load();
   profEdit();
 }
+async function profImg(kind) {
+  const r = await api('pick_img');
+  if (!r || !r.data) return;
+  profCrop(kind, r.data);
+}
+async function profAdj(kind) {
+  const P = S.profile || {},
+    u = P[kind + 'Src'] || P[kind];
+  if (!u) return;
+  const r = await api('img_b64', { url: u.replace(/\?v=\d+$/, '') });
+  if (!r || !r.data) return note('Não consegui abrir a imagem.');
+  if (P[kind + 'Src']) profCrop(kind, r.data, P[kind + 'St'], true);
+  else profCrop(kind, r.data); // imagem antiga, sem a original: a recortada vira a base
+}
+$('#pf_avadj').onclick = () => profAdj('avatar');
+$('#pf_bnadj').onclick = () => profAdj('banner');
 // ---- Ajustar a foto/banner: arrastar para posicionar e zoom ----
 const CRD = $('#crd'),
   CRK = { avatar: { W: 340, H: 340, OW: 512, OH: 512 }, banner: { W: 720, H: 144, OW: 2560, OH: 512 } };
@@ -6359,7 +6374,8 @@ function crZoom(z, px, py) {
   $('#cr_z').value = z2;
   crDraw();
 }
-function cropOpen(src, kind) {
+// st: posição salva antes ({ z, cx, cy }: zoom e o ponto da imagem, de 0 a 1, que fica no centro do recorte)
+function cropOpen(src, kind, st0) {
   return new Promise(done => {
     const im = new Image();
     im.onload = () => {
@@ -6368,13 +6384,18 @@ function cropOpen(src, kind) {
       CR.s0 = Math.max(k.W / im.width, k.H / im.height);
       CR.x = (k.W - im.width * CR.s0) / 2;
       CR.y = (k.H - im.height * CR.s0) / 2;
+      if (st0 && st0.z) {
+        CR.z = Math.max(1, Math.min(5, st0.z));
+        CR.x = k.W / 2 - st0.cx * im.width * CR.s0 * CR.z;
+        CR.y = k.H / 2 - st0.cy * im.height * CR.s0 * CR.z;
+      }
       const st = $('#cr_st');
       st.style.width = k.W + 'px';
       st.style.height = k.H + 'px';
       st.classList.toggle('round', kind === 'avatar');
       $('#cr_i').src = src;
       $('#cr_t').textContent = kind === 'avatar' ? 'Ajustar foto' : 'Ajustar banner';
-      $('#cr_z').value = 1;
+      $('#cr_z').value = CR.z;
       crDraw();
       CRD.showModal();
     };
@@ -6398,7 +6419,8 @@ function crEnd(ok) {
   const x = cv.getContext('2d');
   x.imageSmoothingQuality = 'high';
   x.drawImage(c.im, c.x * f, c.y * f, c.iw * c.s0 * c.z * f, c.ih * c.s0 * c.z * f);
-  c.done(cv.toDataURL('image/jpeg', 0.92));
+  const sc = c.s0 * c.z;
+  c.done({ data: cv.toDataURL('image/jpeg', 0.92), st: { z: c.z, cx: (c.W / 2 - c.x) / (c.iw * sc), cy: (c.H / 2 - c.y) / (c.ih * sc) } });
 }
 $('#cr_z').oninput = e => CR && crZoom(+e.target.value);
 $('#cr_ok').onclick = () => crEnd(true);
@@ -6488,12 +6510,7 @@ $('#pb_g').onclick = async e => {
     return;
   }
   PBD.close();
-  const d = await cropOpen(r.data, 'banner');
-  if (!d) return;
-  const x = await api('profile_img', { kind: 'banner', data: d });
-  if (x && x.error) return note(x.error);
-  await load();
-  profEdit();
+  profCrop('banner', r.data);
 };
 $('#pf_avrm').onclick = async () => {
   await api('profile_img', { kind: 'avatar' });

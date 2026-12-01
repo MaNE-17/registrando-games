@@ -879,7 +879,15 @@ function profOut() {
   try {
     def = require('os').userInfo().username || '';
   } catch {}
-  return { name: p.name || def || 'Jogador', avatar: url(p.avatar), banner: url(p.banner) };
+  return {
+    name: p.name || def || 'Jogador',
+    avatar: url(p.avatar),
+    banner: url(p.banner),
+    avatarSrc: url(p.avatarSrc),
+    bannerSrc: url(p.bannerSrc),
+    avatarSt: p.avatarSt || null,
+    bannerSt: p.bannerSt || null
+  };
 }
 // ---------- Papéis de parede salvos por jogo (Dados\\wallpapers\\<Jogo>\\...): todo wallpaper escolhido fica guardado para usar de novo ----------
 // o que está em uso continua sendo uma cópia em covers (g.wall); g.wallLib = "Jogo/arquivo.jpg" diz de qual arquivo salvo ele veio
@@ -2727,21 +2735,50 @@ ipcMain.handle('api', async (_e, p, b) => {
       save();
       return { ok: true };
     case 'profile_img': {
-      const k = b.kind === 'banner' ? 'banner' : 'avatar';
-      data.profile = data.profile || {};
-      if (data.profile[k])
-        try {
-          fs.unlinkSync(U(data.profile[k]));
-        } catch {}
-      delete data.profile[k];
-      if (b.data) {
-        const m = /^data:image\/(png|jpe?g|webp);base64,/.exec(String(b.data));
-        if (!m) return { error: 'Imagem inválida.' };
-        const buf = Buffer.from(String(b.data).split(',')[1] || '', 'base64');
-        if (buf.length < 100 || buf.length > 30e6) return { error: 'Imagem inválida ou grande demais.' };
-        fs.mkdirSync(U('perfil'), { recursive: true });
-        data.profile[k] = `perfil/${k}-${Date.now()}.${m[1] === 'png' ? 'png' : m[1] === 'webp' ? 'webp' : 'jpg'}`;
-        fs.writeFileSync(U(data.profile[k]), buf);
+      // guarda a imagem recortada (usada na tela) e a original + posição/zoom, para poder ajustar de novo depois
+      const k = b.kind === 'banner' ? 'banner' : 'avatar',
+        P = (data.profile = data.profile || {}),
+        rm = f => {
+          if (f)
+            try {
+              fs.unlinkSync(U(f));
+            } catch {}
+        },
+        put = (d, name) => {
+          const m = /^data:image\/(png|jpe?g|webp);base64,/.exec(String(d || ''));
+          if (!m) throw new Error('Imagem inválida.');
+          const buf = Buffer.from(String(d).split(',')[1] || '', 'base64');
+          if (buf.length < 100 || buf.length > 30e6) throw new Error('Imagem inválida ou grande demais.');
+          fs.mkdirSync(U('perfil'), { recursive: true });
+          const f = `perfil/${name}-${Date.now()}.${m[1] === 'png' ? 'png' : m[1] === 'webp' ? 'webp' : 'jpg'}`;
+          fs.writeFileSync(U(f), buf);
+          return f;
+        };
+      try {
+        if (!b.data) {
+          rm(P[k]);
+          rm(P[k + 'Src']);
+          delete P[k];
+          delete P[k + 'Src'];
+          delete P[k + 'St'];
+        } else {
+          const nf = put(b.data, k);
+          rm(P[k]);
+          P[k] = nf;
+          if (b.src) {
+            const ns = put(b.src, k + '-orig');
+            rm(P[k + 'Src']);
+            P[k + 'Src'] = ns;
+          } else if (!b.keep) {
+            rm(P[k + 'Src']);
+            delete P[k + 'Src'];
+          }
+          const st = b.st || {};
+          if (P[k + 'Src'] && [st.z, st.cx, st.cy].every(v => Number.isFinite(+v))) P[k + 'St'] = { z: +st.z, cx: +st.cx, cy: +st.cy };
+          else delete P[k + 'St'];
+        }
+      } catch (e) {
+        return { error: e.message };
       }
       save();
       return { ok: true };
