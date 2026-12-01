@@ -5567,3 +5567,27 @@ aside > .ver {
   gap: 10px;
   margin-top: 12px;
 }
+
+/* perfil: Top 5 e Continuar jogando menores, para caber tudo na tela sem rolar */
+#grid.prof .pf-ban {
+  aspect-ratio: auto;
+  height: min(20vw, 26vh);
+  min-height: 170px;
+}
+#grid.prof .t5s {
+  flex-basis: min(var(--w, 150px), 13vh, calc((100% - 4 * var(--gx, 18px)) / 5));
+}
+#grid.prof .t5r {
+  padding-top: 26px;
+}
+#grid.prof .t5s .crown {
+  width: 30px;
+  height: 30px;
+  top: -25px;
+}
+.pf-row .card {
+  flex-basis: min(var(--w, 150px), 13vh);
+}
+#grid.prof > * + * {
+  margin-top: 22px;
+}
