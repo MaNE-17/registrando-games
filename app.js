@@ -3307,30 +3307,49 @@ const BGM = (() => {
   let T = null,
     W = null,
     WT = 0;
+  // volume pelo Web Audio (GainNode): a rampa é calculada a cada amostra, sem os "degraus" de mudar el.volume
+  // de 40 em 40 ms, que davam o estalo/crackle no início da música
+  let AX = null;
+  const ax = () => {
+    if (!AX) AX = new AudioContext({ latencyHint: 'playback' });
+    if (AX.state === 'suspended') AX.resume().catch(() => {});
+    return AX;
+  };
   const ramp = (el, to, ms, done) => {
-    clearInterval(el._rt);
-    const from = el.volume,
-      st = performance.now();
-    if (ms <= 0) {
-      el.volume = Math.max(0, Math.min(1, to));
-      done && done();
+    clearTimeout(el._rt);
+    to = Math.max(0, Math.min(1, to));
+    const g = el._g && el._g.gain;
+    if (!g) {
+      el.volume = to;
+      if (done) el._rt = setTimeout(done, Math.max(0, ms));
       return;
     }
-    el._rt = setInterval(() => {
-      const k = Math.min(1, (performance.now() - st) / ms);
-      el.volume = Math.max(0, Math.min(1, from + (to - from) * k));
-      if (k >= 1) {
-        clearInterval(el._rt);
-        done && done();
-      }
-    }, 40);
+    const t = AX.currentTime;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    if (ms <= 0) g.setValueAtTime(to, t);
+    // curva suave (exponencial) para subir; descida linear até o zero
+    else if (to > g.value) g.setTargetAtTime(to, t, ms / 1000 / 4);
+    else g.linearRampToValueAtTime(to, t + ms / 1000);
+    if (done) el._rt = setTimeout(done, Math.max(0, ms) + 30);
   };
   const lvl = tr => Math.pow((bgmMaster() / 100) * tr.v, 1.6);
   const mk = src => {
     const a = new Audio();
     a.preload = 'auto';
     a.src = src;
-    a.volume = 0;
+    try {
+      const c = ax(),
+        g = c.createGain();
+      g.gain.value = 0;
+      a._s = c.createMediaElementSource(a);
+      a._s.connect(g);
+      g.connect(c.destination);
+      a._g = g;
+      a.volume = 1;
+    } catch {
+      a.volume = 0;
+    }
     return a;
   };
   function tick(tr) {
@@ -3342,7 +3361,7 @@ const BGM = (() => {
       tr.x = 1;
       const n = tr.els[tr.i ^ 1];
       n.currentTime = 0;
-      n.volume = 0;
+      ramp(n, 0, 0);
       n.play().catch(() => {});
       ramp(n, lvl(tr), xf * 1000);
       ramp(a, 0, xf * 1000, () => {
@@ -3378,6 +3397,10 @@ const BGM = (() => {
         e.removeAttribute('src');
         try {
           e.load();
+        } catch {}
+        try {
+          e._s && e._s.disconnect();
+          e._g && e._g.disconnect();
         } catch {}
       };
       if (!e.paused) ramp(e, 0, ms, end);
