@@ -184,7 +184,7 @@ function detStep(d){const L=(BP.det.list||[]).filter(id=>S.games.some(x=>x.id===
  const g=detGame();BP.det.f=Math.min(BP.det.f,detBtns(g||{}).length-1);detRender();bpFoot();const r=bq('.dt-r');if(r)r.scrollTop=0}
 function detGame(){return S.games.find(x=>x.id===BP.det.g)}
 function detBtns(g){const a=bpAct(g),b=[{k:'a',n:a[1],ic:a[2],cls:'pri a-'+a[0]},{k:'fav',n:g.fav?'Favorito':'Favoritar',ic:g.fav?BPI.favOn:BPI.fav,cls:g.fav?'on':''},{k:'shots',n:'Capturas',ic:BPI.cam,cls:''}];
- if((g.review||'').trim())b.push({k:'rev',n:'Ler review',ic:BPI.book,cls:''});b.push({k:'edit',n:'Editar',ic:BPI.edit,cls:''});return b}
+ b.push({k:'edit',n:'Editar',ic:BPI.edit,cls:''});if((g.review||'').trim())b.push({k:'rev',n:'Ler review',ic:BPI.book,cls:''});return b}
 function detRender(){const g=detGame(),el=bq('#bps-det');if(!g){bpBack();return}
  const t=secs(g),lg=logoSrc(g)&&!g.logoHide?logoSrc(g):'',rp=(g.replays||[]).length,btn=detBtns(g);BP.det.f=Math.min(BP.det.f,btn.length-1);
  const row=(k,v)=>v?`<div class="dr"><span>${k}</span><b>${v}</b></div>`:'';

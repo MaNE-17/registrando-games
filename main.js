@@ -1323,16 +1323,22 @@ function shotsList(id) {
   out.sort((a, b) => b.st.mtimeMs - a.st.mtimeMs);
   return { dir: root, items: out.slice(0, 3000).map(x => ({ f: x.f, url: pathToFileURL(x.f).href + '?v=' + Math.round(x.st.mtimeMs), thumb: shotThumb(x.f, x.st) || pathToFileURL(x.f).href, t: Math.round(x.st.mtimeMs / 1000), gid: x.gid, game: x.game, name: path.basename(x.f) })) };
 }
-async function capture(fromUi, fg) {
+// Tira a imagem da tela (rapido); salvar/redimensionar vem depois
+async function grabScreen(d) {
+  const sz = { width: Math.round(d.size.width * d.scaleFactor), height: Math.round(d.size.height * d.scaleFactor) };
+  const src = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: sz });
+  const s = src.find(x => String(x.display_id) === String(d.id)) || src[0];
+  return s && !s.thumbnail.isEmpty() ? s.thumbnail : null;
+}
+async function capture(fromUi, fg, pre) {
   if (SHOTBUSY) return { error: 'Aguarde a captura anterior.' }; SHOTBUSY = true;
   try {
     const pv = pinWin && !pinWin.isDestroyed() && pinWin.isVisible(); if (pv) { pinWin.hide(); await new Promise(r => setTimeout(r, 120)); }
     const d = (fg && fg.disp) || (fromUi ? screen.getPrimaryDisplay() : screen.getDisplayNearestPoint(screen.getCursorScreenPoint()));
-    const sz = { width: Math.round(d.size.width * d.scaleFactor), height: Math.round(d.size.height * d.scaleFactor) };
-    const src = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: sz });
+    const img = pre && pre.d.id === d.id && pre.img ? pre.img : await grabScreen(d);
     if (pv) pinWin.showInactive();
-    const s = src.find(x => String(x.display_id) === String(d.id)) || src[0];
-    if (!s || s.thumbnail.isEmpty()) throw new Error('A captura veio vazia.');
+    const s = { thumbnail: img };
+    if (!img || img.isEmpty()) throw new Error('A captura veio vazia.');
     const g = fg ? fg.g : fromUi ? (data.games.find(x => x.id === OVLG) || shotGame()) : shotGame(), dir = shotDir(g); fs.mkdirSync(dir, { recursive: true });
     const z = n => String(n).padStart(2, '0'), t = new Date(), stamp = `${t.getFullYear()}-${z(t.getMonth() + 1)}-${z(t.getDate())} ${z(t.getHours())}-${z(t.getMinutes())}-${z(t.getSeconds())}`;
     const base = (g ? fsafe(g.name) : 'Captura') + ' ' + stamp; let f = path.join(dir, base + '.png'), i = 2;
@@ -1472,7 +1478,16 @@ function padCombo(m) {
   return false;
 }
 // Atalho de captura: so tira o print se um jogo estiver em primeiro plano
-async function shotKey() { const r = await fgGame(true).catch(() => null); if (r) capture(false, r); }
+// Atalho de captura: a foto e tirada NA HORA do aperto (em paralelo com a checagem do jogo na frente);
+// se nao for um jogo, a foto e descartada.
+async function shotKey() {
+  if (SHOTBUSY) return;
+  let d0; try { d0 = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()); } catch {}
+  const pre = d0 ? grabScreen(d0).then(img => ({ d: d0, img })).catch(() => null) : Promise.resolve(null);
+  const r = await fgGame(true).catch(() => null);
+  const p = await pre;
+  if (r) capture(false, r, p);
+}
 function keysSync() {
   if (!app.isReady()) return;
   const k = keysAll(), on = running.size > 0 || !!data.keyAlways || ovlVisible() || !!(LASTPLAY && Date.now() - LASTPLAY.t < 12 * 3600e3);
@@ -1516,6 +1531,8 @@ app.whenReady().then(() => {
   tray.on('click', show);
   setInterval(track, 5000);
   padStart(); keysSync(); setTimeout(fgStart, 4000);
+  // aquece a captura de tela (a primeira chamada costuma ser lenta)
+  setTimeout(() => { desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 8, height: 8 } }).catch(() => {}); }, 6000);
   scanSteam(); setInterval(scanSteam, 60000); setInterval(launcherInstCheck, 90000);
 
   fillInfo();
