@@ -6385,6 +6385,69 @@ CRD.addEventListener('close', () => CR && crEnd(false));
 }
 $('#pf_avpc').onclick = () => profImg('avatar');
 $('#pf_bnpc').onclick = () => profImg('banner');
+// banner a partir das artes "hero" do SteamGridDB (busca por qualquer jogo)
+const PBD = $('#pbd');
+let PB = { page: 0, more: false, gen: 0 };
+async function pbLoad(page) {
+  const q = $('#pb_q').value.trim();
+  if (!q) return;
+  const gen = ++PB.gen;
+  PB.page = page;
+  $('#pb_i').textContent = 'Buscando…';
+  $('#pb_g').innerHTML = '';
+  $('#pb_prev').disabled = $('#pb_next').disabled = true;
+  const r = await api('sgdb', { id: 'novo', q, page, kind: 'hero' });
+  if (gen !== PB.gen) return;
+  if (r.error) {
+    $('#pb_i').textContent = r.error;
+    return;
+  }
+  const it = r.items || [];
+  PB.more = !!r.more;
+  $('#pb_i').textContent = it.length
+    ? 'Clique na imagem para usar como banner. Depois você ajusta a posição e o zoom.'
+    : 'Nada encontrado. Tente o nome em inglês.';
+  $('#pb_g').innerHTML = it.map(x => `<img src="${esc(x.thumb)}" data-u="${esc(x.url)}" loading="lazy" alt="" tabindex="0">`).join('');
+  $('#pb_p').textContent = 'Página ' + (page + 1) + (r.pages ? ' de ' + r.pages : '');
+  $('#pb_prev').disabled = page === 0;
+  $('#pb_next').disabled = !PB.more;
+}
+$('#pf_bnsg').onclick = () => {
+  if (!$('#pb_q').value.trim()) {
+    const g = S.games.find(x => x.id === top5()[0]);
+    $('#pb_q').value = g ? g.sgname || g.name : '';
+  }
+  PBD.showModal();
+  $('#pb_q').focus();
+  $('#pb_q').select();
+  if ($('#pb_q').value.trim() && !$('#pb_g').children.length) pbLoad(0);
+};
+$('#pb_go').onclick = () => pbLoad(0);
+$('#pb_q').onkeydown = e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    pbLoad(0);
+  }
+};
+$('#pb_prev').onclick = () => pbLoad(Math.max(0, PB.page - 1));
+$('#pb_next').onclick = () => pbLoad(PB.page + 1);
+$('#pb_g').onclick = async e => {
+  const i = e.target.closest('img[data-u]');
+  if (!i) return;
+  $('#pb_i').textContent = 'Baixando a imagem…';
+  const r = await api('img_b64', { url: i.dataset.u });
+  if (!r || !r.data) {
+    $('#pb_i').textContent = 'Não consegui baixar essa imagem. Tente outra.';
+    return;
+  }
+  PBD.close();
+  const d = await cropOpen(r.data, 'banner');
+  if (!d) return;
+  const x = await api('profile_img', { kind: 'banner', data: d });
+  if (x && x.error) return note(x.error);
+  await load();
+  profEdit();
+};
 $('#pf_avrm').onclick = async () => {
   await api('profile_img', { kind: 'avatar' });
   await load();

@@ -5524,3 +5524,46 @@ aside > .ver {
   opacity: 0.8;
   white-space: nowrap;
 }
+
+/* banner do SteamGridDB */
+#pbd {
+  width: min(1100px, 96vw);
+}
+.pbq {
+  display: flex;
+  gap: 10px;
+}
+.pbq input {
+  flex: 1;
+}
+.pbi {
+  margin: 10px 0;
+  font-size: 13px;
+}
+.pbg {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+  max-height: 62vh;
+  overflow: auto;
+  padding: 2px;
+}
+.pbg img {
+  width: 100%;
+  aspect-ratio: 96/31;
+  object-fit: cover;
+  border-radius: 8px;
+  cursor: pointer;
+  background: var(--ln);
+}
+.pbg img:hover,
+.pbg img:focus-visible {
+  outline: 2px solid var(--ac);
+}
+.pbn {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
