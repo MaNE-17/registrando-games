@@ -2781,6 +2781,18 @@ $('#g_ipv').onclick = () => {
   const m = $('#g_intro').value;
   window.rgIntro && rgIntro(m === 'off' ? 'def' : m);
 };
+const bpStart = () => {
+  try {
+    return localStorage.getItem('bpStart') === '1';
+  } catch {
+    return false;
+  }
+};
+$('#g_bp').onchange = () => {
+  try {
+    localStorage.setItem('bpStart', $('#g_bp').checked ? '1' : '0');
+  } catch {}
+};
 $('#g_auto').onchange = () => api('auto_refresh_set', { on: $('#g_auto').checked }).then(load);
 $('#u_notif').onchange = () => api('upd_notify_set', { on: $('#u_notif').checked }).then(load);
 $('#g_start').onchange = $('#g_min').onchange = () => api('startup_set', { on: $('#g_start').checked, min: $('#g_min').checked });
@@ -4747,6 +4759,7 @@ function cfg() {
   $('#g_min').checked = c.startMin !== false;
   $('#u_notif').checked = c.updNotify !== false;
   $('#g_auto').checked = c.autoRefresh !== false;
+  $('#g_bp').checked = bpStart();
   C.showModal();
 }
 const saveCfg = () =>
@@ -7325,6 +7338,8 @@ dcv.addEventListener('drop', async e => {
 $('#sort').onchange = render;
 load().then(() => {
   if (S.config.autoRefresh !== false && !(S.refreshing || S.pending)) refreshAll();
+  // "Abrir direto no Big Picture": entra no BP com a intro (se o app não abriu escondido na bandeja)
+  if (bpStart() && !document.hidden && typeof bpSet === 'function') bpSet(true);
 });
 setTimeout(load, 2500);
 setInterval(() => {
