@@ -603,3 +603,14 @@ body.bpon>header,body.bpon>.shell{visibility:hidden}
 body.padnav:not(.bpon) :focus,body.padnav:not(.bpon) :focus-visible{outline:none!important}
 /* com o controle, o mouse parado em cima de algo não fica marcado */
 body.padnav:not(.bpon) .shell *,body.padnav:not(.bpon) header *{pointer-events:none!important}body.padnav:not(.bpon){cursor:none}
+
+/* wallpaper animado (BP) */
+.bo-wvo .wvb2{padding:1.4vh 3vh 1.6vh;border-top:1px solid rgba(255,255,255,.08);border-bottom:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03)}
+.bo-wvo .wvt{display:block;font-size:1.5vh;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin-bottom:1vh}
+.bo-wvo .wvs2{display:flex;gap:1.4vh;overflow-x:auto;padding:.6vh .4vh;scroll-behavior:smooth}
+.bo-wvo .wvi{position:relative;flex:0 0 24vh;border-radius:1vh;overflow:hidden;background:#1b2130;outline:.35vh solid transparent;outline-offset:.2vh;cursor:pointer;transition:outline-color .15s,transform .15s}
+.bo-wvo .wvi video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#000}
+.bo-wvo .wvi b{display:block;padding:.7vh 1vh;font-size:1.5vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bo-wvo .wvi i{position:absolute;top:.7vh;left:.7vh;background:var(--bpa);color:#fff;font-style:normal;font-size:1.3vh;font-weight:800;padding:.3vh .8vh;border-radius:.6vh}
+.bo-wvo .wvi.f{outline-color:var(--bpa);transform:scale(1.04)}.bo-wvo .wvi.use{box-shadow:0 0 0 .2vh var(--bpa)}
+.bo-wvo .wve{font-size:1.7vh;opacity:.6;padding:1vh 0}

@@ -250,6 +250,34 @@ function bgmGet(id) {
   BGM_DL.set(id, p); p.then(() => BGM_DL.delete(id), () => BGM_DL.delete(id));
   return p;
 }
+// ---------- Wallpaper animado: vídeos por pasta de jogo (Dados\videos\<Jogo>\...), vários por jogo; g.wallv = "Jogo/arquivo.mp4" ----------
+const VIDDIR = () => U('videos');
+const VEXT = /\.(mp4|m4v|webm|mkv|mov|ogv)$/i;
+const wvDir = g => { if (!g.wvDir) g.wvDir = bgmCl(g.name) || ('Jogo ' + g.id); return g.wvDir; };
+const wvProg = (msg, pct, vid) => { try { if (win && !win.isDestroyed()) win.webContents.send('pad', { t: 'wv_prog', msg, pct, vid }); } catch {} };
+function wvList(g) { const out = [], dirs = new Set([wvDir(g)]); if (g.wallv && g.wallv.includes('/')) dirs.add(g.wallv.split('/')[0]);
+  for (const d of dirs) { let L = []; try { L = fs.readdirSync(path.join(VIDDIR(), d)); } catch {} for (const n of L) { if (!VEXT.test(n)) continue; const f = path.join(VIDDIR(), d, n); let st; try { st = fs.statSync(f); } catch { continue; } const m = /\[([\w-]{6,20})\]\.\w+$/.exec(n);
+    out.push({ file: d + '/' + n, name: n.replace(/\s*\[[\w-]{6,20}\](?=\.\w+$)/, '').replace(VEXT, ''), size: st.size, t: st.mtimeMs, vid: m ? m[1] : '', url: pathToFileURL(f).href }); } }
+  return out.sort((a, b) => b.t - a.t); }
+function wvMig() { let ch = false; for (const g of data.games || []) if (g.wallv && !g.wallv.includes('/')) { try { const a = path.join(COVERS(), g.wallv); if (!fs.existsSync(a)) continue; const d = wvDir(g); fs.mkdirSync(path.join(VIDDIR(), d), { recursive: true }); let n = 'Vídeo' + path.extname(g.wallv), i = 2; while (fs.existsSync(path.join(VIDDIR(), d, n))) n = `Vídeo (${i++})${path.extname(g.wallv)}`; fs.renameSync(a, path.join(VIDDIR(), d, n)); g.wallv = d + '/' + n; ch = true; } catch {} } if (ch) save(); }
+const WV_DL = new Map();
+function wvGet(g, id, title) {
+  if (WV_DL.has(id)) return WV_DL.get(id);
+  const p = (async () => {
+    const d = wvDir(g), dir = path.join(VIDDIR(), d); fs.mkdirSync(dir, { recursive: true });
+    const have = () => fs.readdirSync(dir).find(n => n.includes('[' + id + ']') && VEXT.test(n));
+    let h = have(); if (h) return d + '/' + h;
+    const base = (bgmCl(title) || 'Vídeo').slice(0, 70) + ' [' + id + ']';
+    wvProg('Baixando o vídeo…', 0, id);
+    // so a imagem (o wallpaper toca mudo): H.264 até 1080p de preferência, que o Windows decodifica na placa de vídeo
+    await ytRun(['-f', 'bv*[vcodec^=avc1][height<=1080][fps<=60]/bv*[vcodec^=vp9][height<=1080]/bv*[vcodec^=vp09][height<=1080]/bv*[height<=1080][vcodec!^=av01]/b[height<=1080]/b', '-o', path.join(dir, base + '.%(ext)s'), '--newline', '--progress-template', 'download:RGP %(progress.downloaded_bytes)s %(progress.total_bytes,progress.total_bytes_estimate)s', 'https://www.youtube.com/watch?v=' + id],
+      l => { const m = /RGP\s+(\d+)\s+([\d.]+)/.exec(l); if (m && +m[2] > 0) wvProg('Baixando o vídeo…', Math.min(100, Math.round(+m[1] / +m[2] * 100)), id); }, 1800000);
+    h = have(); if (!h) throw new Error('O download não gerou o arquivo de vídeo.');
+    wvProg('', 100, id); save(); return d + '/' + h;
+  })();
+  WV_DL.set(id, p); p.then(() => WV_DL.delete(id), () => WV_DL.delete(id));
+  return p;
+}
 app.whenReady().then(() => { try { const dir = BGM_TMP(); for (const n of fs.readdirSync(dir)) { const f = path.join(dir, n); if (Date.now() - fs.statSync(f).mtimeMs > 864e5) fs.unlinkSync(f); } } catch {} });
 const rmSq = g => { if (g.sq) try { fs.unlinkSync(path.join(COVERS(), g.sq)); } catch {} g.sq = ''; };
 const rmCover = g => { if (g.cover) try { fs.unlinkSync(path.join(COVERS(), g.cover)); } catch {} g.cover = ''; };
@@ -877,7 +905,7 @@ ipcMain.handle('api', async (_e, p, b) => {
     case 'grp_link': { const a = data.games.find(x => x.id === b.id), w = data.games.find(x => x.id === b.with); if (!a || !w || a === w) return { error: 'Jogo não encontrado.' };
       data.grpNo = (data.grpNo || []).filter(i => i !== a.id && i !== w.id); data.grpLink = data.grpLink || {}; data.grpLink[a.id] = 'id:' + w.id; grpSync(w.id); save(); return { ok: true }; }
     case 'grp_split': { const a = data.games.find(x => x.id === b.id); if (!a) return {}; if (data.grpLink) delete data.grpLink[a.id]; data.grpNo = [...new Set([...(data.grpNo || []), a.id])]; save(); return { ok: true }; }
-    case 'state': return { grpOn: data.grpOn !== false, grp: grpMap(), version: app.getVersion(), musicDir: MUSDIR(), games: data.games, lists: data.lists, running: [...running], inst: data.games.filter(g => (g.appid && steamApps.has(g.appid)) || (g.lkey && launcherInst.has(g.lkey))).map(g => g.id), coversDir: COVERS(), updNew: data.updNotify === false ? null : UPDNEW, top5: (data.top5 || []).filter(id => data.games.some(g => g.id === id)).slice(0, 5),
+    case 'state': return { grpOn: data.grpOn !== false, grp: grpMap(), version: app.getVersion(), musicDir: MUSDIR(), videoDir: VIDDIR(), games: data.games, lists: data.lists, running: [...running], inst: data.games.filter(g => (g.appid && steamApps.has(g.appid)) || (g.lkey && launcherInst.has(g.lkey))).map(g => g.id), coversDir: COVERS(), updNew: data.updNotify === false ? null : UPDNEW, top5: (data.top5 || []).filter(id => data.games.some(g => g.id === id)).slice(0, 5),
       config: { intro: data.introMode || 'def', introUrl: data.introFile && fs.existsSync(U(data.introFile)) ? pathToFileURL(U(data.introFile)).href : '', introName: data.introName || '', stNames: data.stNames || {}, updNotify: data.updNotify !== false, autoRefresh: data.autoRefresh !== false, key: data.config.key || '', steamid: data.config.steamid || '', sgdb: data.config.sgdb || '', fam: data.config.fam || '', famOn: !!data.config.famOn, gh: data.config.gh || '', emus: data.emus || [], emuBusy, startup: (() => { try { return !!app.getLoginItemSettings({ args: ['--startup'] }).openAtLogin; } catch { return false; } })(), startMin: data.startMin !== false, ghRepo: data.config.ghRepo || '' }, dataDir: app.getPath('userData'), platforms: data.platforms || [], plHidden: data.plHidden || [], gHidden: data.gHidden || [], sidePlats: data.sidePlats || LCH.SIDE_DEF, sideCons: data.sideCons || [], plNames: data.plNames || {}, keys: keysAll(), padKeys: padKeysAll(), keyAlways: !!data.keyAlways, shotSnd: data.shotSnd || '', shotVol: data.shotVol ?? 80, shotsDir: SHOTS(), plIcons: data.plIcons || {}, exclP: data.exclP || [], gExtra: data.gExtra || [], pending: busy ? data.games.filter(needInfo).length : 0, refreshing, msg };
     case 'save': {
       let x = g;
@@ -1143,7 +1171,7 @@ ipcMain.handle('api', async (_e, p, b) => {
     case 'wall_video': {
       // papel de parede animado (video em loop). Formatos que o Chromium toca: MP4/M4V/MOV (H.264), WebM, MKV (VP9/H.264), OGV
       if (!g) return { error: 'Salve o jogo primeiro.' };
-      if (b.clear) { if (g.wallv) { try { fs.unlinkSync(path.join(COVERS(), g.wallv)); } catch {} delete g.wallv; save(); } return { ok: true }; }
+      if (b.clear) { if (g.wallv) { delete g.wallv; save(); } return { ok: true }; }
       const r = await dialog.showOpenDialog(win, { title: 'Escolher vídeo para o papel de parede', properties: ['openFile'], filters: [{ name: 'Vídeos', extensions: ['mp4', 'm4v', 'webm', 'mkv', 'mov', 'ogv', 'ogg'] }, { name: 'Todos os arquivos', extensions: ['*'] }] });
       if (r.canceled || !r.filePaths[0]) return { canceled: true };
       const src = r.filePaths[0], ext = (path.extname(src) || '.mp4').toLowerCase().slice(0, 6), nm = `${g.id}-wv-${Date.now()}${ext}`;
@@ -1209,6 +1237,24 @@ ipcMain.handle('api', async (_e, p, b) => {
       try { fs.copyFileSync(src, path.join(MUSDIR(), nm)); } catch (e) { return { error: 'Não consegui copiar: ' + e.message }; } g.bgm = nm; g.bgmName = path.basename(src, path.extname(src)); save(); return { ok: true };
     }
     case 'bgm_vol': if (g) { g.bgmVol = Math.max(0, Math.min(100, Math.round(+b.v || 0))); save(); } return { ok: true };
+    case 'wv_list': if (!g) return { items: [] }; { const it = wvList(g); return { items: it, cur: g.wallv || '', dir: wvDir(g) }; }
+    case 'wv_get': {
+      if (!g) return { error: 'Salve o jogo primeiro.' }; const id = String(b.vid || ''); if (!/^[\w-]{6,20}$/.test(id)) return { error: 'Vídeo inválido.' };
+      try { const f = await wvGet(g, id, b.name); return { ok: true, file: f }; } catch (e) { wvProg('', -1, id); return { error: 'Não consegui baixar: ' + e.message }; }
+    }
+    case 'wv_use': { if (!g) return { error: 'Salve o jogo primeiro.' }; const f = String(b.file || ''); if (!f || f.includes('..') || !fs.existsSync(path.join(VIDDIR(), f))) return { error: 'Vídeo não encontrado.' }; rmWall(g); g.wallv = f; save(); return { ok: true }; }
+    case 'wv_off': if (g) { delete g.wallv; save(); } return { ok: true };
+    case 'wv_del': { if (!g) return { ok: false }; const f = String(b.file || ''); if (!f || f.includes('..')) return { ok: false }; try { fs.unlinkSync(path.join(VIDDIR(), f)); } catch (e) { return { error: 'Não consegui apagar: ' + e.message }; } for (const x of data.games) if (x.wallv === f) delete x.wallv; save(); return { ok: true }; }
+    case 'wv_pick': {
+      if (!g) return { error: 'Salve o jogo primeiro.' };
+      const r = await dialog.showOpenDialog(win, { title: 'Escolher vídeo para o papel de parede', properties: ['openFile'], filters: [{ name: 'Vídeos', extensions: ['mp4', 'm4v', 'webm', 'mkv', 'mov', 'ogv'] }, { name: 'Todos os arquivos', extensions: ['*'] }] });
+      if (r.canceled || !r.filePaths[0]) return { canceled: true };
+      const src = r.filePaths[0], d = wvDir(g), ext = (path.extname(src) || '.mp4').toLowerCase().slice(0, 6), base = bgmCl(path.basename(src, path.extname(src))) || 'Vídeo'; fs.mkdirSync(path.join(VIDDIR(), d), { recursive: true });
+      let n = base + ext, i = 2; while (fs.existsSync(path.join(VIDDIR(), d, n))) n = `${base} (${i++})${ext}`;
+      try { fs.copyFileSync(src, path.join(VIDDIR(), d, n)); } catch (e) { return { error: 'Não consegui copiar o vídeo: ' + e.message }; }
+      save(); return { ok: true, file: d + '/' + n };
+    }
+    case 'wv_folder': { if (!g) return { ok: false }; const dir = path.join(VIDDIR(), wvDir(g)); fs.mkdirSync(dir, { recursive: true }); save(); shell.openPath(dir); return { ok: true }; }
     case 'bgm_folder': { fs.mkdirSync(MUSDIR(), { recursive: true }); const f = g && g.bgm && path.join(MUSDIR(), g.bgm); if (f && fs.existsSync(f)) shell.showItemInFolder(f); else shell.openPath(MUSDIR()); return { ok: true }; }
     case 'intro_set': { const m = ['def', 'off', 'custom'].includes(b.mode) ? b.mode : 'def'; if (m === 'custom' && !(data.introFile && fs.existsSync(U(data.introFile)))) return { error: 'Escolha um vídeo primeiro.' }; data.introMode = m; save(); return { ok: true }; }
     case 'intro_pick': {
@@ -1627,7 +1673,7 @@ function show() { if (win) { if (win.isMinimized()) win.restore(); win.show(); w
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', show);
 app.whenReady().then(() => {
-  load(); bgmMig();
+  load(); bgmMig(); wvMig();
   win = new BrowserWindow({ width: 1240, height: 800, ...winStBounds(), minWidth: 760, minHeight: 520, title: 'Registrando Games',
     icon: path.join(__dirname, 'icon.png'), autoHideMenuBar: true, show: false,
     // Barra de titulo integrada ao layout: os botoes minimizar/maximizar/fechar ficam por cima do cabecalho do app
