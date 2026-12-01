@@ -131,11 +131,11 @@ aside{display:flex;flex-direction:column}#side{flex:1;display:flex;flex-directio
 .lb{display:flex;align-items:center;gap:9px;font-style:normal}
 .it{transition:background .15s,color .15s}.it:hover{background:color-mix(in srgb,var(--ac) 14%,var(--sf));color:var(--ac)}.it.on:hover{color:var(--ac)}.it:hover span{color:inherit}
 .card{transition:transform .28s cubic-bezier(.2,.8,.2,1)}.card:hover{transform:translateY(-8px)}
-.rfx .card:hover{transform:perspective(900px) translateY(-8px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
 .rfx .card .cv{position:relative;overflow:hidden}
-.rfx .card .cv::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .3s;mix-blend-mode:screen;border-radius:inherit;
- background:radial-gradient(circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.30),rgba(255,255,255,.07) 38%,transparent 62%),linear-gradient(115deg,transparent 30%,rgba(255,255,255,.10) 46%,transparent 58%)}
-.rfx .card:hover .cv::after{opacity:1}
+.rfx .card .cv::after{content:"";position:absolute;inset:-2px;z-index:1;pointer-events:none;opacity:0;border-radius:inherit;
+ background:linear-gradient(150deg,rgba(255,255,255,.34) 0%,rgba(255,255,255,.16) 22%,rgba(255,255,255,.05) 40%,transparent 52%);
+ transform:translate(-35%,-55%);transition:opacity .25s ease,transform .5s cubic-bezier(.2,.8,.2,1)}
+.rfx .card:hover .cv::after{opacity:1;transform:none}
 .t5s .card:hover{transform:none!important}
 .card .cv{transition:box-shadow .2s}.card:hover .cv,.li:hover .cv,.ai:not(.dim):hover .cv{box-shadow:0 16px 30px -8px #000a}
 .cbord .card:hover .cv,.cbord .li:hover .cv,.cbord .ai:not(.dim):hover .cv{box-shadow:0 0 0 2px var(--acb),0 10px 34px color-mix(in srgb,var(--ac) 55%,transparent)}
@@ -1202,10 +1202,7 @@ let CBD=false,RFX=true;try{CBD=localStorage.getItem('cbord')==='1';RFX=localStor
 function paintCv(){document.body.classList.toggle('cbord',CBD);document.body.classList.toggle('rfx',RFX);$('#cbord').checked=CBD;$('#rfxc').checked=RFX}
 $('#cbord').onchange=()=>{CBD=$('#cbord').checked;try{localStorage.setItem('cbord',CBD?'1':'0')}catch{}paintCv()};
 $('#rfxc').onchange=()=>{RFX=$('#rfxc').checked;try{localStorage.setItem('rfx',RFX?'1':'0')}catch{}paintCv()};paintCv();
-{let rq=0,ev=null;const tilt=()=>{rq=0;const e=ev,c=e&&e.target.closest&&e.target.closest('#grid .card');if(!c||!RFX)return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
- c.style.setProperty('--mx',(x*100).toFixed(1)+'%');c.style.setProperty('--my',(y*100).toFixed(1)+'%');c.style.setProperty('--rx',((.5-y)*7).toFixed(2)+'deg');c.style.setProperty('--ry',((x-.5)*7).toFixed(2)+'deg')};
- $('#grid').addEventListener('mousemove',e=>{ev=e;if(!rq)rq=requestAnimationFrame(tilt)},{passive:true});
- $('#grid').addEventListener('mouseout',e=>{const c=e.target.closest&&e.target.closest('.card');if(c&&!c.contains(e.relatedTarget)){c.style.removeProperty('--rx');c.style.removeProperty('--ry')}})}
+
 function paintBold(){document.body.classList.toggle('bold',BOLD);$('#bold').checked=BOLD}
 $('#bold').onchange=()=>{BOLD=$('#bold').checked;try{localStorage.setItem('bold',BOLD?'1':'0')}catch{}paintBold()};paintBold();
 $('#f_pbtn').onclick=e=>{e.stopPropagation();$('#f_pl').hidden?plOpen():$('#f_pl').hidden=true};
