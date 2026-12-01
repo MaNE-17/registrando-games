@@ -179,11 +179,20 @@ function save() { const f = U('backlog_data.json'); fs.writeFileSync(f + '.tmp',
 const rmLogo = g => { if (g.logo) try { fs.unlinkSync(path.join(COVERS(), g.logo)); } catch {} g.logo = ''; };
 const rmWall = g => { if (g.wall) try { fs.unlinkSync(path.join(COVERS(), g.wall)); } catch {} g.wall = ''; };
 const MUSDIR = () => U('musicas');
-const rmBgm = g => { if (g.bgm) { if (!data.games.some(x => x !== g && x.bgm === g.bgm)) try { fs.unlinkSync(path.join(MUSDIR(), g.bgm)); } catch {} } delete g.bgm; delete g.bgmName; delete g.bgmVid; };
+const rmBgm = g => { if (g.bgm) { if (!data.games.some(x => x !== g && x.bgm === g.bgm)) try { const f = path.join(MUSDIR(), g.bgm); fs.unlinkSync(f); const d = path.dirname(f); if (d !== MUSDIR() && !fs.readdirSync(d).length) fs.rmdirSync(d); } catch {} } delete g.bgm; delete g.bgmName; delete g.bgmVid; };
 // nome legivel na pasta de musicas: "Jogo - Titulo.ext" (sem caracteres que quebram caminho/URL)
-const bgmFile = (g, title, ext) => { const cl = t => String(t || '').replace(/[<>:"/\\|?*#%&{}\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 80); fs.mkdirSync(MUSDIR(), { recursive: true });
-  const base = (cl(g.name) || 'Jogo') + (cl(title) ? ' - ' + cl(title) : ''); let n = base + ext, i = 2; while (fs.existsSync(path.join(MUSDIR(), n))) n = `${base} (${i++})${ext}`; return n; };
-function bgmMig() { for (const g of data.games || []) if (g.bgm) { const a = path.join(COVERS(), g.bgm), b = path.join(MUSDIR(), g.bgm); try { if (!fs.existsSync(b) && fs.existsSync(a)) { fs.mkdirSync(MUSDIR(), { recursive: true }); fs.renameSync(a, b); } } catch {} } }
+// musicas ficam numa pasta por jogo: Dados\musicas\<Jogo>\<Titulo>.ext  (g.bgm = "Jogo/Titulo.ext")
+const bgmCl = t => String(t || '').replace(/[<>:"/\\|?*#%&{}\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 80);
+const bgmFile = (g, title, ext) => { const dir = bgmCl(g.name) || 'Jogo'; fs.mkdirSync(path.join(MUSDIR(), dir), { recursive: true });
+  const base = bgmCl(title) || 'Música'; let n = base + ext, i = 2; while (fs.existsSync(path.join(MUSDIR(), dir, n))) n = `${base} (${i++})${ext}`; return dir + '/' + n; };
+function bgmMig() { let ch = false;
+  for (const g of data.games || []) if (g.bgm) { try {
+    const a = path.join(COVERS(), g.bgm), b = path.join(MUSDIR(), g.bgm); if (!fs.existsSync(b) && fs.existsSync(a)) { fs.mkdirSync(MUSDIR(), { recursive: true }); fs.renameSync(a, b); }
+    if (!/[\/\\]/.test(g.bgm) && fs.existsSync(b)) { // versao antiga: arquivo solto "Jogo - Titulo.ext" -> pasta do jogo
+      const ext = path.extname(g.bgm), dir = bgmCl(g.name) || 'Jogo', pre = dir + ' - '; let t = path.basename(g.bgm, ext); if (t.startsWith(pre)) t = t.slice(pre.length);
+      const nm = bgmFile(g, t, ext); fs.renameSync(b, path.join(MUSDIR(), nm)); for (const x of data.games) if (x.bgm === g.bgm && x !== g) x.bgm = nm; g.bgm = nm; ch = true; }
+  } catch {} }
+  if (ch) save(); }
 // ---------- Musica de fundo (YouTube via yt-dlp, baixado na primeira vez) ----------
 const YTDLP = () => U(path.join('bin', 'yt-dlp.exe'));
 const BGM_TMP = () => path.join(app.getPath('temp'), 'RegistrandoGamesBGM');
@@ -874,7 +883,7 @@ ipcMain.handle('api', async (_e, p, b) => {
       let x = g;
       if (x && 'exe' in b && b.exe !== x.exe) delete x.exeAuto; // .exe escolhido a mao: o app nao mexe mais
       if (!x) { x = { id: rid(), steam_min: 0, tracked_s: 0, manual_s: 0, last_played: 0, finished: null, added: now() }; data.games.push(x); }
-      for (const k of ['name', 'platform', 'genres', 'status', 'score', 'replays', 'review', 'exe', 'meta', 'meta_url', 'tracked_s', 'manual_s', 'hidden', 'cat', 'finished', 'released', 'sortname', 'fav', 'proc', 'cwd', 'args', 'rom', 'emu', 'logoSize', 'logoX', 'logoY', 'logoHide', 'wallFlip', 'bpLogoSize', 'bpLogoX', 'bpLogoY']) if (k in b) x[k] = b[k];
+      for (const k of ['name', 'platform', 'genres', 'status', 'score', 'replays', 'review', 'exe', 'meta', 'meta_url', 'tracked_s', 'manual_s', 'hidden', 'cat', 'finished', 'released', 'sortname', 'fav', 'proc', 'cwd', 'args', 'rom', 'emu', 'logoSize', 'logoX', 'logoY', 'logoHide', 'wallFlip', 'recHide', 'bpLogoSize', 'bpLogoX', 'bpLogoY']) if (k in b) x[k] = b[k];
       if ('released' in b) x.rel_manual = b.released != null;
       if (data.gHidden && b.genres) data.gHidden = data.gHidden.filter(n => !b.genres.includes(n));
       if (x.score == null) delete x.score; if (!Array.isArray(x.replays) || !x.replays.length) delete x.replays;
@@ -1640,7 +1649,9 @@ app.whenReady().then(() => {
   if (!fromStartup) for (const t of [900, 2500, 5000]) setTimeout(() => { try { if (win && !win.isDestroyed() && !win.isVisible()) { win.show(); win.focus(); } } catch {} }, t);
   for (const ev of ['maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen', 'resized', 'moved']) win.on(ev, winStSave);
   // X fecha para a bandeja (icones ocultos do Windows), igual a Steam; sair de verdade e pelo menu do icone
-  win.on('close', e => { if (!quitting) { e.preventDefault(); win.hide(); } });
+  // Alt+F4 no Big Picture: so sai do BP e volta ao launcher normal
+  win.on('close', e => { if (!quitting) { e.preventDefault(); if (Date.now() - (win._bpx || 0) < 1500) return; if (BPF && win.isVisible() && !win.isMinimized()) { win._bpx = Date.now(); win.webContents.send('pad', { t: 'bp_exit' }); return; } win.hide(); } });
+  win.webContents.on('before-input-event', (e, i) => { if (BPF && i.type === 'keyDown' && i.alt && i.key === 'F4') { e.preventDefault(); win._bpx = Date.now(); win.webContents.send('pad', { t: 'bp_exit' }); } });
   tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 16, height: 16 }));
   tray.setToolTip('Registrando Games');
   tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Abrir', click: show }, { label: 'Sair', click: () => { quitting = true; save(); app.quit(); } }]));

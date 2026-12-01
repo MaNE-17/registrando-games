@@ -737,14 +737,14 @@ $('#side').addEventListener('click',e=>{const s=e.target.closest('[data-sec]');i
 {const cm=document.createElement('div');cm.id='gcm';cm.hidden=true;cm.setAttribute('role','menu');document.body.appendChild(cm);let GID=null,LOPEN=false;
  const SV=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
  const I={edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4z"/>',fav:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/>',hid:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/>',eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',lst:'<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',del:'<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>'};
- const hide=()=>{cm.hidden=true;GID=null;LOPEN=false};
+ const hide=()=>{cm.hidden=true;GID=null;LOPEN=false;REC=false};let REC=false;
  const paint=()=>{const g=S.games.find(x=>x.id===GID);if(!g)return hide();const ls=S.lists||[];
-  cm.innerHTML=`<button type="button" data-a="edit">${SV(I.edit)}Editar</button><button type="button" data-a="fav">${SV(I.fav)}${g.fav?'Remover dos favoritos':'Favoritar'}</button><button type="button" data-a="hid">${SV(g.hidden?I.eye:I.hid)}${g.hidden?'Reexibir':'Ocultar'}</button><button type="button" data-a="lst" class="${LOPEN?'open':''}" aria-expanded="${LOPEN}">${SV(I.lst)}Adicionar à lista<span class="arr">›</span></button>`+(S.grpOn?`<button type="button" data-a="glk">${SV(I.lst)}Agrupar com…</button>`+(GM[g.id]?`<button type="button" data-a="gsp">${SV(I.lst)}Separar o grupo</button>`:''):'')+
+  cm.innerHTML=(REC?`<button type="button" data-a="rec">${SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M4 4l16 16"/>')}Remover dos recentes</button><hr>`:'')+`<button type="button" data-a="edit">${SV(I.edit)}Editar</button><button type="button" data-a="fav">${SV(I.fav)}${g.fav?'Remover dos favoritos':'Favoritar'}</button><button type="button" data-a="hid">${SV(g.hidden?I.eye:I.hid)}${g.hidden?'Reexibir':'Ocultar'}</button><button type="button" data-a="lst" class="${LOPEN?'open':''}" aria-expanded="${LOPEN}">${SV(I.lst)}Adicionar à lista<span class="arr">›</span></button>`+(S.grpOn?`<button type="button" data-a="glk">${SV(I.lst)}Agrupar com…</button>`+(GM[g.id]?`<button type="button" data-a="gsp">${SV(I.lst)}Separar o grupo</button>`:''):'')+
    (LOPEN?`<div class="gls">${ls.map(l=>`<button type="button" data-l="${esc(l.id)}"><span class="ck2">${(l.ids||[]).includes(g.id)?'✓':''}</span>${esc(l.name)}</button>`).join('')}<button type="button" data-a="nl"><span class="ck2">+</span>Nova lista…</button></div>`:'')+
    `<hr><button type="button" data-a="del" class="dl">${SV(I.del)}Excluir</button>`};
  const place=(x,y)=>{cm.style.left=Math.max(8,Math.min(x,innerWidth-cm.offsetWidth-8))+'px';cm.style.top=Math.max(8,Math.min(y,innerHeight-cm.offsetHeight-8))+'px';const gl=cm.querySelector('.gls'),lb=cm.querySelector('[data-a="lst"]');if(gl&&lb){const r=cm.getBoundingClientRect();gl.classList.toggle('fl',r.right+gl.offsetWidth+12>innerWidth);gl.style.top=Math.max(-r.top+8,Math.min(lb.offsetTop-5,innerHeight-r.top-gl.offsetHeight-8))+'px'}};
  document.addEventListener('contextmenu',e=>{const c=e.target.closest('#grid .card[data-id],#grid .lr[data-lid],#ld_g .li[data-id],#grid.detw #rp');if(!c){hide();return}
-  e.preventDefault();GID=c.dataset.id||c.dataset.lid||DET;LOPEN=false;paint();cm.hidden=false;place(e.clientX,e.clientY);cm._x=e.clientX;cm._y=e.clientY});
+  e.preventDefault();GID=c.dataset.id||c.dataset.lid||DET;LOPEN=false;REC=!!c.closest('.shelf.shf-sm');paint();cm.hidden=false;place(e.clientX,e.clientY);cm._x=e.clientX;cm._y=e.clientY});
  document.addEventListener('mousedown',e=>{if(!cm.hidden&&!e.target.closest('#gcm'))hide()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!cm.hidden)hide()});window.addEventListener('blur',hide);
  $('#grid').addEventListener('scroll',hide,{passive:true});
  cm.onclick=async e=>{const b=e.target.closest('button');if(!b||!GID)return;const id=GID,g=S.games.find(x=>x.id===id)||{};
@@ -753,6 +753,7 @@ $('#side').addEventListener('click',e=>{const s=e.target.closest('[data-sec]');i
   if(a==='lst'){LOPEN=!LOPEN;paint();place(cm._x,cm._y);return}
   if(a==='nl'){hide();const n=await ask('Nova lista','Nome da lista','Ex.: Zerei em 2026');if(!n)return;const before=new Set((S.lists||[]).map(l=>l.id));await api('list_save',{name:n,ids:[id]});await load();return}
   hide();
+  if(a==='rec'){await recHide(id);return}
   if(a==='edit'){openG(id);return}
   if(a==='glk'){const n=await ask('Agrupar com outro jogo','Nome do outro jogo (como está na biblioteca)',g.name);if(!n)return;const t=nz(n),o=S.games.filter(x=>x.id!==id&&!(GM[id]||[]).some(m=>m.id===x.id)).sort((a,b)=>(nz(a.name)===t?0:1)-(nz(b.name)===t?0:1)).find(x=>nz(x.name).includes(t));if(!o)return note('Não achei nenhum jogo com esse nome.');if(!await confirmX(`Agrupar "${g.name}" com "${o.name}" (${dispP(canonP(o.platform))||'sem plataforma'})?`,'Agrupar'))return;await api('grp_link',{id,with:o.id});CC.clear();await load();return}
   if(a==='gsp'){for(const m of GM[id]||[])await api('grp_split',{id:m.id});CC.clear();await load();return}
@@ -946,9 +947,14 @@ SHV.forEach(x=>{if(!x.id)x.id=x.t==='inst'?'inst':Math.random().toString(36).sli
 const shelfOn=()=>INST&&!F.sp&&!F.list&&!FAV&&F.smart==='all';
 const shelfSave=keep=>{try{localStorage.setItem('shelves',JSON.stringify(SHV))}catch{}if(!keep)CC.forEach((v,k)=>{if(k.startsWith('sh:'))CC.delete(k)});render()};
 const topOnly=g=>!(GP[g.id]&&GP[g.id]!==g.id)&&!g.hidden&&!g.cat;
+// "Remover dos recentes": esconde até o jogo ser jogado de novo (last_played maior que a marca)
+const recLP=g=>Math.max(0,...(grpOf(g)||[g]).map(x=>x.last_played||0));
+const recOk=g=>{const lp=recLP(g);return lp>0&&lp>Math.max(0,...(grpOf(g)||[g]).map(x=>x.recHide||0))};
+async function recHide(id){const g=S.games.find(x=>x.id===id);if(!g)return;const lp=recLP(g);for(const m of grpOf(g)||[g])await api('save',{id:m.id,recHide:lp});await load()}
+window.recOk=recOk;window.recHide=recHide;
 function shelfData(sh){let gs=[],t='';
  if(sh.t==='fav'){t='Favoritos';gs=S.games.filter(g=>topOnly(g)&&g.fav).sort(NC)}
- else if(sh.t==='recent'){t='Jogados recentemente';gs=S.games.filter(g=>topOnly(g)&&(grpOf(g)||[g]).some(x=>x.last_played)).sort((a,b)=>Math.max(...(grpOf(b)||[b]).map(x=>x.last_played||0))-Math.max(...(grpOf(a)||[a]).map(x=>x.last_played||0))).slice(0,30)}
+ else if(sh.t==='recent'){t='Jogados recentemente';gs=S.games.filter(g=>topOnly(g)&&recOk(g)).sort((a,b)=>Math.max(...(grpOf(b)||[b]).map(x=>x.last_played||0))-Math.max(...(grpOf(a)||[a]).map(x=>x.last_played||0))).slice(0,30)}
  else if(sh.t==='plat'){t=dispP(sh.v)||sh.v;gs=S.games.filter(g=>topOnly(g)&&(grpOf(g)||[g]).some(x=>canonP(x.platform)===sh.v)).sort(NC)}
  else if(sh.t==='list'){const L=(S.lists||[]).find(l=>l.id===sh.v);t=L?L.name:'Lista apagada';const ids=L?L.ids:[];const seen=new Set();gs=ids.map(i=>S.games.find(g=>g.id===i)).filter(Boolean).map(g=>S.games.find(x=>x.id===(GP[g.id]||g.id))||g).filter(g=>!seen.has(g.id)&&seen.add(g.id))}
  return {t,gs}}

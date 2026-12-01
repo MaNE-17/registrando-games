@@ -597,3 +597,8 @@ body.bpon>header,body.bpon>.shell{visibility:hidden}
 @keyframes riShine{to{background-position:0 0}}
 @keyframes riWm{0%{opacity:0;letter-spacing:.9em}100%{opacity:1;letter-spacing:.16em}}
 @keyframes riOut{to{opacity:0;transform:scale(1.08);filter:blur(.6vh)}}
+
+#bp .g.g-r3{border-radius:50%;min-width:2.8vh;width:2.8vh;padding:0;font-size:1.15vh;box-shadow:inset 0 0 0 .28vh rgba(0,0,0,.28)}#bp.st-kb .g.g-r3{border-radius:.7vh;width:auto;padding:0 .8vh;box-shadow:none;font-size:1.45vh}
+
+body.padnav:not(.bpon) :focus{outline:3px solid var(--ac)!important;outline-offset:3px!important}
+body.padnav:not(.bpon) .card:focus{transform:perspective(900px) rotateX(4deg) scale(1.025)}
