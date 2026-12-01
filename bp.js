@@ -608,7 +608,7 @@ function deskCands(){const R=deskRoot();return [...R.querySelectorAll(DSEL)].fil
 let DLAST=null,DPF=null,DHOV=false;
 // o foco do controle usa o mesmo visual do mouse: copia as regras :hover para a classe .pf
 function deskHover(){if(DHOV)return;DHOV=true;const out=[];const walk=(rules,wrap)=>{for(const r of rules){try{
-  if(r.selectorText&&r.selectorText.includes(':hover')){const sel=r.selectorText.split(',').filter(x=>x.includes(':hover')).map(x=>'body.padnav '+x.trim().replace(/:hover/g,'.pf')).join(',');if(sel)out.push(wrap(sel+'{'+r.style.cssText+'}'))}
+  if(r.selectorText&&r.selectorText.includes(':hover')){const sel=r.selectorText.split(',').filter(x=>x.includes(':hover')).map(x=>x.trim().replace(/:hover/g,'.pf')).join(',');if(sel)out.push(wrap(sel+'{'+r.style.cssText+'}'))}
   else if(r.cssRules&&r.conditionText!=null){const c=r.constructor.name==='CSSMediaRule'?'@media '+r.conditionText:r.constructor.name==='CSSSupportsRule'?'@supports '+r.conditionText:r.constructor.name==='CSSContainerRule'?'@container '+(r.containerName?r.containerName+' ':'')+r.conditionText:null;if(c)walk(r.cssRules,x=>wrap(c+'{'+x+'}'))}}catch{}}};
  for(const sh of document.styleSheets){try{walk(sh.cssRules,x=>x)}catch{}}const st=document.createElement('style');st.id='padhov';st.textContent=out.join('\n');document.head.appendChild(st)}
 function deskFocus(e){if(!e)return;deskHover();if(DPF&&DPF!==e)DPF.classList.remove('pf');DPF=e;e.classList.add('pf');if(e.matches('.card,.lr')||!e.closest('#gcm,dialog'))DLAST=e;if(!/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(e.tagName)&&!e.hasAttribute('tabindex'))e.tabIndex=-1;document.body.classList.add('padnav');e.focus({preventScroll:true});e.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}

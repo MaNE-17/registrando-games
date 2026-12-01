@@ -601,3 +601,5 @@ body.bpon>header,body.bpon>.shell{visibility:hidden}
 #bp .g.g-r3{border-radius:50%;min-width:2.8vh;width:2.8vh;padding:0;font-size:1.15vh;box-shadow:inset 0 0 0 .28vh rgba(0,0,0,.28)}#bp.st-kb .g.g-r3{border-radius:.7vh;width:auto;padding:0 .8vh;box-shadow:none;font-size:1.45vh}
 
 body.padnav:not(.bpon) :focus,body.padnav:not(.bpon) :focus-visible{outline:none!important}
+/* com o controle, o mouse parado em cima de algo não fica marcado */
+body.padnav:not(.bpon) .shell *,body.padnav:not(.bpon) header *{pointer-events:none!important}
