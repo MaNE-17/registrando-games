@@ -1839,7 +1839,6 @@ function renderIn() {
     side();
   }
   grid.classList.toggle('prof', PROF);
-  document.body.classList.toggle('prof-on', PROF && !DET);
   if (PROF) {
     grid.classList.remove('groups', 'bylist', 'lvw');
     renderProf(grid);
