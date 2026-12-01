@@ -261,21 +261,24 @@ function wvList(g) { const out = [], dirs = new Set([wvDir(g)]); if (g.wallv && 
   return out.sort((a, b) => b.t - a.t); }
 function wvMig() { let ch = false; for (const g of data.games || []) if (g.wallv && !g.wallv.includes('/')) { try { const a = path.join(COVERS(), g.wallv); if (!fs.existsSync(a)) continue; const d = wvDir(g); fs.mkdirSync(path.join(VIDDIR(), d), { recursive: true }); let n = 'Vídeo' + path.extname(g.wallv), i = 2; while (fs.existsSync(path.join(VIDDIR(), d, n))) n = `Vídeo (${i++})${path.extname(g.wallv)}`; fs.renameSync(a, path.join(VIDDIR(), d, n)); g.wallv = d + '/' + n; ch = true; } catch {} } if (ch) save(); }
 const WV_DL = new Map();
-function wvGet(g, id, title) {
-  if (WV_DL.has(id)) return WV_DL.get(id);
+function wvGet(g, id, title, H, F) {
+  H = [720, 1080, 1440, 2160].includes(+H) ? +H : 1080; F = +F === 60 ? 60 : 30; const tag = `${H}p ${F}fps`, key = id + '|' + tag;
+  if (WV_DL.has(key)) return WV_DL.get(key);
   const p = (async () => {
     const d = wvDir(g), dir = path.join(VIDDIR(), d); fs.mkdirSync(dir, { recursive: true });
-    const have = () => fs.readdirSync(dir).find(n => n.includes('[' + id + ']') && VEXT.test(n));
+    const have = () => fs.readdirSync(dir).find(n => n.includes('[' + id + ']') && n.includes('(' + tag + ')') && VEXT.test(n));
     let h = have(); if (h) return d + '/' + h;
-    const base = (bgmCl(title) || 'Vídeo').slice(0, 70) + ' [' + id + ']';
+    const base = (bgmCl(title) || 'Vídeo').slice(0, 64) + ' (' + tag + ') [' + id + ']';
     wvProg('Baixando o vídeo…', 0, id);
-    // so a imagem (o wallpaper toca mudo): H.264 até 1080p de preferência, que o Windows decodifica na placa de vídeo
-    await ytRun(['-f', 'bv*[vcodec^=avc1][height<=1080][fps<=60]/bv*[vcodec^=vp9][height<=1080]/bv*[vcodec^=vp09][height<=1080]/bv*[height<=1080][vcodec!^=av01]/b[height<=1080]/b', '-o', path.join(dir, base + '.%(ext)s'), '--newline', '--progress-template', 'download:RGP %(progress.downloaded_bytes)s %(progress.total_bytes,progress.total_bytes_estimate)s', 'https://www.youtube.com/watch?v=' + id],
+    // so a imagem (o wallpaper toca mudo), na resolucao e fps escolhidos. Ate 1080p prefere H.264 (a placa de video decodifica); acima disso o YouTube so tem VP9/AV1
+    const q = `[height<=${H}][fps<=${F}]`, q2 = `[height<=${H}]`, A = `bv*[vcodec^=avc1]${q}`, V = `bv*[vcodec^=vp9]${q}/bv*[vcodec^=vp09]${q}`;
+    const fmt = [H > 1080 ? V + '/' + A : A + '/' + V, `bv*${q}[vcodec!^=av01]`, `bv*${q2}[vcodec^=avc1]`, `bv*${q2}[vcodec!^=av01]`, `b${q2}`, 'b'].join('/');
+    await ytRun(['-f', fmt, '-o', path.join(dir, base + '.%(ext)s'), '--newline', '--progress-template', 'download:RGP %(progress.downloaded_bytes)s %(progress.total_bytes,progress.total_bytes_estimate)s', 'https://www.youtube.com/watch?v=' + id],
       l => { const m = /RGP\s+(\d+)\s+([\d.]+)/.exec(l); if (m && +m[2] > 0) wvProg('Baixando o vídeo…', Math.min(100, Math.round(+m[1] / +m[2] * 100)), id); }, 1800000);
     h = have(); if (!h) throw new Error('O download não gerou o arquivo de vídeo.');
     wvProg('', 100, id); save(); return d + '/' + h;
   })();
-  WV_DL.set(id, p); p.then(() => WV_DL.delete(id), () => WV_DL.delete(id));
+  WV_DL.set(key, p); p.then(() => WV_DL.delete(key), () => WV_DL.delete(key));
   return p;
 }
 app.whenReady().then(() => { try { const dir = BGM_TMP(); for (const n of fs.readdirSync(dir)) { const f = path.join(dir, n); if (Date.now() - fs.statSync(f).mtimeMs > 864e5) fs.unlinkSync(f); } } catch {} });
@@ -1240,7 +1243,7 @@ ipcMain.handle('api', async (_e, p, b) => {
     case 'wv_list': if (!g) return { items: [] }; { const it = wvList(g); return { items: it, cur: g.wallv || '', dir: wvDir(g) }; }
     case 'wv_get': {
       if (!g) return { error: 'Salve o jogo primeiro.' }; const id = String(b.vid || ''); if (!/^[\w-]{6,20}$/.test(id)) return { error: 'Vídeo inválido.' };
-      try { const f = await wvGet(g, id, b.name); return { ok: true, file: f }; } catch (e) { wvProg('', -1, id); return { error: 'Não consegui baixar: ' + e.message }; }
+      try { const f = await wvGet(g, id, b.name, b.h, b.fps); return { ok: true, file: f }; } catch (e) { wvProg('', -1, id); return { error: 'Não consegui baixar: ' + e.message }; }
     }
     case 'wv_use': { if (!g) return { error: 'Salve o jogo primeiro.' }; const f = String(b.file || ''); if (!f || f.includes('..') || !fs.existsSync(path.join(VIDDIR(), f))) return { error: 'Vídeo não encontrado.' }; rmWall(g); g.wallv = f; save(); return { ok: true }; }
     case 'wv_off': if (g) { delete g.wallv; save(); } return { ok: true };
