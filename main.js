@@ -802,7 +802,7 @@ ipcMain.handle('api', async (_e, p, b) => {
   switch (p) {
     case 'grp_set': data.grpOn = !!b.on; grpSync(); save(); return { ok: true };
     case 'grp_link': { const a = data.games.find(x => x.id === b.id), w = data.games.find(x => x.id === b.with); if (!a || !w || a === w) return { error: 'Jogo não encontrado.' };
-      data.grpNo = (data.grpNo || []).filter(i => i !== a.id && i !== w.id); data.grpLink = data.grpLink || {}; data.grpLink[a.id] = grpKey(w); grpSync(w.id); save(); return { ok: true }; }
+      data.grpNo = (data.grpNo || []).filter(i => i !== a.id && i !== w.id); data.grpLink = data.grpLink || {}; data.grpLink[a.id] = 'id:' + w.id; grpSync(w.id); save(); return { ok: true }; }
     case 'grp_split': { const a = data.games.find(x => x.id === b.id); if (!a) return {}; if (data.grpLink) delete data.grpLink[a.id]; data.grpNo = [...new Set([...(data.grpNo || []), a.id])]; save(); return { ok: true }; }
     case 'state': return { grpOn: data.grpOn !== false, grp: grpMap(), version: app.getVersion(), games: data.games, lists: data.lists, running: [...running], inst: data.games.filter(g => (g.appid && steamApps.has(g.appid)) || (g.lkey && launcherInst.has(g.lkey))).map(g => g.id), coversDir: COVERS(), updNew: data.updNotify === false ? null : UPDNEW, top5: (data.top5 || []).filter(id => data.games.some(g => g.id === id)).slice(0, 5),
       config: { stNames: data.stNames || {}, updNotify: data.updNotify !== false, autoRefresh: data.autoRefresh !== false, key: data.config.key || '', steamid: data.config.steamid || '', sgdb: data.config.sgdb || '', fam: data.config.fam || '', famOn: !!data.config.famOn, gh: data.config.gh || '', emus: data.emus || [], emuBusy, startup: (() => { try { return !!app.getLoginItemSettings({ args: ['--startup'] }).openAtLogin; } catch { return false; } })(), startMin: data.startMin !== false, ghRepo: data.config.ghRepo || '' }, dataDir: app.getPath('userData'), platforms: data.platforms || [], plHidden: data.plHidden || [], gHidden: data.gHidden || [], sidePlats: data.sidePlats || LCH.SIDE_DEF, sideCons: data.sideCons || [], plNames: data.plNames || {}, keys: keysAll(), padKeys: padKeysAll(), keyAlways: !!data.keyAlways, shotSnd: data.shotSnd || '', shotVol: data.shotVol ?? 80, shotsDir: SHOTS(), plIcons: data.plIcons || {}, exclP: data.exclP || [], gExtra: data.gExtra || [], pending: busy ? data.games.filter(needInfo).length : 0, refreshing, msg };
@@ -1235,15 +1235,26 @@ function winStBounds() {
 // ---------- Agrupar jogos com o mesmo nome (ex.: Assassin's Creed II na Steam e na Ubisoft) ----------
 // O card mostra um jogo so; status, nota, review etc. sao compartilhados; o tempo de cada launcher fica separado.
 const grpNorm = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[™®©]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '');
-function grpKey(g, seen) {
-  const L = data.grpLink || {};
-  if (L[g.id] && !(seen && seen.has(g.id))) { const s2 = seen || new Set(); s2.add(g.id); if (L[g.id].startsWith('k:')) return L[g.id]; }
-  return 'k:' + grpNorm(g.name);
-}
+function grpKey(g) { return 'k:' + grpNorm(g.name); }
+const grpYear = g => g.released ? new Date(g.released * 1000).getUTCFullYear() : null;
+// Mesmo nome mas lancamentos distantes (ex.: Resident Evil 4 de 2005 e o remake de 2023) NAO agrupam.
+// Diferenca de ate 2 anos ainda agrupa (portes de PC costumam sair um pouco depois).
 function grpGroups() {
-  const no = new Set(data.grpNo || []), m = new Map();
-  for (const g of data.games) { if (no.has(g.id) || g.cat) continue; const k = grpKey(g); if (k === 'k:') continue; if (!m.has(k)) m.set(k, []); m.get(k).push(g); }
-  return [...m.values()].filter(a => a.length > 1);
+  const no = new Set(data.grpNo || []), L = data.grpLink || {}, byId = new Map(data.games.map(g => [g.id, g])), m = new Map(), linked = [];
+  for (const g of data.games) {
+    if (no.has(g.id) || g.cat) continue;
+    if (L[g.id] && String(L[g.id]).startsWith('id:') && byId.has(String(L[g.id]).slice(3))) { linked.push(g); continue; }
+    const k = grpKey(g); if (k === 'k:') continue; if (!m.has(k)) m.set(k, []); m.get(k).push(g);
+  }
+  const out = [];
+  for (const arr of m.values()) {
+    const dated = arr.filter(grpYear).sort((x, y) => grpYear(x) - grpYear(y)), undated = arr.filter(g => !grpYear(g)), parts = [];
+    for (const g of dated) { const last = parts[parts.length - 1]; if (last && grpYear(g) - grpYear(last[last.length - 1]) <= 2) last.push(g); else parts.push([g]); }
+    if (parts.length <= 1) out.push([...(parts[0] || []), ...undated]); else { out.push(...parts); }
+  }
+  // agrupados a mao ("Agrupar com..."): entram no grupo do jogo escolhido
+  for (const g of linked) { const t = byId.get(String(L[g.id]).slice(3)); let grp = out.find(a => a.includes(t)); if (!grp) { grp = [t]; out.push(grp); } if (!grp.includes(g)) grp.push(g); }
+  return out.filter(a => a.length > 1);
 }
 const instIds = () => new Set(data.games.filter(g => (g.appid && steamApps.has(g.appid)) || (g.lkey && launcherInst.has(g.lkey)) || (g.exe && !g.appid && !g.lkey)).map(g => g.id));
 const ownSecs = g => (g.steam_min || 0) * 60 + (g.tracked_s || 0) + (g.manual_s || 0);
