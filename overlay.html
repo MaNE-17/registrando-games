@@ -110,6 +110,8 @@ body.md-on #bk { background: #000000d8; }
 .ft { position: fixed; bottom: 3vh; right: 3vw; display: flex; gap: 26px; align-items: center; font-size: 15px; font-weight: 600; z-index: 5; }
 .ft span { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; }
 body.vw-on .ft { display: none; }
+body.padnav, body.padnav * { cursor: none !important; }
+body.padnav #sb, body.padnav #md, body.padnav #vw, body.padnav .ft { pointer-events: none; }
 .gp { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 13px; background: #ffffff26; color: #fff; font-style: normal; font-size: 12px; font-weight: 800; }
 .gp.kb { border-radius: 6px; font-size: 11px; min-width: 28px; }
 </style>
@@ -161,7 +163,7 @@ async function refresh() { D = await api('ovl_info'); T0 = performance.now(); pa
 const items = () => [
   { k: 'back', n: 'Voltar ao jogo', i: I.play },
   { k: 'media', n: 'Mídias', i: I.img, c: (D.shots || []).length },
-  { k: 'kill', n: KILL ? 'Confirmar: encerrar jogo' : 'Encerrar jogo', i: I.pw, dng: 1 }
+  { k: 'kill', n: KILL ? 'Encerrando…' : 'Encerrar jogo', i: I.pw, dng: 1 }
 ];
 function sessNow() { const g = D && D.game; return g ? (g.session || 0) + (performance.now() - T0) / 1000 : 0; }
 function paintSb() {
@@ -193,7 +195,9 @@ async function act(k) {
   if (k === 'back') return api('ovl_close');
   if (k === 'media') return openMd(true);
   if (k === 'kill') {
-    if (!KILL) { KILL = true; return paint(); }
+    if (KILL) return;
+    KILL = true;
+    paint();
     const r = await api('ovl_kill');
     if (r && r.error) { KILL = false; paint(); const b = $('#sb [data-si="2"] span'); if (b) b.textContent = r.error; }
   }
@@ -300,7 +304,7 @@ document.addEventListener('keydown', e => {
   input(m);
 });
 let OMX = null;
-document.addEventListener('mousemove', e => { const q = OMX; OMX = [e.screenX, e.screenY]; if (q && Math.abs(q[0] - e.screenX) + Math.abs(q[1] - e.screenY) > 6) setSty('kb'); }, { passive: true });
+document.addEventListener('mousemove', e => { const q = OMX; OMX = [e.screenX, e.screenY]; if (q && Math.abs(q[0] - e.screenX) + Math.abs(q[1] - e.screenY) > 6) { setSty('kb'); document.body.classList.remove('padnav'); } }, { passive: true });
 const PM = { dpadUp: 'up', dpadDown: 'down', dpadLeft: 'left', dpadRight: 'right', lsUp: 'up', lsDown: 'down', lsLeft: 'left', lsRight: 'right', south: 'a', east: 'b', west: 'x', north: 'y', start: 'b', back: 'b', guide: 'b', leftShoulder: 'lb', rightShoulder: 'rb' };
 window.bridge.onPad(m => {
   if (m.type || m.south) {
@@ -311,6 +315,7 @@ window.bridge.onPad(m => {
   if (m.t === 'ovl_open') { ZONE = 'sb'; SI = 0; GI = 0; KILL = false; VI = -1; $('#vw').hidden = true; document.body.classList.remove('vw-on'); $('#md').hidden = true; refresh(); return; }
   if (m.t === 'ovl_refresh') return refresh();
   if (m.t !== 'down') return;
+  document.body.classList.add('padnav'); // usando o controle: esconde o mouse e ignora o que está embaixo dele
   const k = PM[m.b];
   if (k) input(k);
 });

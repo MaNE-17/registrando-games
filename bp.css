@@ -3302,3 +3302,39 @@ body.padnav:not(.bpon) {
 .bo-mus .mr .mst {
   opacity: 0.55;
 }
+
+/* rodapé de botões igual em todos os estilos (Xbox, PlayStation, Nintendo, teclado): mesma fonte, tamanho e altura */
+#bp .bp-foot,
+#bp .bo-f {
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  font-size: 1.75vh !important;
+  font-weight: 600 !important;
+}
+#bp .bp-foot span,
+#bp .bo-f span {
+  gap: 0.8vh;
+}
+#bp .bp-foot .g,
+#bp .bo-f .g {
+  height: 2.8vh !important;
+  min-width: 2.8vh;
+  font-size: 1.3vh !important;
+  font-weight: 800 !important;
+  letter-spacing: normal !important;
+  margin: 0 !important;
+  vertical-align: middle;
+}
+#bp .bp-foot .g.sh,
+#bp .bo-f .g.sh,
+#bp.st-kb .bp-foot .g.g-r3 {
+  min-width: 2.8vh;
+  width: auto;
+  padding: 0 0.7vh;
+  font-size: 1.15vh !important;
+  border-radius: 0.6vh;
+}
+#bp .bp-foot .g.gp5o,
+#bp .bo-f .g.gp5o {
+  height: 2.8vh !important;
+}
