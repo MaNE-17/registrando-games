@@ -614,3 +614,13 @@ body.padnav:not(.bpon) .shell *,body.padnav:not(.bpon) header *{pointer-events:n
 .bo-wvo .wvi i{position:absolute;top:.7vh;left:.7vh;background:var(--bpa);color:#fff;font-style:normal;font-size:1.3vh;font-weight:800;padding:.3vh .8vh;border-radius:.6vh}
 .bo-wvo .wvi.f{outline-color:var(--bpa);transform:scale(1.04)}.bo-wvo .wvi.use{box-shadow:0 0 0 .2vh var(--bpa)}
 .bo-wvo .wve{font-size:1.7vh;opacity:.6;padding:1vh 0}
+
+/* telas sobrepostas do BP: espaço para o destaque (contorno + aumento) não ser cortado nas bordas */
+.bo-g{padding:2.2vh 3.4vh 2.8vh!important;scroll-padding:2.2vh 3.4vh}
+.bo-g.k-shot{padding:2.4vh 4vh 3vh!important}
+.bo-wvo .wvs2{padding:1.4vh 1.6vh;margin:0 -1.6vh;scroll-padding:0 1.6vh}
+.bo-mus .ml{padding:1.4vh 2vh 1.8vh}
+.bo-mus .mtop{padding:.4vh 3vh 1.6vh}
+/* o que passa da borda de baixo some num degradê, em vez de ficar cortado seco */
+.bo-g,.bo-l,.bo-mus .ml{-webkit-mask-image:linear-gradient(#000 calc(100% - 2vh),transparent);mask-image:linear-gradient(#000 calc(100% - 2vh),transparent)}
+.bo-wvo .wvs2{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 2vh),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 2vh),transparent)}
