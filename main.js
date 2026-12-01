@@ -164,6 +164,7 @@ function load() { try { data = { ...data, ...JSON.parse(fs.readFileSync(U('backl
   // v1.32: Backlog deixa de ser o padrao (vira em branco) e Catalogar sai do app. Roda uma vez so.
   if (!data.plMig1321) { data.plMig1321 = 1; data.plHidden = []; } // o X do editor escondia plataformas sem querer: volta todas
   if (!data.padMig1371) { data.padMig1371 = 1; const k = data.padKeys || {}, eq = (a, b) => JSON.stringify(a) === JSON.stringify(b); if (eq(k.ovl, ['leftStick', 'start'])) delete k.ovl; if (eq(k.shot, ['leftStick', 'rightShoulder'])) delete k.shot; data.padKeys = k; }
+  if (!data.keyMig138) { data.keyMig138 = 1; const k = data.keys || {}; if (!k.shot || k.shot === 'F1') k.shot = 'F9'; if (!k.ovl || k.ovl === 'Shift+F1') k.ovl = 'F10'; data.keys = { ...k }; }
   delete data.padPin; // bloco de notas fixado foi removido
   if (!data.keyMig135) { data.keyMig135 = 1; const k = data.keys || {}; if (!k.shot || k.shot === 'F12') k.shot = 'F1'; if (!k.ovl || k.ovl === 'Shift+Tab') k.ovl = 'Shift+F1'; data.keys = { ...k }; }
   if (!data.stMig132) { data.stMig132 = 1; for (const g of data.games || []) { if (g.status === 'Backlog') g.status = ''; if (g.cat) delete g.cat; } }
@@ -618,7 +619,7 @@ async function launchersImport(opt = {}) {
     (async () => { while (coverQ.length) { const [id, u] = coverQ.shift(), g = data.games.find(x => x.id === id); if (g && !g.cover) { try { await wallSave(g, u, 'cover'); if (g.cover) g.sgc = 1; save(); } catch {} } } })();
     const novos = Object.values(counts).reduce((a, c) => a + c.novos, 0), total = Object.values(counts).reduce((a, c) => a + c.total, 0);
     const errs = Object.values(counts).map(c => c.err).filter(Boolean).join(' ');
-    return { counts, msg: (total ? `Encontrei ${total} jogo(s) nos launchers (instalados ou não); ${novos} novo(s) na biblioteca.` : 'Não encontrei jogos nesses launchers.') + (errs ? ' ' + errs : '') };
+    return { counts, novos, msg: (total ? `Encontrei ${total} jogo(s) nos launchers (instalados ou não); ${novos} novo(s) na biblioteca.` : 'Não encontrei jogos nesses launchers.') + (errs ? ' ' + errs : '') };
   } finally { lchBusy = false; }
 }
 
@@ -820,7 +821,7 @@ ipcMain.handle('api', async (_e, p, b) => {
     case 'config': data.config = { key: String(b.key || '').trim(), steamid: String(b.steamid || '').trim(), sgdb: b.sgdb || '', fam: b.fam || '', famOn: !!b.famOn, gh: b.gh || '', ghRepo: (b.ghRepo || '').trim() }; save(); return { ok: true };
     case 'sync': if (!data.config.key || !data.config.steamid) { msg = 'Preencha a chave da API e o SteamID da Steam.'; return { ok: true }; } msg = 'Sincronizando...'; steamSync(); return { ok: true };
     case 'refresh_stop': if (refreshing || busy) { stopRefresh = true; msg = 'Parando...'; } return { ok: true };
-    case 'refresh': { stopRefresh = false; if (b.full) for (const x of data.games) x.info4 = false; save(); msg = 'Atualizando...'; refreshing = true; steamSync().finally(async () => { try { msg = 'Procurando jogos nos launchers...'; const lr = await launchersImport({ discover: true }); if (lr && lr.msg) msg = lr.msg; } catch {} try { const sn = await steamLocalImport(); if (sn) msg += ` Steam: ${sn} jogo(s) instalado(s) novo(s).`; } catch {} try { await sgFill(); } catch {} try { await fillInfo(); } catch {} try { await refreshAllInfo(); } catch {} refreshing = false; if (stopRefresh) msg = 'Atualização interrompida.'; stopRefresh = false; }); return { ok: true }; }
+    case 'refresh': { stopRefresh = false; if (b.full) for (const x of data.games) x.info4 = false; save(); msg = 'Atualizando...'; refreshing = true; steamSync().finally(async () => { try { const lr = await launchersImport({ discover: true }); msg = lr && lr.novos ? `${lr.novos} jogo(s) novo(s) encontrado(s) nos launchers.` : 'Atualizando...'; } catch {} try { const sn = await steamLocalImport(); if (sn) msg += ` Steam: ${sn} jogo(s) instalado(s) novo(s).`; } catch {} try { await sgFill(); } catch {} try { await fillInfo(); } catch {} try { await refreshAllInfo(); } catch {} refreshing = false; if (stopRefresh) msg = 'Atualização interrompida.'; stopRefresh = false; }); return { ok: true }; }
     case 'side_set': {
       const ok = new Set(LCH.CATALOG), prev = data.sidePlats || []; data.sidePlats = [...new Set((b.list || []).filter(x => ok.has(x)))];
       const off = new Set(data.sideOff || []); for (const x of prev) if (!data.sidePlats.includes(x)) off.add(x); for (const x of data.sidePlats) off.delete(x); data.sideOff = [...off]; save(); return { ok: true };
@@ -943,6 +944,7 @@ ipcMain.handle('api', async (_e, p, b) => {
     case 'shots_del': { let n = 0; for (const x of (b.fs || []).slice(0, 2000)) { const f = shotPath(x); if (!f) continue; try { await shell.trashItem(f); n++; } catch { try { fs.unlinkSync(f); n++; } catch {} } } return { ok: true, n }; }
     case 'shot_snd': { if ('v' in b) data.shotSnd = String(b.v || '').slice(0, 2000); if ('vol' in b) data.shotVol = Math.max(0, Math.min(100, +b.vol || 0)); save(); return { ok: true }; }
     case 'ovl_close': await ovlHide(); return { ok: true };
+    case 'tb': { const ok = c => /^#[0-9a-f]{6}$/i.test(String(c || '')); if (ok(b.color) && ok(b.symbol)) { data.tbColor = b.color; data.tbSym = b.symbol; try { win.setTitleBarOverlay({ color: b.color, symbolColor: b.symbol, height: Math.max(32, Math.min(48, +b.height || 44)) }); } catch {} } return { ok: true }; }
     case 'bp_full': if (win) { if (b.on) { if (!BPF) BPPREV = win.isFullScreen(); BPF = true; win.setFullScreen(true); } else { BPF = false; win.setFullScreen(!!BPPREV); } } return { ok: true };
     case 'pad_keys': { const k = {}; for (const n of Object.keys(PADK_DEF)) { const v = (b.keys || {})[n]; k[n] = Array.isArray(v) ? v.map(String).filter(x => PADBTN.includes(x)).slice(0, 4) : PADK_DEF[n]; } data.padKeys = k; save(); return { ok: true }; }
     case 'pad_rec': PADREC = !!b.on; return { ok: true };
@@ -1217,7 +1219,7 @@ function winStBounds() {
 // um jogo esta aberto (assim F12 / Shift+Tab continuam funcionando normalmente nos outros programas).
 const SHOTS = () => path.join(app.getPath('pictures'), 'RG Capturas');
 const THUMBS = () => path.join(app.getPath('userData'), 'capturas-mini');
-const KEYS_DEF = { bp: 'F11', shot: 'F1', ovl: 'Shift+F1' };
+const KEYS_DEF = { bp: 'F11', shot: 'F9', ovl: 'F10' };
 const keysAll = () => ({ ...KEYS_DEF, ...(data.keys || {}) });
 const RUNAT = {}; let LASTPLAY = null, REG = null, REGFAIL = [], SHOTBUSY = false, ovlWin = null, toastWin = null, toastT = 0, ovlAt = 0;
 const fsafe = s => String(s || '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '').replace(/[. ]+$/, '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Sem nome';
@@ -1294,7 +1296,8 @@ public class RGFG { [DllImport("user32.dll")] public static extern IntPtr GetFor
 [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
 [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint a, uint b, bool on);
 [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
-[DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId(); }
+[DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
+[DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h); }
 "@
 [void][RGFG]::SetProcessDPIAware()
 while ($true) { $l = [Console]::In.ReadLine(); if ($l -eq $null) { break }
@@ -1305,10 +1308,10 @@ while ($true) { $l = [Console]::In.ReadLine(); if ($l -eq $null) { break }
   [Console]::Out.WriteLine("0|f$ok|0|0|0|0|0"); [Console]::Out.Flush(); continue }
  $h = [RGFG]::GetForegroundWindow(); $p = 0; [void][RGFG]::GetWindowThreadProcessId($h, [ref]$p); $r = New-Object RGFG+RECT; [void][RGFG]::GetWindowRect($h, [ref]$r)
  $n = ''; try { $n = (Get-Process -Id $p -ErrorAction Stop).ProcessName } catch {}
- [Console]::Out.WriteLine("$p|$n|$($r.L)|$($r.T)|$($r.R)|$($r.B)|$($h.ToInt64())"); [Console]::Out.Flush() }`;
+ $z = [int][RGFG]::IsZoomed($h); [Console]::Out.WriteLine("$p|$n|$($r.L)|$($r.T)|$($r.R)|$($r.B)|$($h.ToInt64())|$z"); [Console]::Out.Flush() }`;
   try {
     FGP = cp.spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(ps, 'utf16le').toString('base64')], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
-    FGP.stdout.on('data', d => { FGBUF += d; let i; while ((i = FGBUF.indexOf('\n')) >= 0) { const l = FGBUF.slice(0, i).trim(); FGBUF = FGBUF.slice(i + 1); const q = FGQ.shift(); if (q) { clearTimeout(q.t); const [pid, name, L, T, Rr, B, H] = l.split('|'); q.r({ pid: +pid, name: name || '', L: +L, T: +T, R: +Rr, B: +B, hwnd: H || '' }); } } });
+    FGP.stdout.on('data', d => { FGBUF += d; let i; while ((i = FGBUF.indexOf('\n')) >= 0) { const l = FGBUF.slice(0, i).trim(); FGBUF = FGBUF.slice(i + 1); const q = FGQ.shift(); if (q) { clearTimeout(q.t); const [pid, name, L, T, Rr, B, H, Z] = l.split('|'); q.r({ pid: +pid, name: name || '', L: +L, T: +T, R: +Rr, B: +B, hwnd: H || '', zoom: Z === '1' }); } } });
     FGP.on('exit', () => { FGP = null; while (FGQ.length) { const q = FGQ.shift(); clearTimeout(q.t); q.r(null); } });
   } catch { FGP = null; }
 }
@@ -1330,7 +1333,9 @@ async function fgGame(anyMon) {
   if (g) return { g, pid: f.pid, disp, hwnd: f.hwnd };
   if (NOGAME.has(n)) return null;
   const D = disp ? disp.bounds : B, sd = disp ? disp.scaleFactor || 1 : sf;
-  const full = [1, sd].some(k => f.L <= D.x * k + 2 && f.T <= D.y * k + 2 && f.R >= (D.x + D.width) * k - 2 && f.B >= (D.y + D.height) * k - 2);
+  // Tela cheia de verdade: a janela cobre o monitor exatamente (uma janela comum maximizada passa alguns pixels da borda e nao conta)
+  const near = (a, b) => Math.abs(a - b) <= 2;
+  const full = !f.zoom && [1, sd].some(k => near(f.L, D.x * k) && near(f.T, D.y * k) && near(f.R, (D.x + D.width) * k) && near(f.B, (D.y + D.height) * k));
   if (!full) return null;
   return { g: shotGame(), pid: f.pid, disp, hwnd: f.hwnd };
 }
@@ -1419,6 +1424,8 @@ app.whenReady().then(() => {
   load();
   win = new BrowserWindow({ width: 1240, height: 800, ...winStBounds(), minWidth: 760, minHeight: 520, title: 'Registrando Games',
     icon: path.join(__dirname, 'icon.png'), autoHideMenuBar: true, show: false,
+    // Barra de titulo integrada ao layout: os botoes minimizar/maximizar/fechar ficam por cima do cabecalho do app
+    titleBarStyle: 'hidden', titleBarOverlay: { color: data.tbColor || '#161a23', symbolColor: data.tbSym || '#e9e7e1', height: 44 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true } });
   win.setMenu(null);
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });

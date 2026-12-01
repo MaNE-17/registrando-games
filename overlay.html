@@ -20,9 +20,11 @@ button.f,button:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 button.pri{background:var(--ac);border-color:transparent;color:#fff;justify-content:center;font-weight:600}
 .row{display:flex;gap:8px}.row>button{flex:1;justify-content:center}
 .sh{display:flex;flex-direction:column;min-height:0}.shh{display:flex;align-items:center;gap:10px;margin-bottom:14px}.shh h2{margin:0;font-size:18px;flex:1}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;overflow:auto;padding:4px;align-content:start}
-.grid button{padding:0;border-radius:10px;overflow:hidden;aspect-ratio:16/9;display:block;background:#1c2230}
-.grid img{width:100%;height:100%;object-fit:cover;display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));grid-auto-rows:max-content;gap:16px;overflow:auto;padding:6px 10px 6px 6px;align-content:start;flex:1;min-height:0}
+::-webkit-scrollbar{width:12px;height:12px;background:transparent}::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}::-webkit-scrollbar-button{display:none;width:0;height:0}
+::-webkit-scrollbar-thumb{background:var(--ac);border-radius:99px;border:3px solid transparent;background-clip:padding-box;min-height:40px}::-webkit-scrollbar-thumb:hover{border-width:2px}
+.grid button{padding:0 0 56.25%;height:0;border-radius:10px;overflow:hidden;display:block;background:#1c2230;position:relative;flex-shrink:0}
+.grid img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .empty{color:var(--mu);padding:40px 10px;text-align:center;line-height:1.6}
 #vw{position:fixed;inset:0;background:#000000f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:40px}
 #vw[hidden]{display:none}#vw img{max-width:100%;max-height:calc(100% - 80px);object-fit:contain;border-radius:8px;box-shadow:0 20px 60px #000}
@@ -41,7 +43,7 @@ textarea:focus,textarea.f{border-color:var(--ac)}
 #vw .vx{position:fixed;top:20px;right:24px;width:44px;height:44px;justify-content:center;padding:0}
 .ft{position:fixed;bottom:18px;left:64px;right:64px;display:flex;gap:18px;color:var(--mu);font-size:13px}
 </style></head><body><div id="bk"></div>
-<div class="top"><b>Registrando Games</b><span id="clk"></span><span class="sp"></span><span>Feche com <span class="k" id="kovl">Shift+F1</span> ou <span class="k">Esc</span></span></div>
+<div class="top"><b>Registrando Games</b><span id="clk"></span><span class="sp"></span><span>Feche com <span class="k" id="kovl">F10</span> ou <span class="k">Esc</span></span></div>
 <div id="app"></div>
 <div id="vw" hidden><button class="vx" data-v="close" title="Fechar" aria-label="Fechar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><img id="vwi" alt=""><div class="mu" id="vwn"></div><div class="row"><button data-v="prev">‹ Anterior</button><button data-v="next">Próxima ›</button><button data-v="show">Mostrar na pasta</button><button data-v="del" class="dl">Excluir</button></div></div>
 <div class="ft" id="ft"></div>
@@ -62,7 +64,7 @@ const dpt=t=>new Date(t*1000).toLocaleDateString('pt-BR');
 try{const PRE={azul:'#7f9bff',roxo:'#b794ff',verde:'#4fd69c',laranja:'#ffa05a',rosa:'#ff8fb3',vermelho:'#ff7d75'},th=JSON.parse(localStorage.getItem('th'))||{};document.documentElement.style.setProperty('--ac',th.acc==='custom'?th.custom:PRE[th.acc]||PRE.azul)}catch{}
 let D=null,VI=-1,SM=false,SEL=new Set(),PT=0;
 function cover(g){if(g.cover)return encodeURI('file:///'+D.coversDir.replace(/\\/g,'/')+'/'+g.cover);if(g.capsule)return g.capsule;if(g.appid)return `https://cdn.akamai.steamstatic.com/steam/apps/${g.appid}/library_600x900.jpg`;return ''}
-async function refresh(){D=await api('ovl_info');$('#kovl').textContent=(D.keys&&D.keys.ovl)||'Shift+F1';SEL=new Set([...SEL].filter(f=>D.shots.some(x=>x.f===f)));paint()}
+async function refresh(){D=await api('ovl_info');$('#kovl').textContent=(D.keys&&D.keys.ovl)||'F10';SEL=new Set([...SEL].filter(f=>D.shots.some(x=>x.f===f)));paint()}
 const pinOn=()=>D.game&&D.pin&&D.pin.id===D.game.id;
 function paint(){const g=D.game,sh=D.shots||[];
  const left=g?`<div class="pn gm"><div class="cvw">${cover(g)?`<img class="cv" src="${esc(cover(g))}" alt="" onerror="this.remove()">`:''}<div><h1>${esc(g.name)}</h1><div class="mu">${esc(g.platform||'')}</div>
@@ -73,10 +75,10 @@ function paint(){const g=D.game,sh=D.shots||[];
  const head=SM?`<h2>${SEL.size} ${SEL.size===1?'selecionada':'selecionadas'}</h2><button data-a="all">${SEL.size===sh.length?'Desmarcar todas':'Selecionar todas'}</button><button class="dng${SEL.size?'':' '}" data-a="delsel"${SEL.size?'':' disabled'}><span>Excluir</span></button><button data-a="sm">Cancelar</button>`
   :`<h2>Capturas</h2><span class="mu">${sh.length} ${sh.length===1?'imagem':'imagens'}</span>${sh.length?`<button data-a="sm">Selecionar</button>`:''}<button data-a="close" title="Fechar">${SV(I.x)}</button>`;
  const right=`<div class="pn sh"><div class="shh">${head}</div>
- ${sh.length?`<div class="grid${SM?' sm':''}">${sh.map((x,i)=>`<button data-sh="${i}" class="${SEL.has(x.f)?'sel':''}" title="${esc(x.name)}"><img src="${esc(x.thumb)}" loading="lazy" alt=""></button>`).join('')}</div>`:`<div class="empty">Nenhuma captura ainda.<br>Aperte <span class="k">${esc((D.keys&&D.keys.shot)||'F1')}</span> durante o jogo para tirar uma.</div>`}</div>`;
+ ${sh.length?`<div class="grid${SM?' sm':''}">${sh.map((x,i)=>`<button data-sh="${i}" class="${SEL.has(x.f)?'sel':''}" title="${esc(x.name)}"><img src="${esc(x.thumb)}" loading="lazy" alt=""></button>`).join('')}</div>`:`<div class="empty">Nenhuma captura ainda.<br>Aperte <span class="k">${esc((D.keys&&D.keys.shot)||'F9')}</span> durante o jogo para tirar uma.</div>`}</div>`;
  const fe=FE&&(FE.dataset.a||FE.dataset.sh||FE.dataset.cz);
  $('#app').innerHTML=left+right;
- $('#ft').innerHTML=`<span><span class="k">${esc((D.keys&&D.keys.shot)||'F1')}</span> Capturar</span><span>Controle: <span class="k">A</span> Selecionar <span class="k">B</span> Voltar</span>`;
+ $('#ft').innerHTML=`<span><span class="k">${esc((D.keys&&D.keys.shot)||'F9')}</span> Capturar</span><span>Controle: <span class="k">A</span> Selecionar <span class="k">B</span> Voltar</span>`;
  const back=fe&&($(`#app [data-a="${fe}"]`)||$(`#app [data-sh="${fe}"]`)||$(`#app [data-cz="${fe}"]`));if(back)setF(back);else focusFirst()}
 function view(i){const sh=D.shots||[];if(!sh.length){VI=-1;$('#vw').hidden=true;return}VI=Math.max(0,Math.min(sh.length-1,i));const x=sh[VI];$('#vwi').src=x.url;$('#vwn').textContent=`${x.game||''} · ${new Date(x.t*1000).toLocaleString('pt-BR')} · ${VI+1}/${sh.length}`;const d=$('#vw [data-v="del"]');d.dataset.ok='';d.textContent='Excluir';$('#vw').hidden=false;setF($('#vw [data-v="next"]'))}
 function vclose(){VI=-1;$('#vw').hidden=true;focusFirst()}
