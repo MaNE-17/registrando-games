@@ -77,10 +77,10 @@ function bpTile(g,j,home){const cv=(home&&(BP.sq||BP.th==='ps')&&sqSrc(g))||cove
  return `<div class="bt" data-bi="${j}"><div class="bi">${cv?`<img src="${esc(cv)}" loading="lazy" decoding="async" alt="" onerror="this.remove()">`:''}<span class="bn">${esc(g.name)}</span></div>${run?'<i class="rn" title="Rodando"></i>':''}${bgmFor(g)?BGMD:''}<span class="nm">${home?plIco(g):''}<b>${esc(g.name)}</b></span></div>`}
 let BGT=0,BGF=0,BGK=0,BGL='';
 // ---- música de fundo por jogo (toca em loop com o jogo selecionado) ----
-let BGMG=null,BGMPV=null;
+let BGMG=null,BGMPV=null,INTRO=null;
 function bgmFor(g){if(!g)return null;const m=(grpOf(g)||[g]).find(x=>x.bgm);return m?{src:bgmSrc(m),v:(m.bgmVol??100)/100}:null}
 function bgmSync(){if(BGMPV&&!BP.ov&&!BP.kb)BGMPV=null;const w=BGMPV||(BGMG?bgmFor(S.games.find(x=>x.id===BGMG)):null);
- const run=BP.on&&!document.hidden&&!(S.running&&S.running.length);if(!w||!BP.on){BGM.want(null);return}BGM.want(w.src,w.v,run)}
+ const run=BP.on&&!INTRO&&!document.hidden&&!(S.running&&S.running.length);if(!w||!BP.on){BGM.want(null);return}BGM.want(w.src,w.v,run)}
 window.bgmSync=bgmSync;
 // disco no canto da capa: aparece em jogos com música e gira enquanto ela toca
 const BGMD='<i class="bgmd" title="Música de fundo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#111"/><circle cx="12" cy="12" r="8.6" fill="none" stroke="rgba(255,255,255,.14)" stroke-width=".6"/><circle cx="12" cy="12" r="6.4" fill="none" stroke="rgba(255,255,255,.12)" stroke-width=".6"/><path d="M12 1a11 11 0 0 1 9.5 5.5" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.2" stroke-linecap="round"/><circle cx="12" cy="12" r="4" fill="var(--bpa)"/><circle cx="12" cy="12" r="1.1" fill="#111"/></svg></i>';
@@ -245,7 +245,7 @@ function detPress(){const g=detGame();if(!g)return;const b=detBtns(g)[BP.det.f];
 function cfgRows(){const c=S.config,mask=v=>v?(v.length>8?v.slice(0,4)+'••••'+v.slice(-4):'••••'):'Não preenchido';
  const txt=(n,k,ph,sec)=>({t:'txt',n,v:c[k]||'',show:sec?mask(c[k]):(c[k]||'Não preenchido'),fn:()=>kbOpen(n,c[k]||'',ph,async v=>{c[k]=v;await saveCfgBP();bpToast('Salvo')})});
  const tog=(n,on,fn)=>({t:'tog',n,on,fn});
- return [{t:'h',n:'Dispositivos'},{t:'act',n:'Controles e fones de ouvido',show:'Ver bateria',fn:()=>{BP.dev.i=0;bpGo('dev');devLoad(true)}},{t:'h',n:'Big Picture'},{t:'ch',n:'Tema',show:(BPTH.find(x=>x[0]===BP.th)||BPTH[0])[1],fn:themeMenu},{t:'act',n:'Capas no Início (tamanho e formato)',show:BP.cz+'% · '+(BP.sq?'Quadrado 1:1':'Vertical 2:3'),fn:czOpen},
+ return [{t:'h',n:'Dispositivos'},{t:'act',n:'Controles e fones de ouvido',show:'Ver bateria',fn:()=>{BP.dev.i=0;bpGo('dev');devLoad(true)}},{t:'h',n:'Big Picture'},{t:'ch',n:'Tema',show:(BPTH.find(x=>x[0]===BP.th)||BPTH[0])[1],fn:themeMenu},{t:'ch',n:'Intro ao abrir o Big Picture',show:({def:'Registrando Games',custom:'Vídeo do PC',off:'Sem intro'})[c.intro||'def'],fn:introMenu},{t:'act',n:'Capas no Início (tamanho e formato)',show:BP.cz+'% · '+(BP.sq?'Quadrado 1:1':'Vertical 2:3'),fn:czOpen},
   {t:'h',n:'Sons da interface'},{t:'tog',n:'Sons da interface',on:BP.snd.on,fn:v=>{BP.snd.on=v;sndSave();cfgRender()},local:1},{t:'num',n:'Volume dos sons',show:BP.snd.vol+'%',fn:d=>{BP.snd.vol=Math.max(0,Math.min(100,BP.snd.vol+10*d));sndSave();cfgRender();sndPreset('tick')}},
   {t:'ch',n:'Som de cada ação',show:SNDE.length+' ações',fn:sndList},
   {t:'h',n:'Música de fundo dos jogos'},{t:'num',n:'Volume das músicas',show:bgmMaster()+'%',fn:d=>{const v=Math.max(0,Math.min(100,bgmMaster()+10*d));try{localStorage.setItem('bgmVol',v)}catch{}BGM.setVol();cfgRender()}},
@@ -268,9 +268,31 @@ function bpZoom(){bpEl.style.setProperty('--bpz',BP.cz/100);if(BP.on&&BP.scr==='
 function cfgMove(d){const R=cfgRows();let i=BP.cfg.i;do{i+=d}while(R[i]&&R[i].t==='h');if(i<0||i>=R.length)return;BP.cfg.i=i;cfgRender()}
 
 // ---- liga / desliga ----
-function bpSet(on){on=!!on;if(on===BP.on)return;BP.on=on;setTimeout(bgmSync,0);bpEl.hidden=!on;document.body.classList.toggle('bpon',on);api('bp_full',{on});
+function bpSet(on){on=!!on;if(on===BP.on)return;BP.on=on;if(on)introPlay();else introEnd(true);setTimeout(bgmSync,0);bpEl.hidden=!on;document.body.classList.toggle('bpon',on);api('bp_full',{on});
  if(on){document.querySelectorAll('dialog[open]').forEach(d=>{try{d.close()}catch{}});BP.ov=null;BP.kb=null;BP.side.open=false;bq('#bpov').hidden=true;bq('#bpkb').hidden=true;BP.hist=[];bpClock();bpGo('home',false);sideRender()}
  else{Object.keys(REP).forEach(padUp);if(render._dirty){render._dirty=0;render()}}}
+
+// ---- intro do Big Picture (padrão de ~4,6 s, vídeo do PC ou desligada). Pula com A ou qualquer tecla ----
+function introSfx(){if(!BP.snd.on)return;try{if(!AC){AC=new AudioContext()}const C=AC,t=C.currentTime+.05,V=Math.max(0,Math.min(1,BP.snd.vol/100)),M=C.createGain();M.gain.value=.9*V;M.connect(C.destination);
+ // subida (ruído filtrado)
+ const n=C.createBuffer(1,C.sampleRate*1.4,C.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const ns=C.createBufferSource();ns.buffer=n;const bp=C.createBiquadFilter();bp.type='bandpass';bp.Q.value=1.2;bp.frequency.setValueAtTime(300,t);bp.frequency.exponentialRampToValueAtTime(5000,t+1.1);
+ const ng=C.createGain();ng.gain.setValueAtTime(0,t);ng.gain.linearRampToValueAtTime(.22,t+1);ng.gain.linearRampToValueAtTime(0,t+1.2);ns.connect(bp);bp.connect(ng);ng.connect(M);ns.start(t);ns.stop(t+1.3);
+ // impacto (grave) + acorde brilhante na entrada da logo
+ const h=t+1.1,o=C.createOscillator(),og=C.createGain();o.type='sine';o.frequency.setValueAtTime(110,h);o.frequency.exponentialRampToValueAtTime(42,h+.7);og.gain.setValueAtTime(.7,h);og.gain.exponentialRampToValueAtTime(.001,h+.9);o.connect(og);og.connect(M);o.start(h);o.stop(h+1);
+ [261.63,392,523.25,659.25,783.99,1046.5].forEach((f,i)=>{const x=C.createOscillator(),g=C.createGain();x.type=i%2?'triangle':'sine';x.frequency.value=f;x.detune.value=(i-2.5)*4;const st=h+i*.035;g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(.09,st+.02);g.gain.exponentialRampToValueAtTime(.001,st+2.6);x.connect(g);g.connect(M);x.start(st);x.stop(st+2.7)})}catch{}}
+function introPlay(force){const c=S.config||{},mode=force||c.intro||'def';if(mode==='off')return;introEnd(true);
+ const el=document.createElement('div');el.id='rgintro';const ac=(getComputedStyle(document.documentElement).getPropertyValue('--ac')||'').trim()||'#52c889';el.style.setProperty('--ia',ac);
+ const sk=`<div class="ri-skip">${typeof glyph==='function'?glyph('a'):''}<span>Pular</span></div>`;
+ INTRO={el,t0:performance.now(),tm:0};
+ if(mode==='custom'&&c.introUrl){el.className='ri-vid';el.innerHTML=`<video src="${esc(c.introUrl)}" playsinline></video>${sk}`;const v=el.querySelector('video');v.volume=1;v.onended=()=>introEnd();v.onerror=()=>introEnd();v.play().catch(()=>{v.muted=true;v.play().catch(()=>introEnd())});INTRO.tm=setTimeout(()=>{if(v.readyState<1)introEnd()},6000)}
+ else{el.className='ri-def';el.innerHTML=`<div class="ri-glow"></div><div class="ri-line"></div><div class="ri-c"><div class="ri-mark"><span class="ri-r">R</span><span class="ri-g">G</span></div><div class="ri-wm"><span class="ri-a">REGISTRANDO</span><span class="ri-b">GAMES</span></div><div class="ri-sub">BIG PICTURE</div></div>${sk}`;introSfx();INTRO.tm=setTimeout(()=>introEnd(),4600)}
+ el.addEventListener('click',()=>introEnd());document.body.appendChild(el);try{el.popover='manual';el.showPopover()}catch{}}
+function introEnd(now){if(!INTRO)return;const I=INTRO;INTRO=null;clearTimeout(I.tm);const v=I.el.querySelector('video');
+ if(now){if(v)v.pause();I.el.remove();return}I.el.classList.add('out');if(v){const st=performance.now(),v0=v.volume;const f=setInterval(()=>{const k=Math.min(1,(performance.now()-st)/450);v.volume=v0*(1-k);if(k>=1)clearInterval(f)},40)}
+ setTimeout(()=>{if(v)v.pause();I.el.remove()},500);setTimeout(()=>window.bgmSync&&bgmSync(),300)}
+function introMenu(){const c=S.config||{},m=c.intro||'def',set=async v=>{const r=await api('intro_set',{mode:v});if(r&&r.error)return bpToast(r.error);await load();ovClose(true);cfgRender();bpToast('Intro salva')};
+ ovOpen({type:'menu',title:'Intro do Big Picture',sub:'Pula com A ou qualquer tecla',items:[{n:'Intro do Registrando Games',ck:m==='def',fn:()=>set('def')},...(c.introUrl?[{n:'Vídeo do PC: '+(c.introName||'vídeo'),ck:m==='custom',fn:()=>set('custom')}]:[]),{n:c.introUrl?'Trocar o vídeo do PC…':'Escolher vídeo do PC…',fn:async()=>{const r=await api('intro_pick');if(r&&r.error)return bpToast(r.error);if(r&&r.ok){await load();ovClose(true);cfgRender();bpToast('Vídeo da intro salvo')}}},{n:'Sem intro',ck:m==='off',fn:()=>set('off')},{n:'Ver a intro agora',fn:()=>{ovClose(true);introPlay(m==='off'?'def':m)}}]})}
+window.rgIntro=m=>{introPlay(m||undefined)};window.rgIntroOn=()=>!!INTRO;
 let LIN=0,LSIG='';window.bpBusy=()=>BP.on&&(HOLD||performance.now()-LIN<2500);
 function stSig(){let h=S.games.length+'|'+S.running.join()+'|'+(S.inst||[]).length+'|'+(S.lists||[]).map(l=>l.id+(l.ids||[]).length).join();const G=S.games;for(let i=0;i<G.length;i++){const g=G[i];h+=(g.cover||'')+(g.sq||'')+(g.fav?1:0)+(g.hidden?1:0)+(g.cat?1:0)+(g.status||'')[0]+(g.last_played||0)%9973+(g.score??'')+(g.logo||'')+(g.wall||'')+(g.name||'').length}return h}
 window.bpOnLoad=()=>{if(BP.on){const sg=stSig();if(sg===LSIG&&!BP.ov&&!BP.kb)return;LSIG=sg;bpPaint(false);if(BP.ov&&BP.ov.type==='logo')logoLive(BP.ov);if(BP.side.open)sideRender();if(BP.ov&&BP.ov.type==='menu')ovRender()}};
@@ -542,7 +564,7 @@ async function edPress(d){const r=edRows()[BP.ed.i];if(!r||r.t==='h'||r.t==='inf
 function edMove(d){const R=edRows();let i=BP.ed.i;do{i+=d}while(R[i]&&R[i].t==='h');if(i<0||i>=R.length)return;BP.ed.i=i;edRender()}
 
 // ---- entrada ----
-function bpIn(k){if(!BP.on)return;LIN=performance.now();if(!(BP.ov&&BP.ov.type==='menu'&&BP.ov.items[0]&&BP.ov.items[0].pv&&(k==='up'||k==='down')))snd(k==='a'?'select':k==='b'||k==='back'?'back':k==='lb'||k==='rb'?'tab':k==='start'||k==='y'||k==='x'||k==='guide'?'menu':'move');
+function bpIn(k){if(!BP.on)return;if(INTRO){if(k==='a'||k==='b'||k==='start')introEnd();return}LIN=performance.now();if(!(BP.ov&&BP.ov.type==='menu'&&BP.ov.items[0]&&BP.ov.items[0].pv&&(k==='up'||k==='down')))snd(k==='a'?'select':k==='b'||k==='back'?'back':k==='lb'||k==='rb'?'tab':k==='start'||k==='y'||k==='x'||k==='guide'?'menu':'move');
  if(k==='guide'){if(BP.kb)return;if(BP.ov)BP.ov=null,ovRender();sideToggle();return}
  if(BP.kb)return kbIn(k);if(BP.ov)return ovIn(k);if(BP.side.open)return sideIn(k);
  if(BP.topF){if(k==='a'){srchOpen();return}if(k==='down'||k==='b'){BP.topF=false;topUi();return}return}
@@ -585,6 +607,7 @@ if(window.bridge&&bridge.onPad)bridge.onPad(bpPad);
 bpEl.addEventListener('mousemove',()=>bpEl.classList.remove('nocur'));
 const BPK={f:'x',F:'x',r:'y',R:'y',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'a',Escape:'b',Backspace:'b',q:'lb',Q:'lb',e:'rb',E:'rb',o:'start',O:'start',PageUp:'lt',PageDown:'rt',Home:'guide',Tab:'guide'};
 document.addEventListener('keydown',e=>{
+ if(INTRO){if(!e.repeat&&performance.now()-INTRO.t0>250&&!/^(Shift|Control|Alt|Meta)$/.test(e.key))introEnd();e.preventDefault();e.stopPropagation();return}
  if(window.accMatch?accMatch(e,(S.keys&&S.keys.bp)||'F11'):e.key==='F11'){e.preventDefault();e.stopPropagation();bpSet(!BP.on);return}
  if(!BP.on)return;e.stopPropagation();
  if(BP.kb&&!e.ctrlKey&&!e.altKey){ // teclado fisico tambem digita
