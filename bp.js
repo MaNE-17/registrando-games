@@ -90,6 +90,7 @@ function bpFoot(){let h;
  else if(BP.kb)h=[[glyph('a'),'Digitar'],[glyph('x'),'Apagar'],[glyph('y'),'Espaço'],[glyph('start'),'Confirmar'],[glyph('b'),'Cancelar']];
  else if(BP.scr==='lib'&&BP.lib.mv)h=[['<i class="g sh">←→</i>','Mover aba'],[glyph('a'),'Pronto']];
  else if(BP.scr==='lib')h=[[glyph('start'),BP.lib.tf?'Alterar abas':((C=>C&&C.grp&&C.base==='col')(BP.lib.tabs[BP.lib.tab])?'Trocar ícone':'Opções')],[glyph('y'),'Ordenar'],[glyph('x'),'Filtrar'],[glyph('a'),'Selecionar'],[glyph('b'),'Voltar']];
+ else if(BP.scr==='det'&&(BP.det.list||[]).length>1)h=[[glyph('lb')+glyph('rb'),'Trocar jogo'],[glyph('start'),'Opções'],[glyph('a'),'Selecionar'],[glyph('b'),'Voltar']];
  else h=[[glyph('start'),'Opções'],[glyph('a'),'Selecionar'],[glyph('b'),'Voltar']];
  const KS=['a','x','y','start','b'];bq('#bpfoot').innerHTML=h.map(([g,t])=>{const k=(g.match(/g-(\w+)/)||[])[1]||'';return `<span data-fk="${k}">${g}${t}</span>`}).join('')}
 
@@ -173,7 +174,14 @@ function tabFocus(on){BP.lib.tf=on;setTimeout(bpFoot);bpEl.classList.toggle('tab
 function libCols(){const G=bq('#blg'),c=G.children;if(c.length<2)return 1;const y=c[0].offsetTop;let n=0;for(const e of c){if(e.offsetTop!==y)break;n++}return n||1}
 
 // Detalhes do jogo (parecido com o modo tela cheia do launcher)
-function detOpen(g){BP.det.g=g.id;BP.det.f=0;bpGo('det')}
+// Lista de onde o jogo foi aberto (inicio, aba da biblioteca ou busca): LB/RB passam para o jogo anterior/proximo dela
+function detOpen(g){const sc=BP.scr;let L=[];
+ if(sc==='home')L=BP.home.list.filter(x=>x&&!x.more);else if(sc==='lib')L=((BP.lib.tabs[BP.lib.tab]||{g:[]}).g||[]).filter(x=>x&&!x.kind);else if(sc==='srch')L=BP.srch.list||[];
+ if(BP.scr!=='det'){BP.det.from=sc;BP.det.list=L.map(x=>x.id)}if(!(BP.det.list||[]).includes(g.id))BP.det.list=[g.id];
+ BP.det.g=g.id;BP.det.f=0;bpGo('det')}
+function detStep(d){const L=(BP.det.list||[]).filter(id=>S.games.some(x=>x.id===id));if(L.length<2)return;let i=L.indexOf(BP.det.g);i=(i+d+L.length)%L.length;BP.det.g=L[i];
+ const f=BP.det.from;if(f==='home'){const j=BP.home.list.findIndex(x=>x&&x.id===L[i]);if(j>=0)BP.home.idx=j}else if(f==='lib'){const G=(BP.lib.tabs[BP.lib.tab]||{g:[]}).g||[],j=G.findIndex(x=>x&&x.id===L[i]);if(j>=0)BP.lib.idx=j}else if(f==='srch'){const j=(BP.srch.list||[]).findIndex(x=>x&&x.id===L[i]);if(j>=0)BP.srch.idx=j}
+ const g=detGame();BP.det.f=Math.min(BP.det.f,detBtns(g||{}).length-1);detRender();bpFoot();const r=bq('.dt-r');if(r)r.scrollTop=0}
 function detGame(){return S.games.find(x=>x.id===BP.det.g)}
 function detBtns(g){const a=bpAct(g),b=[{k:'a',n:a[1],ic:a[2],cls:'pri a-'+a[0]},{k:'fav',n:g.fav?'Favorito':'Favoritar',ic:g.fav?BPI.favOn:BPI.fav,cls:g.fav?'on':''},{k:'shots',n:'Capturas',ic:BPI.cam,cls:''}];
  if((g.review||'').trim())b.push({k:'rev',n:'Ler review',ic:BPI.book,cls:''});b.push({k:'edit',n:'Editar',ic:BPI.edit,cls:''});return b}
@@ -492,6 +500,7 @@ function bpIn(k){if(!BP.on)return;LIN=performance.now();if(!(BP.ov&&BP.ov.type==
   else if(k==='y')sortMenu();else if(k==='x')filtMenu()
   else if(k==='a'){const C=B.tabs[B.tab],x=C&&C.g[B.idx];if(x&&x.kind){B.open={k:B.tabs[B.tab].base,id:x.id};B.rk='';libRender(true)}else{const g=curGame();g&&detOpen(g)}}return}
  if(BP.scr==='det'){const n=detBtns(detGame()||{}).length;if(k==='left')BP.det.f=Math.max(0,BP.det.f-1);else if(k==='right')BP.det.f=Math.min(n-1,BP.det.f+1);
+  else if(k==='lb'||k==='rb'){detStep(k==='lb'?-1:1);return}
   else if(k==='a'){detPress();return}else if(k==='down'||k==='sdown'){bq('.dt-r')?.scrollBy({top:90,behavior:'smooth'});return}else if(k==='up'||k==='sup'){bq('.dt-r')?.scrollBy({top:-90,behavior:'smooth'});return}else return;
   bpEl.querySelectorAll('.db').forEach((b,i)=>b.classList.toggle('f',i===BP.det.f));return}
  if(BP.scr==='cfg'){if(k==='up')cfgMove(-1);else if(k==='down')cfgMove(1);else if(k==='a')cfgPress();else if(k==='left')cfgPress(-1);else if(k==='right')cfgPress(1)}
