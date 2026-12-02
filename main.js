@@ -1081,6 +1081,7 @@ function track() {
         if (!g.appid) g.tracked_s = (g.tracked_s || 0) + 5; // Steam ja conta as horas dela
         g.last_played = now();
         running.add(g.id);
+        if (LAUNCHED.has(g.id)) LAUNCHED.get(g.id).seen = true;
         if (!prev.has(g.id)) RUNAT[g.id] = Date.now();
         if (!g.status || g.status === 'Backlog' || (g.status === 'Pausado' && !prev.has(g.id))) {
           g.status = 'Jogando';
@@ -1088,6 +1089,8 @@ function track() {
         }
       }
       if (running.size && ++tick % 6 === 0) save();
+      for (const id of prev) if (!running.has(id)) LAUNCHED.delete(id); // fechou: só volta a valer se abrir pelo launcher de novo
+      for (const [id] of LAUNCHED) if (!launchedOk(data.games.find(g => g.id === id))) LAUNCHED.delete(id);
       keysSync();
       const fechou = [...prev].filter(id => !running.has(id) && (data.games.find(x => x.id === id) || {}).appid);
       if (fechou.length) {
@@ -2487,7 +2490,6 @@ ipcMain.handle('api', async (_e, p, b) => {
         plNames: data.plNames || {},
         keys: keysAll(),
         padKeys: padKeysAll(),
-        keyAlways: !!data.keyAlways,
         shotSnd: data.shotSnd || '',
         shotVol: data.shotVol ?? 80,
         shotsDir: SHOTS(),
@@ -2850,6 +2852,10 @@ ipcMain.handle('api', async (_e, p, b) => {
     case 'play': {
       if (!g) return {};
       LASTPLAY = { id: g.id, t: Date.now() };
+      if (!b.install) {
+        LAUNCHED.set(g.id, { t: Date.now(), seen: false });
+        keysSync();
+      }
       if (b.install && g.appid && !steamApps.has(g.appid)) {
         await shell.openExternal('steam://install/' + g.appid);
         return { ok: true };
@@ -2976,7 +2982,7 @@ ipcMain.handle('api', async (_e, p, b) => {
         k[n] = v;
       }
       data.keys = k;
-      if ('always' in b) data.keyAlways = !!b.always;
+      delete data.keyAlways; // os atalhos só valem com jogo aberto pelo launcher
       save();
       REG = null;
       keysSync();
@@ -4162,6 +4168,21 @@ const THUMBS = () => path.join(app.getPath('userData'), 'capturas-mini');
 const KEYS_DEF = { bp: 'F11', shot: 'F9', ovl: 'F10' };
 const keysAll = () => ({ ...KEYS_DEF, ...(data.keys || {}) });
 const RUNAT = {};
+// Jogos abertos pelo launcher: só eles podem usar a sobreposição e o atalho de captura
+const LAUNCHED = new Map();
+function launchedOk(g) {
+  const L = g && LAUNCHED.get(g.id);
+  if (!L) return false;
+  if (running.has(g.id)) return true;
+  if (L.seen) return false; // já foi detectado aberto e fechou
+  // ainda não apareceu nos processos: espera um pouco (o .exe conhecido) ou o dia (jogo sem .exe conhecido, ex.: pela Steam)
+  return Date.now() - L.t < (pnOf(g) ? 15 * 60e3 : 12 * 3600e3);
+}
+const launchedNow = () =>
+  [...LAUNCHED.keys()]
+    .map(id => data.games.find(g => g.id === id))
+    .filter(launchedOk)
+    .sort((a, b) => LAUNCHED.get(b.id).t - LAUNCHED.get(a.id).t);
 let LASTPLAY = null,
   REG = null,
   REGFAIL = [],
@@ -4473,7 +4494,9 @@ async function fgGame(anyMon) {
   const n = f.name.toLowerCase(),
     exe = n + '.exe';
   const games = data.games.filter(g => pnOf(g) === exe),
-    g = games.find(x => running.has(x.id)) || games[0];
+    g = games.find(launchedOk);
+  // jogo da biblioteca aberto por fora do launcher: sem sobreposição e sem captura
+  if (!g && games.length) return null;
   const dip = (() => {
     try {
       return screen.screenToDipPoint({ x: Math.round((f.L + f.R) / 2), y: Math.round((f.T + f.B) / 2) });
@@ -4492,7 +4515,10 @@ async function fgGame(anyMon) {
     !f.zoom &&
     [1, sd].some(k => near(f.L, D.x * k) && near(f.T, D.y * k) && near(f.R, (D.x + D.width) * k) && near(f.B, (D.y + D.height) * k));
   if (!full) return null;
-  return { g: shotGame(), pid: f.pid, disp, hwnd: f.hwnd };
+  // tela cheia de um processo que não conhecemos: só conta se for um jogo aberto pelo launcher sem .exe conhecido (ex.: pela Steam)
+  const lg = launchedNow().find(x => !pnOf(x) || !running.has(x.id));
+  if (!lg) return null;
+  return { g: lg, pid: f.pid, disp, hwnd: f.hwnd };
 }
 // ---- Janelinhas por cima do jogo (aviso da captura e bloco de notas fixado) ----
 function hudWin(mode) {
@@ -4744,7 +4770,7 @@ async function shotKey() {
 function keysSync() {
   if (!app.isReady()) return;
   const k = keysAll(),
-    on = running.size > 0 || !!data.keyAlways || ovlVisible() || !!(LASTPLAY && Date.now() - LASTPLAY.t < 12 * 3600e3);
+    on = launchedNow().length > 0 || ovlVisible();
   const want = on
     ? [
         [k.shot, shotKey],

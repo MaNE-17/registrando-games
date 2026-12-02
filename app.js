@@ -4325,7 +4325,6 @@ function keysUi() {
     ([k, n, d]) =>
       `<div class="kyr"><div class="kn">${n}<small>${d}</small></div><button type="button" class="kyb${KREC === k ? ' rec' : ''}" data-ky="${k}">${KREC === k ? 'Aperte as teclas…' : esc(kyLab(K[k]))}</button><button type="button" data-kd="${k}" title="Voltar para ${KDEF[k]}"${K[k] === KDEF[k] ? ' disabled' : ''}>Padrão</button></div>`
   ).join('');
-  $('#ky_al').checked = !!S.keyAlways;
   const sv = S.shotSnd || '';
   $('#sn_s').value = sv === '' || sv === 'none' ? sv : 'file';
   $('#sn_n').textContent = sv && sv !== 'none' ? 'Arquivo: ' + decodeURIComponent(sv.split('/').pop()).replace(/^shot-\d+-/, '') : '';
@@ -4334,7 +4333,7 @@ function keysUi() {
   $('#ky_dir').textContent = S.shotsDir || 'Imagens\\RG Capturas';
 }
 async function keysSave(K, msg) {
-  const r = await api('keys_set', { keys: K, always: $('#ky_al').checked });
+  const r = await api('keys_set', { keys: K });
   await load();
   keysUi();
   $('#ky_msg').textContent =
@@ -4393,8 +4392,6 @@ document.addEventListener(
   true
 );
 $('#ky_pause').onchange = () => api('ovl_pause_set', { on: $('#ky_pause').checked }).then(load);
-$('#ky_al').onchange = () =>
-  keysSave({ ...KDEF, ...(S.keys || {}) }, $('#ky_al').checked ? 'Atalhos ativos o tempo todo.' : 'Atalhos ativos só com jogo aberto.');
 function shutterTest(vol) {
   try {
     const AC = (window._ac = window._ac || new AudioContext()),
