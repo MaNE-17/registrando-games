@@ -6406,3 +6406,224 @@ body.hcmp header > #hprog .hpb {
   color: #aab;
   flex: none;
 }
+
+/* ===== v1.60: pente fino nas telas ===== */
+/* botões só de ícone: mesmo tamanho e ícone sempre no centro */
+.xb,
+.sgar,
+.shf-b,
+.yh button {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px;
+  padding: 0 !important;
+  display: inline-grid !important;
+  place-items: center;
+  line-height: 0 !important;
+  font-size: 0 !important;
+  border-radius: 9px;
+  flex: none;
+}
+.xb svg,
+.sgar svg,
+.shf-b svg,
+.yh button svg {
+  display: block;
+}
+.shf-b {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px;
+}
+/* X sempre no canto superior direito, alinhado ao centro da linha do título */
+.sgh > .xb {
+  top: 50%;
+  margin-top: -17px;
+  right: 14px;
+}
+.sgh:has(> .sgi:not(:empty)) > .xb,
+.sgh.tall > .xb {
+  top: 14px;
+  margin-top: 0;
+}
+.dh > .xb {
+  margin-left: auto;
+}
+/* cabeçalhos das telas de busca: campo flexível e mensagem numa linha própria, embaixo */
+.sgh {
+  row-gap: 8px;
+  min-height: 64px;
+}
+.sgh > b:first-child,
+.sgh > .shbk + b {
+  font-size: 15px;
+  white-space: nowrap;
+}
+#sg_q,
+#wv_q,
+#mu_q,
+#ad_q,
+#t5_q,
+#pb_q {
+  flex: 1 1 240px;
+  min-width: 180px;
+  max-width: 460px;
+}
+#sg_i,
+#wv_i,
+#mu_i {
+  order: 50;
+  flex: 1 0 100%;
+  font-size: 12.5px;
+  margin: -2px 0 0;
+}
+#sg_i:empty,
+#wv_i:empty,
+#mu_i:empty {
+  display: none;
+}
+.sgh .sgar + .mu,
+#sg_p {
+  min-width: 78px;
+  text-align: center;
+  font-size: 13px;
+  white-space: nowrap;
+}
+/* seletor SteamGridDB / Google: mesma altura dos botões */
+.sgsrc {
+  display: inline-flex;
+  padding: 3px;
+  gap: 3px;
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--mu) 12%, var(--sf));
+}
+.sgsrc[hidden] {
+  display: none;
+}
+.sgsrc button {
+  border: 0 !important;
+  padding: 5px 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  background: none;
+}
+.sgsrc button.on {
+  background: var(--acb) !important;
+  color: var(--on) !important;
+}
+/* "Seus wallpapers": cabeçalho alinhado */
+.wvh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ---- Wallpaper do Google Imagens (refeita) ---- */
+#wpd {
+  width: min(640px, 94vw);
+  padding: 18px 20px 16px;
+}
+#wpd .dh {
+  margin: 0 0 6px;
+}
+#wpd .dh b {
+  font-size: 16px;
+}
+.wpb {
+  display: flex;
+  flex-direction: column;
+}
+.wpb .cap {
+  margin: 14px 0 8px;
+}
+.wpb #wp_q {
+  width: 100%;
+}
+#wpd .wpres {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+}
+.wprow {
+  display: grid;
+  grid-template-columns: 82px 1fr;
+  align-items: center;
+  gap: 10px;
+}
+#wpd .wpgl {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.wpch {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.wpc {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 8px 6px !important;
+  border-radius: 10px;
+  line-height: 1.2;
+}
+.wpc b {
+  font-size: 14px;
+}
+.wpc small {
+  font-size: 11.5px;
+  color: var(--mu);
+}
+.wpc.on {
+  background: var(--acb) !important;
+  border-color: var(--acb) !important;
+  color: var(--on) !important;
+}
+.wpc.on small {
+  color: inherit;
+  opacity: 0.85;
+}
+#wpd .wpinfo {
+  margin: 18px 0 0;
+  padding: 12px 14px 12px 34px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--mu) 10%, var(--sf));
+  border: 1px solid var(--ln);
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--mu);
+}
+#wpd .wpinfo b {
+  color: var(--tx);
+}
+#wpd .wpm {
+  padding: 0;
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+#wpd .wpm:empty {
+  display: none;
+}
+#wpd .acts2 {
+  margin-top: 18px;
+}
+#wp_rm.dl {
+  color: #e5484d;
+}
+.sgh > .xb,
+.sgh:has(> .sgi:not(:empty)) > .xb,
+.sgh.tall > .xb {
+  top: 15px;
+  margin-top: 0;
+}
+#wpd .wpres {
+  align-items: stretch;
+}
+#wpd .wpgl {
+  text-align: left;
+}

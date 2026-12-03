@@ -2011,7 +2011,7 @@ function shelfEls(nInst, instEls) {
     out.push(
       mk(
         'sh:' + sh.id,
-        `<section class="shelf${sh.t === 'recent' ? ' shf-sm' : ''}" data-shid="${sh.id}"><div class="shf-h" title="Segure e arraste para mudar de lugar">${grip}<b>${esc(d.t)}</b><span class="mu">${d.gs.length}</span><span class="sp"></span><button type="button" class="shf-b" data-shs="-1" title="Voltar" aria-label="Rolar para a esquerda">‹</button><button type="button" class="shf-b" data-shs="1" title="Avançar" aria-label="Rolar para a direita">›</button><button type="button" class="shf-b" data-shx="${sh.id}" title="Remover prateleira" aria-label="Remover prateleira"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="shf-r">${d.gs.length ? d.gs.map(card).join('') : '<div class="mu shf-e">Nenhum jogo aqui ainda.</div>'}</div></section>`
+        `<section class="shelf${sh.t === 'recent' ? ' shf-sm' : ''}" data-shid="${sh.id}"><div class="shf-h" title="Segure e arraste para mudar de lugar">${grip}<b>${esc(d.t)}</b><span class="mu">${d.gs.length}</span><span class="sp"></span><button type="button" class="shf-b" data-shs="-1" title="Voltar" aria-label="Rolar para a esquerda"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" class="shf-b" data-shs="1" title="Avançar" aria-label="Rolar para a direita"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" class="shf-b" data-shx="${sh.id}" title="Remover prateleira" aria-label="Remover prateleira"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="shf-r">${d.gs.length ? d.gs.map(card).join('') : '<div class="mu shf-e">Nenhum jogo aqui ainda.</div>'}</div></section>`
       )
     );
   }
@@ -2714,7 +2714,7 @@ async function saveG() {
 function paintWv() {
   const g = S.games.find(x => x.id === cur),
     b = $('#d_wvbtn');
-  if (b) b.textContent = g && g.wallv ? 'Wallpaper Animado ✓' : 'Wallpaper Animado';
+  if (b) b.textContent = g && g.wallv ? 'Wallpaper animado ✓' : 'Wallpaper animado';
 }
 async function delG() {
   if (!(await confirmX('Excluir este jogo?', 'Excluir'))) return;
@@ -3594,7 +3594,7 @@ function muPaint() {
   $('#mu_vm').value = vm;
   $('#mu_vmt').textContent = vm + '%';
   $('#mu_play').textContent = MUS.pv === 'cur' ? '■ Parar' : '▶ Ouvir';
-  $('#d_mubtn') && ($('#d_mubtn').textContent = g.bgm ? 'Música de Fundo ✓' : 'Música de Fundo');
+  $('#d_mubtn') && ($('#d_mubtn').textContent = g.bgm ? 'Música de fundo ✓' : 'Música de fundo');
   $('#mu_res')
     .querySelectorAll('.mur')
     .forEach(r => {
@@ -4838,7 +4838,7 @@ async function steamTestUi() {
     const r = await api('steam_test', { key: $('#c_key').value, steamid: $('#c_id').value });
     box.innerHTML =
       (r.lines || []).map(l => `<div style="color:${l.startsWith('✓') ? 'var(--ok,#4ade80)' : '#f87171'}">${esc(l)}</div>`).join('') +
-      (r.ok ? '<div class="mu" style="margin-top:6px">Tudo certo. Clique em "Salvar e importar da Steam".</div>' : '');
+      (r.ok ? '<div class="mu" style="margin-top:6px">Tudo certo. Clique em "Salvar e importar".</div>' : '');
   } catch (e) {
     box.textContent = 'Erro: ' + e.message;
   }
@@ -7274,8 +7274,14 @@ const WRES = [
 function wpResUi() {
   $('#wp_res').innerHTML = WRES.map(
     ([t, l]) =>
-      `<span class="wpgl">${t}</span>` +
-      l.map(([k, n]) => `<button type="button" class="chip${WS.res === k ? ' on' : ''}" data-res="${k}">${n}</button>`).join('')
+      `<div class="wprow"><span class="wpgl">${t}</span><div class="wpch">` +
+      l
+        .map(([k, n]) => {
+          const [a, b] = n.includes(' · ') ? n.split(' · ') : [n, ''];
+          return `<button type="button" class="wpc${WS.res === k ? ' on' : ''}" data-res="${k}" aria-pressed="${WS.res === k}"><b>${b || a}</b>${b ? `<small>${a}</small>` : ''}</button>`;
+        })
+        .join('') +
+      '</div></div>'
   ).join('');
 }
 function wallOpen() {
@@ -7297,7 +7303,7 @@ function wallDlg() {
   $('#wp_q').value = g.wpname || g.name || '';
   $('#wp_rm').hidden = !g.wall;
   wpResUi();
-  $('#wp_m').textContent = 'Confira o nome e a resolução e clique em Buscar no Google.';
+  $('#wp_m').textContent = '';
   WPD.showModal();
   $('#wp_q').focus();
   $('#wp_q').select();
@@ -7323,14 +7329,16 @@ $('#wp_res').onclick = e => {
   if (!b) return;
   WS.res = b.dataset.res;
   wpResUi();
-  wallOpen();
 };
 $('#wp_rm').onclick = async () => {
+  // remove e continua na tela
   await api('wall_clear', { id: WS.id });
-  WPD.close();
+  $('#wp_rm').hidden = true;
+  $('#wp_m').textContent = 'Wallpaper removido. Você pode buscar outro.';
   await load();
+  if (D.open && typeof paintD === 'function') paintD();
 };
-movable(WPD, document.querySelector('#wpd .sgh'));
+movable(WPD, document.querySelector('#wpd .dh'));
 viewUi();
 movable(D, $('#d_h'));
 movable(SGD, document.querySelector('#sgd .sgh'));
@@ -7359,11 +7367,10 @@ $('#sg_go').onclick = () => {
   sgLoad(0);
 };
 $('#sg_rmlogo').onclick = async () => {
+  // remove e continua na tela (dá para escolher outra imagem em seguida)
   const k = SGS.kind;
-  SGS.gen++;
-  SGD.close();
-  if (k === 'cover') return clearCover();
-  if (k === 'logo') {
+  if (k === 'cover') await clearCover();
+  else if (k === 'logo') {
     pendLogo = null;
     pendLogoD = null;
     if (cur) await api('logo_clear', { id: cur });
@@ -7372,9 +7379,16 @@ $('#sg_rmlogo').onclick = async () => {
     pendWallD = null;
     if (cur) await api('wall_clear', { id: cur });
   }
-  $('#look_msg').textContent = k === 'logo' ? 'Logo removida.' : 'Wallpaper removido (continua salvo em "Seus wallpapers").';
-  await load();
-  if (D.open) paintD();
+  $('#sg_rmlogo').hidden = true;
+  const m =
+    k === 'logo' ? 'Logo removida.' : k === 'cover' ? 'Capa removida.' : 'Wallpaper removido (continua salvo em "Seus wallpapers").';
+  $('#sg_i').textContent = m;
+  if (k !== 'cover') {
+    $('#look_msg').textContent = m;
+    await load();
+    if (D.open) paintD();
+  }
+  if (k === 'wall') wpMine();
 };
 $('#sg_q').onkeydown = e => {
   if (e.key === 'Enter') {
@@ -7756,3 +7770,21 @@ function resAttr(x) {
   document.addEventListener('scroll', () => cur && hide(), true);
   document.addEventListener('close', hide, true);
 }
+
+// todas as janelas: dá para arrastar pelo cabeçalho, e todas têm o X de fechar no canto superior direito
+const XSVG =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+document.querySelectorAll('dialog').forEach(d => {
+  if (d.classList.contains('wdlg')) return; // janelas de captura/lista já têm os próprios controles
+  const h = d.querySelector(':scope > .dh, :scope > .sgh') || d;
+  if (!d.querySelector('.xb, .wctl')) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'xb';
+    b.title = b.ariaLabel = 'Fechar';
+    b.innerHTML = XSVG;
+    b.onclick = () => d.close();
+    h.appendChild(b);
+  }
+  if (!h.style.cursor) movable(d, h);
+});
