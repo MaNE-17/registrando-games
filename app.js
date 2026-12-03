@@ -3930,7 +3930,7 @@ async function sgLoad(page) {
       (r.items || [])
         .map(
           x =>
-            `<img src="${esc(x.thumb)}" data-u="${esc(x.url)}" loading="lazy" alt="${SGS.kind === 'logo' ? 'Logo' : SGS.kind === 'wall' ? 'Wallpaper' : 'Capa'}" tabindex="0">`
+            `<img src="${esc(x.thumb)}" data-u="${esc(x.url)}"${resAttr(x)} loading="lazy" alt="${SGS.kind === 'logo' ? 'Logo' : SGS.kind === 'wall' ? 'Wallpaper' : 'Capa'}" tabindex="0">`
         )
         .join('')
     );
@@ -6579,7 +6579,7 @@ $('#pf_avadj').onclick = () => profAdj('avatar');
 $('#pf_bnadj').onclick = () => profAdj('banner');
 // ---- Ajustar a foto/banner: arrastar para posicionar e zoom ----
 const CRD = $('#crd'),
-  CRK = { avatar: { W: 340, H: 340, OW: 512, OH: 512 }, banner: { W: 720, H: 144, OW: 2560, OH: 512 } };
+  CRK = { avatar: { W: 340, H: 340, OW: 512, OH: 512 }, banner: { W: 744, H: 240, OW: 3840, OH: 1240 } }; // banner na proporção dos heroes do SteamGridDB (3840×1240 / 1920×620)
 let CR = null;
 function crDraw() {
   const c = CR,
@@ -6705,7 +6705,9 @@ async function pbLoad(page) {
   $('#pb_i').textContent = it.length
     ? 'Clique na imagem para usar como banner. Depois você ajusta a posição e o zoom.'
     : 'Nada encontrado. Tente o nome em inglês.';
-  $('#pb_g').innerHTML = it.map(x => `<img src="${esc(x.thumb)}" data-u="${esc(x.url)}" loading="lazy" alt="" tabindex="0">`).join('');
+  $('#pb_g').innerHTML = it
+    .map(x => `<img src="${esc(x.thumb)}" data-u="${esc(x.url)}"${resAttr(x)} loading="lazy" alt="" tabindex="0">`)
+    .join('');
   $('#pb_p').textContent = 'Página ' + (page + 1) + (r.pages ? ' de ' + r.pages : '');
   $('#pb_prev').disabled = page === 0;
   $('#pb_next').disabled = !PB.more;
@@ -7651,3 +7653,39 @@ setInterval(() => {
   document.addEventListener('mousedown', hide, true);
   document.addEventListener('wheel', hide, { passive: true });
 })();
+
+// resolução das imagens do SteamGridDB: aparece num selo ao passar o mouse (ou focar) em qualquer imagem da busca
+function resAttr(x) {
+  return x && x.w && x.h ? ` data-res="${x.w} × ${x.h}"` : '';
+}
+{
+  const tip = document.createElement('div');
+  tip.id = 'restip';
+  tip.hidden = true;
+  let cur = null;
+  const show = el => {
+    cur = el;
+    const host = el.closest('dialog') || document.body;
+    if (tip.parentElement !== host) host.appendChild(tip);
+    tip.textContent = el.dataset.res;
+    tip.hidden = false;
+    const r = el.getBoundingClientRect();
+    tip.style.left = Math.round(r.right - tip.offsetWidth - 8) + 'px';
+    tip.style.top = Math.round(r.bottom - tip.offsetHeight - 8) + 'px';
+  };
+  const hide = () => {
+    cur = null;
+    tip.hidden = true;
+  };
+  document.addEventListener('mouseover', e => {
+    const el = e.target.closest && e.target.closest('[data-res]');
+    if (el) el !== cur && show(el);
+    else if (cur) hide();
+  });
+  document.addEventListener('focusin', e => {
+    const el = e.target.closest && e.target.closest('[data-res]');
+    el ? show(el) : cur && hide();
+  });
+  document.addEventListener('scroll', () => cur && hide(), true);
+  document.addEventListener('close', hide, true);
+}

@@ -3522,3 +3522,26 @@ body.padnav:not(.bpon) {
   line-height: 1;
   text-box: trim-both cap alphabetic;
 }
+/* resolução da imagem do SteamGridDB: aparece na selecionada ou com o mouse em cima */
+.bo-g .gc {
+  position: relative;
+}
+.bo-g .gc .gres {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #000c;
+  color: #fff;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.bo-g .gc.on .gres,
+.bo-g .gc:hover .gres {
+  opacity: 1;
+}

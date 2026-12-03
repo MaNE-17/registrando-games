@@ -6223,3 +6223,26 @@ body.hcmp header > #hprog .hpb {
 body.hcmp header > * {
   align-self: flex-start;
 }
+/* selo com a resolução da imagem (busca do SteamGridDB) */
+#restip {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #000c;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 2px 8px #0006;
+  font-variant-numeric: tabular-nums;
+}
+#restip[hidden] {
+  display: none;
+}
+/* prévia do banner no formato 3840×1240 */
+.pf-bnp {
+  height: auto;
+  aspect-ratio: 96 / 31;
+}

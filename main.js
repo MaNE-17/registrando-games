@@ -2074,7 +2074,7 @@ async function sgPage(g, page, kind) {
     total = typeof j.total === 'number' ? j.total : null,
     pages = total != null ? Math.ceil(total / limit) : null;
   return {
-    items: d.map(x => ({ url: x.url, thumb: x.thumb || x.url })),
+    items: d.map(x => ({ url: x.url, thumb: x.thumb || x.url, w: +x.width || 0, h: +x.height || 0 })),
     page,
     total,
     pages,

@@ -2434,7 +2434,7 @@
     bpEl.querySelectorAll('.bi-lg').forEach(im => (im.style.cssText = lgStyle(L)));
   }
   const gcH = (it, j, on) =>
-    `<div class="gc${on ? ' on' : ''}" data-oi="${j}"><img src="${esc(it.thumb)}" loading="lazy" decoding="async" alt=""></div>`;
+    `<div class="gc${on ? ' on' : ''}" data-oi="${j}"><img src="${esc(it.thumb)}" loading="lazy" decoding="async" alt="">${it.w && it.h ? `<i class="gres">${it.w} × ${it.h}</i>` : ''}</div>`;
   async function bpCovMore(ov) {
     if (ov.loading || !ov.more) return;
     ov.loading = true;
