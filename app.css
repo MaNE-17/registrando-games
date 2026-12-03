@@ -6677,7 +6677,7 @@ body.hcmp header > #hprog .hpb {
 }
 /* barras de rolagem: discretas e semitransparentes (combinam com qualquer cor de fundo); na cor de destaque só com o mouse em cima ou ao arrastar */
 ::-webkit-scrollbar-thumb {
-  background-color: color-mix(in srgb, var(--tx) 26%, transparent);
+  background-color: color-mix(in srgb, var(--tx) 9%, transparent);
   transition: background-color 0.15s;
 }
 ::-webkit-scrollbar-thumb:hover,

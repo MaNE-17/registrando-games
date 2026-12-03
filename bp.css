@@ -3547,7 +3547,7 @@ body.padnav:not(.bpon) {
 }
 /* barras de rolagem do Big Picture: semitransparentes; na cor de destaque só com o mouse em cima ou ao arrastar */
 #bp ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.09);
 }
 #bp ::-webkit-scrollbar-thumb:hover,
 #bp ::-webkit-scrollbar-thumb:active {
