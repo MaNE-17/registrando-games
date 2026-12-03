@@ -1064,6 +1064,8 @@ function track() {
     const emu = [],
       hit = [];
     for (const g of data.games) {
+      // só conta jogos abertos pelo launcher (botão Jogar); jogo aberto por fora não é detectado nem registrado
+      if (!LAUNCHED.has(g.id) || !(running.has(g.id) || launchedOk(g))) continue;
       const pn = (g.proc || (g.exe && !/\.(bat|cmd)$/i.test(g.exe) ? path.win32.basename(g.exe) : '')).toLowerCase();
       if (!pn || !names.has(pn)) continue;
       // So trata como jogo de emulador se ele ainda abre pelo emulador (com a ROM nos argumentos).
