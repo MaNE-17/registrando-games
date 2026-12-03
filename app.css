@@ -6188,3 +6188,38 @@ body.hprof header > [data-h='add'] {
   border: 0;
   background: none;
 }
+/* cabeçalho compacto: a barra de atualização fica centralizada logo abaixo da busca, e o cabeçalho cresce para caber */
+body.hcmp header {
+  align-items: flex-start;
+}
+body.hcmp header > .sw {
+  top: 11px;
+  transform: translateX(-50%);
+}
+body.hcmp header > [data-h='filter'] {
+  top: 11px;
+  transform: none;
+}
+body.hcmp header:has(> #hprog:not([hidden])) {
+  min-height: 94px;
+}
+body.hcmp header > #hprog {
+  position: absolute;
+  left: 50%;
+  top: 58px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--hside, 470px) + 60px);
+  gap: 14px;
+}
+body.hcmp header > #hprog .hpt {
+  max-width: 260px;
+}
+body.hcmp header > #hprog .hpb {
+  width: 200px;
+}
+body.hcmp header > * {
+  align-self: flex-start;
+}
