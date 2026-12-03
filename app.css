@@ -6246,3 +6246,72 @@ body.hcmp header > * {
   height: auto;
   aspect-ratio: 96 / 31;
 }
+/* v1.59.4 */
+#fpan .fpc[data-slot] > #fb_clear {
+  width: 100%;
+  height: auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+}
+/* barra de atualização com a mesma largura da busca + botão de filtro: texto alinhado ao início da busca, Parar alinhado ao filtro */
+body.hcmp header {
+  --swe: min(var(--sw, 420px), calc(100vw - 2 * var(--hside, 470px)));
+}
+body.hcmp header > .sw {
+  width: var(--swe);
+}
+body.hcmp header > [data-h='filter'] {
+  left: calc(50% + var(--swe) / 2 + 8px);
+}
+body.hcmp header > #hprog {
+  left: calc(50% - var(--swe) / 2);
+  transform: none;
+  width: calc(var(--swe) + 44px);
+  max-width: none;
+  justify-content: space-between;
+  gap: 16px;
+}
+body.hcmp header > #hprog .hpt {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: none;
+  justify-content: flex-start;
+  padding-left: 2px;
+}
+body.hcmp header > #hprog .hpr {
+  flex: 1 1 140px;
+  min-width: 140px;
+  gap: 12px;
+}
+body.hcmp header > #hprog .hpb {
+  flex: 1;
+  width: auto;
+}
+/* perfil: foto com borda mais fina (ou sem borda) e o bloco de nome/números mais perto do banner */
+.pf-av {
+  border-width: 3px;
+}
+.pf-av.nob {
+  border: 0;
+}
+.pf-av.sm {
+  border-width: 2px;
+}
+.pf-top {
+  margin-top: -145px;
+}
+.pfavb {
+  margin: 0 0 0 6px !important;
+}
+/* texto longo da atualização: corta o texto com "…" e mantém o contador inteiro */
+#hprog #hpl {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#hprog #hpn {
+  flex: none;
+}

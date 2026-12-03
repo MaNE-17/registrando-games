@@ -358,6 +358,7 @@ function hprog(on) {
   if (S.pending && !x) lab = 'Buscando dados dos jogos na Steam';
   if (!lab || /^Atualizando/.test(lab)) lab = 'Sincronizando com a Steam';
   $('#hpl').textContent = lab;
+  $('#hprog .hpt').title = lab;
   if (x) {
     const n = +x[1],
       t = +x[2];
@@ -800,11 +801,11 @@ $('#side').addEventListener('click', e => {
         : '') +
       `<button type="button" data-a="edit">${SV(I.edit)}Editar</button><button type="button" data-a="fav">${SV(I.fav)}${g.fav ? 'Remover dos favoritos' : 'Favoritar'}</button><button type="button" data-a="hid">${SV(g.hidden ? I.eye : I.hid)}${g.hidden ? 'Reexibir' : 'Ocultar'}</button><button type="button" data-a="lst" class="${LOPEN ? 'open' : ''}" aria-expanded="${LOPEN}">${SV(I.lst)}Adicionar à lista<span class="arr">›</span></button>` +
       (S.grpOn
-        ? `<button type="button" data-a="glk">${SV(I.lst)}Agrupar com…</button>` +
+        ? `<button type="button" data-a="glk">${SV(I.lst)}Agrupar com</button>` +
           (GM[g.id] ? `<button type="button" data-a="gsp">${SV(I.lst)}Separar o grupo</button>` : '')
         : '') +
       (LOPEN
-        ? `<div class="gls">${ls.map(l => `<button type="button" data-l="${esc(l.id)}"><span class="ck2">${(l.ids || []).includes(g.id) ? '✓' : ''}</span>${esc(l.name)}</button>`).join('')}<button type="button" data-a="nl"><span class="ck2">+</span>Nova lista…</button></div>`
+        ? `<div class="gls">${ls.map(l => `<button type="button" data-l="${esc(l.id)}"><span class="ck2">${(l.ids || []).includes(g.id) ? '✓' : ''}</span>${esc(l.name)}</button>`).join('')}<button type="button" data-a="nl"><span class="ck2">+</span>Nova lista</button></div>`
         : '') +
       `<hr><button type="button" data-a="del" class="dl">${SV(I.del)}Excluir</button>`;
   };
@@ -1054,7 +1055,7 @@ function pieUi() {
           `<button type="button" class="pio${PIE.ic === k ? ' on' : ''}" data-pi="${k}" title="${esc(n)}">${ICO_BASE[k]}<span>${esc(n)}</span></button>`
       )
       .join('') +
-    `<button type="button" class="pio${pc ? ' on' : ''}" data-pi="__pc" title="Imagem do PC">${pc ? `<img class="pico" src="${PIE.ic}" alt="">` : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>'}<span>Imagem do PC…</span></button>`;
+    `<button type="button" class="pio${pc ? ' on' : ''}" data-pi="__pc" title="Imagem do PC">${pc ? `<img class="pico" src="${PIE.ic}" alt="">` : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>'}<span>Imagem do PC</span></button>`;
 }
 $('#pie_g').onclick = async e => {
   const b = e.target.closest('[data-pi]');
@@ -2495,7 +2496,7 @@ function lspUi() {
         l =>
           `<button type="button" data-flt="${esc(l.id)}"><span class="ck2">${(l.ids || []).includes(cur) ? '✓' : ''}</span>${esc(l.name)}</button>`
       )
-      .join('') + `<button type="button" id="f_lnew"><span class="ck2">+</span>Nova lista…</button>`;
+      .join('') + `<button type="button" id="f_lnew"><span class="ck2">+</span>Nova lista</button>`;
 }
 function openG(id, pre) {
   const g = S.games.find(x => x.id === id) || pre || {};
@@ -2827,8 +2828,8 @@ function emuRender() {
       (open
         ? `<div class="ecb">
 <div class="g2"><div><label>Nome</label><input data-f="name" value="${esc(e.name)}" spellcheck="false"></div><div><label>Plataforma</label><select data-f="platform">${CONSOLES.map(c => `<option value="${esc(c.n)}"${c.n === e.platform ? ' selected' : ''}>${esc(dispP(c.n))}</option>`).join('')}</select></div></div>
-<label>Executável</label><div class="row"><input data-f="exe" value="${esc(e.exe)}" placeholder="Ex.: ...\\Emulador\\emulador.exe" spellcheck="false"><button type="button" data-pick="exe">Procurar...</button></div>
-<label>Pasta das ROMs</label><div class="row"><input data-f="roms" value="${esc(e.roms)}" placeholder="Ex.: ...\\Roms\\Console" spellcheck="false"><button type="button" data-pick="roms">Procurar...</button></div>
+<label>Executável</label><div class="row"><input data-f="exe" value="${esc(e.exe)}" placeholder="Ex.: ...\\Emulador\\emulador.exe" spellcheck="false"><button type="button" data-pick="exe">Procurar</button></div>
+<label>Pasta das ROMs</label><div class="row"><input data-f="roms" value="${esc(e.roms)}" placeholder="Ex.: ...\\Roms\\Console" spellcheck="false"><button type="button" data-pick="roms">Procurar</button></div>
 <div class="g2 chg"><div><label>Comandos de inicialização</label><div class="row"><input data-f="flags" value="${esc((e.flags || []).join(' '))}" placeholder="Ex.: -batch -fullscreen" spellcheck="false"><select data-f="pos" title="Posição dos comandos"><option value="after"${e.pos !== 'before' ? ' selected' : ''}>Depois da ROM</option><option value="before"${e.pos === 'before' ? ' selected' : ''}>Antes da ROM</option></select></div></div><div><label>Formatos de ROM</label><div class="chips">${chips('exts')}</div></div></div>
 <div class="acts"><button type="button" class="p" data-imp>Importar jogos</button><button type="button" class="dng" data-del>Remover emulador</button></div></div>`
         : '') +
@@ -6326,7 +6327,7 @@ function profBanner() {
   return P.banner || '';
 }
 const profAv = (P, cls = 'pf-av') =>
-  `<div class="${cls}">${P.avatar ? `<img src="${esc(P.avatar)}" alt="">` : `<span>${esc((P.name || '?').trim()[0] || '?').toUpperCase()}</span>`}</div>`;
+  `<div class="${cls}${P.avBorder === false ? ' nob' : ''}">${P.avatar ? `<img src="${esc(P.avatar)}" alt="">` : `<span>${esc((P.name || '?').trim()[0] || '?').toUpperCase()}</span>`}</div>`;
 function profHero(d) {
   const P = S.profile || {},
     bn = profBanner();
@@ -6501,6 +6502,7 @@ function profEdit() {
   $('#pf_name').value = P.name || '';
   $('#pf_av').innerHTML = profAv(P, 'pf-av sm');
   $('#pf_avrm').hidden = $('#pf_avadj').hidden = !P.avatar;
+  $('#pf_avb').checked = P.avBorder !== false;
   $('#pf_bn').style.backgroundImage = profBanner() ? `url('${profBanner().replace(/'/g, '%27')}')` : '';
   $('#pf_bnrm').hidden = $('#pf_bnadj').hidden = !P.banner;
   pfSecUi();
@@ -6523,6 +6525,13 @@ async function pfSecSave(order, off) {
   if (PROF) render();
   await api('profile_set', { secs: order, secOff: off });
 }
+$('#pf_avb').onchange = async e => {
+  const on = e.target.checked;
+  S.profile = { ...(S.profile || {}), avBorder: on };
+  $('#pf_av').innerHTML = profAv(S.profile, 'pf-av sm');
+  if (PROF) render();
+  await api('profile_set', { avBorder: on });
+};
 const pfSpdL = v => (v <= 2 ? 'Bem devagar' : v <= 4 ? 'Devagar' : v <= 6 ? 'Normal' : v <= 8 ? 'Rápida' : 'Bem rápida');
 let PFSPT = null;
 $('#pf_spd').oninput = e => {
