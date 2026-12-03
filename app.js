@@ -4492,6 +4492,7 @@ async function shotsOpen(g) {
 async function shotsLoad() {
   const r = await api('shots', { id: SHG && SHG.id });
   SHL = (r && r.items) || [];
+  if (PROF && !DET) pfShotsLoad(true);
   $('#sh_n').textContent = `${SHL.length} ${SHL.length === 1 ? 'imagem' : 'imagens'}`;
   $('#sh_g').innerHTML = SHL.length
     ? SHL.map(
@@ -5462,6 +5463,7 @@ function sortable(box, sel, onDone, opt = {}) {
 const HD = document.querySelector('header'),
   HDEF = [
     'search',
+    'filter',
     'sort',
     'year',
     'platform',
@@ -5496,8 +5498,117 @@ function hdrApply() {
 }
 function hdrSave() {
   try {
-    localStorage.setItem('hdr3', JSON.stringify([...new Set([...HD.children].map(c => c.dataset.h).filter(Boolean))]));
+    // no cabeçalho compacto parte dos botões está no painel de filtros: só troca a ordem dos que estão no cabeçalho
+    const vis = [...new Set([...HD.children].map(c => c.dataset.h).filter(Boolean))];
+    let cur = [];
+    try {
+      cur = JSON.parse(localStorage.getItem('hdr3')) || [];
+    } catch {}
+    cur = [...new Set(cur)].filter(k => HDEF.includes(k));
+    HDEF.forEach(k => cur.includes(k) || cur.push(k));
+    const pos = cur.map((k, i) => (vis.includes(k) ? i : -1)).filter(i => i >= 0);
+    vis.forEach(k => cur.includes(k) || pos.push(cur.push(k) - 1));
+    pos.forEach((p, j) => (cur[p] = vis[j]));
+    localStorage.setItem('hdr3', JSON.stringify(cur));
   } catch {}
+}
+// ---- Estilo do cabeçalho: clássico (tudo em cima) ou compacto (busca no centro + painel de filtros à direita) ----
+const FPK2 = ['sort', 'status', 'platform', 'genre', 'year', 'view', 'hidden', 'zoom', 'clear'];
+const hdrStyle = () => {
+  try {
+    return localStorage.getItem('hdrStyle') === 'cmp' ? 'cmp' : 'cls';
+  } catch {
+    return 'cls';
+  }
+};
+function hdrStyleApply() {
+  const cmp = hdrStyle() === 'cmp';
+  document.body.classList.toggle('hcmp', cmp);
+  for (const k of FPK2) {
+    const el = document.querySelector(`[data-h="${k}"]`);
+    if (!el) continue;
+    if (cmp) {
+      const slot = document.querySelector(`#fpan [data-slot="${k}"]`);
+      if (slot && el.parentElement !== slot) slot.appendChild(el);
+    } else if (el.parentElement !== HD) HD.appendChild(el);
+  }
+  if (!cmp) fpanTog(null, false);
+  hdrApply();
+  document.querySelectorAll('#hs_seg [data-hs]').forEach(b => {
+    const on = b.dataset.hs === (cmp ? 'cmp' : 'cls');
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', on);
+  });
+  const h = $('#hs_hint');
+  if (h)
+    h.textContent = cmp
+      ? 'Só a busca no centro. Ordenação, filtros e exibição ficam no botão de filtro, num painel à direita.'
+      : 'Todos os botões ficam no cabeçalho. Arraste para mudar a ordem.';
+}
+function fpanTog(e, force) {
+  if (e) e.stopPropagation();
+  const p = $('#fpan'),
+    on = force ?? p.hidden;
+  if (on === !p.hidden) return;
+  $('#fp').hidden = $('#yp').hidden = $('#vp').hidden = true;
+  if (on) {
+    p.style.top = Math.round(HD.getBoundingClientRect().bottom) + 'px';
+    p.hidden = false;
+    p.classList.remove('out');
+  } else {
+    p.classList.add('out');
+    setTimeout(() => p.classList.contains('out') && (p.hidden = true), 160);
+  }
+  const b = $('#fb_filt');
+  b.classList.toggle('open', on);
+  b.setAttribute('aria-expanded', on);
+}
+document.addEventListener('mousedown', e => {
+  const p = $('#fpan');
+  if (p.hidden || e.target.closest('#fpan,#fp,#yp,#fb_filt,dialog')) return;
+  fpanTog(null, false);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('#fpan').hidden && $('#fp').hidden && $('#yp').hidden && !document.querySelector('dialog[open]'))
+    fpanTog(null, false);
+});
+$('#hs_seg').onclick = e => {
+  e.stopPropagation();
+  const b = e.target.closest('[data-hs]');
+  if (!b) return;
+  try {
+    localStorage.setItem('hdrStyle', b.dataset.hs);
+  } catch {}
+  hdrStyleApply();
+};
+$('#sb_seg').onclick = e => {
+  e.stopPropagation();
+  const b = e.target.closest('[data-sbs]');
+  if (!b) return;
+  const s = $('#sb_side');
+  s.value = b.dataset.sbs;
+  s.dispatchEvent(new Event('change'));
+  sbSegUi();
+};
+function sbSegUi() {
+  const v = $('#sb_side').value;
+  document.querySelectorAll('#sb_seg [data-sbs]').forEach(b => {
+    b.classList.toggle('on', b.dataset.sbs === v);
+    b.setAttribute('aria-checked', b.dataset.sbs === v);
+  });
+}
+// cabeçalho do Perfil: só a busca no centro, Big Picture e Visual
+function hdrMode() {
+  document.body.classList.toggle('hprof', !!PROF && !DET);
+  if (PROF && !DET && !$('#fpan').hidden) fpanTog(null, false);
+  const n = [F.status, F.platform, F.genre, YR, F.smart === 'hidden'].filter(Boolean).length,
+    c = $('#fb_fn'),
+    b = $('#fb_filt');
+  if (!c || !b) return;
+  c.hidden = !n;
+  c.textContent = n;
+  b.classList.toggle('on', !!n);
+  b.title = n ? `Filtros e ordenação (${n} ${n === 1 ? 'filtro ativo' : 'filtros ativos'})` : 'Filtros e ordenação';
 }
 sortable(HD, '[data-h]', hdrSave);
 function sbSave(its) {
@@ -5570,7 +5681,7 @@ const setSw = () => {
 };
 SWR.oninput = setSw;
 setSw();
-hdrApply();
+hdrStyleApply();
 let LDL = null;
 const LD = $('#ld'),
   LG = $('#ld_g'),
@@ -6136,6 +6247,7 @@ function profGo() {
   DET = null;
   PROF = true;
   INST = FAV = false;
+  PFSHT = 0;
   F = { smart: 'all' };
   YR = 0;
   $('#q').value = '';
@@ -6261,6 +6373,61 @@ function profNums(d) {
 <div class="pf-card"><h4>${pfIc('star')}Resumo</h4><div class="pf-tiles">${tile(d.avg != null ? scF(d.avg.toFixed(1)) : '–', d.avg != null ? `nota média (${d.nsc} ${d.nsc === 1 ? 'jogo' : 'jogos'})` : 'nota média')}${tile(nfmt(d.finNow), 'terminados em ' + d.yNow + (d.repNow ? ` (+${d.repNow} ${d.repNow === 1 ? 'rejogada' : 'rejogadas'})` : ''))}${d.genre ? `<div class="pf-tile w"><b>${esc(d.genre[0])}</b><span>gênero que mais aparece (${d.genre[1]} jogos)</span></div>` : ''}</div></div>
 </div></div>`;
 }
+// seções da tela de perfil (ordem e quais aparecem ficam no perfil salvo)
+const PFSEC = [
+  ['t5', 'Top 5 favoritos'],
+  ['cont', 'Continuar jogando'],
+  ['shots', 'Capturas recentes'],
+  ['nums', 'Seus números']
+];
+function pfSecs() {
+  const P = S.profile || {},
+    keys = PFSEC.map(x => x[0]),
+    ord = [...new Set((P.secs || []).filter(k => keys.includes(k)))];
+  keys.forEach((k, i) => {
+    if (ord.includes(k)) return;
+    const at = ord.indexOf(keys[i - 1]);
+    at >= 0 ? ord.splice(at + 1, 0, k) : ord.push(k);
+  });
+  const off = new Set(P.secOff || []);
+  return ord.map(k => ({ k, on: !off.has(k), l: PFSEC.find(x => x[0] === k)[1] }));
+}
+// capturas recentes (as que o app tira com o atalho durante o jogo)
+let PFSH = null,
+  PFSHT = 0,
+  PFSHB = false;
+async function pfShotsLoad(force) {
+  if (PFSHB || (!force && PFSH && Date.now() - PFSHT < 60e3)) return;
+  PFSHB = true;
+  try {
+    const r = await api('shots', { lim: 24 });
+    PFSH = (r && r.items) || [];
+  } catch {
+    PFSH = PFSH || [];
+  }
+  PFSHT = Date.now();
+  PFSHB = false;
+  if (PROF && !DET) render();
+}
+function profShots() {
+  const L = PFSH || [],
+    k = esc(kyLab((S.keys || {}).shot || 'F9')),
+    all = L.length ? `<button type="button" class="pf-all" data-pf="shots">Ver todas</button>` : '';
+  let body;
+  if (!PFSH) body = '<div class="pf-shx mu">Carregando capturas…</div>';
+  else if (!L.length)
+    body = `<div class="pf-shx mu">Nenhuma captura ainda. Durante o jogo, aperte <b>${k}</b> para tirar uma e ela aparece aqui.</div>`;
+  else {
+    const it = L.map(
+        (x, i) =>
+          `<button type="button" class="pf-sh" data-pfsh="${i}" title="${esc(x.game)} · ${new Date(x.t * 1000).toLocaleString('pt-BR')}"><img src="${esc(x.thumb)}" loading="lazy" decoding="async" alt=""><span><b>${esc(x.game)}</b><small>${new Date(x.t * 1000).toLocaleDateString('pt-BR')}</small></span></button>`
+      ).join(''),
+      run = L.length >= 4;
+    // a faixa passa sozinha (em loop, com a lista repetida); para quando o mouse está em cima
+    body = `<div class="pf-shw${run ? ' mq' : ''}"><div class="pf-sht" style="--n:${L.length}">${it}${run ? it.replace(/<button /g, '<button tabindex="-1" aria-hidden="true" ') : ''}</div></div>`;
+  }
+  return `<div class="pf-sec pf-shots" data-pfs="shots"><div class="pf-ch"><h3>Capturas recentes</h3>${all}</div>${body}</div>`;
+}
 function renderProf(grid) {
   const d = profData(),
     mk = (key, h, fn) => {
@@ -6273,36 +6440,53 @@ function renderProf(grid) {
       CC.set(key, { el, h });
       return el;
     };
-  const els = [mk('h:pfh', profHero(d)), ...t5Els(top5(), 0)];
-  if (d.recent.length)
-    els.push(
-      mk(
-        'h:pfc',
-        (() => {
-          const np = Math.ceil(d.recent.length / 7);
-          PFP = Math.max(0, Math.min(PFP, np - 1));
-          const ar = (k, dis, p) =>
-            `<button type="button" data-pf="${k}"${dis ? ' disabled' : ''} aria-label="${k === 'prev' ? 'Anteriores' : 'Próximos'}" title="${k === 'prev' ? 'Anteriores' : 'Próximos'}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg></button>`;
-          return `<div class="pf-sec pf-cont"><div class="pf-ch"><h3>Continuar jogando</h3>${np > 1 ? ar('prev', PFP === 0, 'm15 18-6-6 6-6') + ar('next', PFP >= np - 1, 'm9 18 6-6-6-6') : ''}</div><div class="pf-row">${d.recent
-            .slice(PFP * 7, PFP * 7 + 7)
-            .map(g => card(g))
-            .join('')}</div></div>`;
-        })()
-      )
-    );
-  els.push(mk('h:pfn', profNums(d)));
+  const els = [mk('h:pfh', profHero(d))];
+  for (const s of pfSecs()) {
+    if (!s.on) continue;
+    if (s.k === 't5') {
+      const t = t5Els(top5(), 0);
+      t[0].dataset.pfs = 't5';
+      els.push(...t);
+    } else if (s.k === 'cont' && d.recent.length)
+      els.push(
+        mk(
+          'h:pfc',
+          (() => {
+            const np = Math.ceil(d.recent.length / 7);
+            PFP = Math.max(0, Math.min(PFP, np - 1));
+            const ar = (k, dis, p) =>
+              `<button type="button" data-pf="${k}"${dis ? ' disabled' : ''} aria-label="${k === 'prev' ? 'Anteriores' : 'Próximos'}" title="${k === 'prev' ? 'Anteriores' : 'Próximos'}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg></button>`;
+            return `<div class="pf-sec pf-cont" data-pfs="cont"><div class="pf-ch"><h3>Continuar jogando</h3>${np > 1 ? ar('prev', PFP === 0, 'm15 18-6-6 6-6') + ar('next', PFP >= np - 1, 'm9 18 6-6-6-6') : ''}</div><div class="pf-row">${d.recent
+              .slice(PFP * 7, PFP * 7 + 7)
+              .map(g => card(g))
+              .join('')}</div></div>`;
+          })()
+        )
+      );
+    else if (s.k === 'shots') {
+      pfShotsLoad();
+      els.push(mk('h:pfs', profShots()));
+    } else if (s.k === 'nums') {
+      const el = mk('h:pfn', profNums(d));
+      el.dataset.pfs = 'nums';
+      els.push(el);
+    }
+  }
   const cur = [...grid.children];
   if (cur.length !== els.length || cur.some((c, i) => c !== els[i])) grid.replaceChildren(...els);
   requestAnimationFrame(profFit);
 }
-// banner cresce até o Continuar jogando encostar no fim da tela (as duas fileiras sempre inteiras)
+// banner cresce até as duas primeiras seções (sem contar "Seus números") encostarem no fim da tela
 function profFit() {
   const grid = $('#grid');
   if (!PROF || !grid.classList.contains('prof')) return;
   const ban = grid.querySelector('.pf-ban'),
-    row = grid.querySelector('.pf-cont .pf-row') || grid.querySelector('.t5r');
-  if (!ban || !row) return;
+    secs = [...grid.querySelectorAll(':scope>[data-pfs]')].filter(x => x.dataset.pfs !== 'nums').slice(0, 2),
+    last = secs[secs.length - 1],
+    row = last && (last.querySelector('.pf-row,.t5r,.pf-shw,.pf-shx') || last);
+  if (!ban) return;
   ban.style.height = '';
+  if (!row) return;
   const g = grid.getBoundingClientRect(),
     bottom = row.getBoundingClientRect().bottom - g.top + grid.scrollTop,
     gap = grid.clientHeight - bottom - 24;
@@ -6318,8 +6502,43 @@ function profEdit() {
   $('#pf_avrm').hidden = $('#pf_avadj').hidden = !P.avatar;
   $('#pf_bn').style.backgroundImage = profBanner() ? `url('${profBanner().replace(/'/g, '%27')}')` : '';
   $('#pf_bnrm').hidden = $('#pf_bnadj').hidden = !P.banner;
-  PFD.showModal();
+  pfSecUi();
+  if (!PFD.open) PFD.showModal();
 }
+const GRIP =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+function pfSecUi() {
+  const L = pfSecs();
+  $('#pf_secs').innerHTML = L.map(
+    (s, i) =>
+      `<div class="pfs-r${s.on ? '' : ' off'}" data-s="${s.k}"><span class="pfs-g" title="Arraste para mudar a ordem">${GRIP}</span><label class="tgl"><input type="checkbox" data-sk="${s.k}"${s.on ? ' checked' : ''}><span>${s.l}</span></label><span class="sp"></span><button type="button" class="pfs-b" data-mv="-1" data-k="${s.k}"${i === 0 ? ' disabled' : ''} aria-label="Subir ${s.l}" title="Subir"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" class="pfs-b" data-mv="1" data-k="${s.k}"${i === L.length - 1 ? ' disabled' : ''} aria-label="Descer ${s.l}" title="Descer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>`
+  ).join('');
+}
+async function pfSecSave(order, off) {
+  S.profile = { ...(S.profile || {}), secs: order, secOff: off };
+  pfSecUi();
+  if (PROF) render();
+  await api('profile_set', { secs: order, secOff: off });
+}
+const pfSecRead = () => {
+  const rows = [...$('#pf_secs').children];
+  return [rows.map(r => r.dataset.s), rows.filter(r => !r.querySelector('input').checked).map(r => r.dataset.s)];
+};
+$('#pf_secs').onchange = e => {
+  if (e.target.matches('[data-sk]')) pfSecSave(...pfSecRead());
+};
+$('#pf_secs').onclick = e => {
+  const b = e.target.closest('[data-mv]');
+  if (!b) return;
+  const [o, off] = pfSecRead(),
+    i = o.indexOf(b.dataset.k),
+    j = i + +b.dataset.mv;
+  if (j < 0 || j >= o.length) return;
+  [o[i], o[j]] = [o[j], o[i]];
+  pfSecSave(o, off);
+  requestAnimationFrame(() => $(`#pf_secs [data-k="${o[j]}"][data-mv="${b.dataset.mv}"]`)?.focus());
+};
+sortable($('#pf_secs'), '.pfs-r', () => pfSecSave(...pfSecRead()), { axis: 'y', handle: '.pfs-g' });
 // recorta e salva (src = imagem original nova; sem src = reajuste da original que já está salva)
 async function profCrop(kind, src, st, keep) {
   const r = await cropOpen(src, kind, st);
@@ -6669,7 +6888,16 @@ $('#grid').addEventListener(
         PFP += b.dataset.pf === 'next' ? 1 : -1;
         render();
       } else if (b.dataset.pf === 'edit') profEdit();
+      else if (b.dataset.pf === 'shots') shotsOpen();
       else profExport();
+      return;
+    }
+    const sh = e.target.closest('[data-pfsh]');
+    if (sh) {
+      e.stopPropagation();
+      SHG = null;
+      SHL = PFSH || [];
+      shvOpen(+sh.dataset.pfsh);
       return;
     }
     const g = e.target.closest('[data-pfg]');
@@ -6853,6 +7081,7 @@ function fbUi() {
   b.title = hid ? 'Voltar para todos os jogos' : `Mostrar só os jogos ocultos (${nh})`;
   b.setAttribute('aria-label', b.title);
   $('#fb_clear').hidden = !filtActive();
+  hdrMode();
 }
 const filtActive = () => !!(F.list || F.status || F.platform || F.genre || F.smart === 'hidden' || YR || $('#q').value.trim());
 function clearFilters() {
@@ -6880,6 +7109,7 @@ function paintSbDock() {
   document.body.classList.toggle('sbr', SBS === 'r');
   document.documentElement.style.setProperty('--sbw', SBW + 'px');
   $('#sb_side').value = SBS;
+  sbSegUi();
 }
 function saveSbDock() {
   try {

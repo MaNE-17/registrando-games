@@ -886,7 +886,9 @@ function profOut() {
     avatarSrc: url(p.avatarSrc),
     bannerSrc: url(p.bannerSrc),
     avatarSt: p.avatarSt || null,
-    bannerSt: p.bannerSt || null
+    bannerSt: p.bannerSt || null,
+    secs: Array.isArray(p.secs) ? p.secs : null,
+    secOff: Array.isArray(p.secOff) ? p.secOff : []
   };
 }
 // ---------- Papéis de parede salvos por jogo (Dados\\wallpapers\\<Jogo>\\...): todo wallpaper escolhido fica guardado para usar de novo ----------
@@ -2731,9 +2733,13 @@ ipcMain.handle('api', async (_e, p, b) => {
     }
     case 'profile_set':
       data.profile = data.profile || {};
-      data.profile.name = String(b.name || '')
-        .trim()
-        .slice(0, 40);
+      if ('name' in b)
+        data.profile.name = String(b.name || '')
+          .trim()
+          .slice(0, 40);
+      // ordem e seções visíveis da tela de perfil
+      if (Array.isArray(b.secs)) data.profile.secs = b.secs.map(String).slice(0, 20);
+      if (Array.isArray(b.secOff)) data.profile.secOff = b.secOff.map(String).slice(0, 20);
       save();
       return { ok: true };
     case 'profile_img': {
@@ -2933,7 +2939,7 @@ ipcMain.handle('api', async (_e, p, b) => {
       return { ok: true };
     }
     case 'shots':
-      return shotsList(b.id);
+      return shotsList(b.id, b.lim);
     case 'shot_del': {
       const f = shotPath(b.f);
       if (!f) return { error: 'Arquivo inválido.' };
@@ -4244,7 +4250,7 @@ function shotThumb(f, st, img) {
     return '';
   }
 }
-function shotsList(id) {
+function shotsList(id, lim) {
   const root = SHOTS(),
     out = [],
     map = data.shotDirs || {};
@@ -4277,7 +4283,7 @@ function shotsList(id) {
   out.sort((a, b) => b.st.mtimeMs - a.st.mtimeMs);
   return {
     dir: root,
-    items: out.slice(0, 3000).map(x => ({
+    items: out.slice(0, Math.max(1, Math.min(3000, +lim || 3000))).map(x => ({
       f: x.f,
       url: pathToFileURL(x.f).href + '?v=' + Math.round(x.st.mtimeMs),
       thumb: shotThumb(x.f, x.st) || pathToFileURL(x.f).href,
