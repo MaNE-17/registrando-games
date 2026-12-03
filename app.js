@@ -4480,31 +4480,80 @@ function shSmUi() {
   $('#sh_all').textContent = SHS.size === SHL.length && SHL.length ? 'Desmarcar todas' : 'Selecionar todas';
   document.querySelectorAll('#sh_g .sc').forEach(b => b.classList.toggle('sel', SHS.has(SHL[+b.dataset.si].f)));
 }
-async function shotsOpen(g) {
+// grp: abre agrupado por jogo (pastas); clicar num jogo mostra as capturas dele
+let SHGRP = false,
+  SHGK = null,
+  SHALL = [];
+async function shotsOpen(g, grp) {
   $('#wdock')?.remove();
   SHG = g || null;
+  SHGRP = !g && !!grp;
+  SHGK = null;
   SHM = false;
   SHS.clear();
-  $('#sh_t').textContent = g ? 'Capturas · ' + g.name : 'Capturas';
   $('#sh_g').innerHTML = '<div class="empty mu">Carregando…</div>';
   if (!$('#shd').open) $('#shd').showModal();
   await shotsLoad();
 }
+const shKey = x => (x.gid ? 'g:' + x.gid : 'n:' + x.game);
+function shGroups() {
+  const m = new Map();
+  for (const x of SHALL) {
+    const k = shKey(x);
+    if (!m.has(k)) m.set(k, { k, game: x.game, list: [] });
+    m.get(k).list.push(x);
+  }
+  return [...m.values()];
+}
 async function shotsLoad() {
   const r = await api('shots', { id: SHG && SHG.id });
-  SHL = (r && r.items) || [];
+  SHALL = (r && r.items) || [];
   if (PROF && !DET) pfShotsLoad(true);
+  if (SHGK && !SHALL.some(x => shKey(x) === SHGK)) SHGK = null;
+  SHL = SHGK ? SHALL.filter(x => shKey(x) === SHGK) : SHALL;
+  shotsUi();
+}
+function shotsUi() {
+  const grp = SHGRP && !SHGK,
+    cur = SHGK && SHL[0];
+  $('#sh_back').hidden = !(SHGRP && SHGK);
+  $('#sh_t').textContent = SHG ? 'Capturas · ' + SHG.name : cur ? 'Capturas · ' + cur.game : 'Capturas';
+  $('#sh_g').classList.toggle('grp', grp);
+  if (grp) {
+    const G = shGroups();
+    $('#sh_n').textContent =
+      `${G.length} ${G.length === 1 ? 'jogo' : 'jogos'} · ${SHALL.length} ${SHALL.length === 1 ? 'imagem' : 'imagens'}`;
+    SHM = false;
+    SHS.clear();
+    $('#sh_g').innerHTML = G.length
+      ? G.map(
+          o =>
+            `<button type="button" class="shgc" data-gk="${esc(o.k)}" title="${esc(o.game)}"><span class="sci"><img src="${esc(o.list[0].thumb)}" loading="lazy" decoding="async" alt=""></span><b>${esc(o.game)}</b><small>${o.list.length} ${o.list.length === 1 ? 'imagem' : 'imagens'}</small></button>`
+        ).join('')
+      : `<div class="empty mu">Nenhuma captura ainda. Durante o jogo, aperte <b>${esc(kyLab((S.keys || {}).shot || 'F9'))}</b> para tirar uma.</div>`;
+    $('#sh_sm').hidden = true;
+    $('#sh_sel').hidden = true;
+    return;
+  }
   $('#sh_n').textContent = `${SHL.length} ${SHL.length === 1 ? 'imagem' : 'imagens'}`;
   $('#sh_g').innerHTML = SHL.length
     ? SHL.map(
         (x, i) =>
-          `<button type="button" class="sc" data-si="${i}" title="${esc(x.name)}"><img src="${esc(x.thumb)}" loading="lazy" decoding="async" alt=""><em>${SHG ? '' : esc(x.game) + ' · '}${new Date(x.t * 1000).toLocaleDateString('pt-BR')}</em></button>`
+          `<button type="button" class="sc" data-si="${i}" title="${esc(x.game)} · ${new Date(x.t * 1000).toLocaleDateString('pt-BR')}"><img src="${esc(x.thumb)}" loading="lazy" decoding="async" alt=""></button>`
       ).join('')
     : `<div class="empty mu">Nenhuma captura ainda. Durante o jogo, aperte <b>${esc(kyLab((S.keys || {}).shot || 'F9'))}</b> para tirar uma.</div>`;
   SHS = new Set([...SHS].filter(f => SHL.some(x => x.f === f)));
   if (!SHL.length) SHM = false;
   shSmUi();
 }
+$('#sh_back').onclick = () => {
+  SHGK = null;
+  SHL = SHALL;
+  SHM = false;
+  SHS.clear();
+  shotsUi();
+  $('#sh_g').scrollTop = 0;
+};
 function shvOpen(i) {
   if (!SHL.length) {
     $('#shv').close();
@@ -4513,7 +4562,8 @@ function shvOpen(i) {
   SHI = (i + SHL.length) % SHL.length;
   const x = SHL[SHI];
   $('#shv_i').src = x.url;
-  $('#shv_n').textContent = `${x.game} · ${new Date(x.t * 1000).toLocaleString('pt-BR')} · ${SHI + 1}/${SHL.length}`;
+  $('#shv_n').textContent = `${SHI + 1} / ${SHL.length}`;
+  $('#shv_f').innerHTML = `<b>${esc(x.game)}</b><span>${esc(new Date(x.t * 1000).toLocaleString('pt-BR'))}</span>`;
   const d = $('#shv [data-v="del"]');
   d.textContent = 'Excluir';
   d.dataset.ok = '';
@@ -4670,6 +4720,14 @@ $('#ld')._min = () => {
   };
 };
 $('#sh_g').onclick = e => {
+  const gk = e.target.closest('[data-gk]');
+  if (gk) {
+    SHGK = gk.dataset.gk;
+    SHL = SHALL.filter(x => shKey(x) === SHGK);
+    shotsUi();
+    $('#sh_g').scrollTop = 0;
+    return;
+  }
   const b = e.target.closest('[data-si]');
   if (!b) return;
   if (SHM) {
@@ -6912,7 +6970,7 @@ $('#grid').addEventListener(
         PFP += b.dataset.pf === 'next' ? 1 : -1;
         render();
       } else if (b.dataset.pf === 'edit') profEdit();
-      else if (b.dataset.pf === 'shots') shotsOpen();
+      else if (b.dataset.pf === 'shots') shotsOpen(null, true);
       else profExport();
       return;
     }

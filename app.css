@@ -6315,3 +6315,94 @@ body.hcmp header > #hprog .hpb {
 #hprog #hpn {
   flex: none;
 }
+/* capturas: miniaturas limpas (sem texto por cima); fotos em pé aparecem deitadas, com zoom e sem deformar */
+.shg .sc img,
+.pf-sh img,
+.shgc .sci img {
+  object-fit: cover;
+  object-position: center;
+  image-orientation: from-image;
+}
+.shg .sc em {
+  display: none;
+}
+/* agrupado por jogo */
+.shg.grp {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 18px 16px;
+}
+.shgc {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+.shgc .sci {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--sf);
+  border: 1px solid var(--ln);
+  margin-bottom: 6px;
+  /* "pilha" de fotos atrás */
+  box-shadow:
+    6px -6px 0 -1px color-mix(in srgb, var(--ln) 80%, var(--bg)),
+    12px -12px 0 -2px color-mix(in srgb, var(--ln) 45%, var(--bg));
+  transition: border-color 0.15s;
+}
+.shgc .sci img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.shgc:hover .sci,
+.shgc:focus-visible .sci {
+  border-color: var(--ac);
+}
+.shgc:hover .sci img {
+  transform: scale(1.04);
+}
+.shgc b {
+  font-size: 14px;
+  color: var(--tx);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shgc small {
+  font-size: 12px;
+  color: var(--mu);
+}
+.shbk {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px 5px 6px !important;
+  margin-right: 4px;
+}
+/* tela cheia: jogo e data no rodapé, fora da imagem */
+.shvf {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  font-size: 13px;
+}
+.shvf b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shvf span {
+  color: #aab;
+  flex: none;
+}

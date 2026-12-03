@@ -4233,8 +4233,49 @@ function shotPath(f) {
     return null;
   }
 }
+// orientação EXIF de um JPEG (1 = normal). A miniatura gerada ignora a rotação, então fotos giradas usam o arquivo original
+function exifOri(f) {
+  if (!/\.jpe?g$/i.test(f)) return 1;
+  let fd;
+  try {
+    fd = fs.openSync(f, 'r');
+    const b = Buffer.alloc(65536),
+      n = fs.readSync(fd, b, 0, b.length, 0);
+    if (b.readUInt16BE(0) !== 0xffd8) return 1;
+    let o = 2;
+    while (o + 4 < n) {
+      if (b[o] !== 0xff) return 1;
+      const mk = b[o + 1],
+        len = b.readUInt16BE(o + 2);
+      if (mk === 0xe1 && b.toString('latin1', o + 4, o + 10) === 'Exif\0\0') {
+        const t = o + 10,
+          le = b.toString('latin1', t, t + 2) === 'II',
+          r16 = x => (le ? b.readUInt16LE(x) : b.readUInt16BE(x)),
+          r32 = x => (le ? b.readUInt32LE(x) : b.readUInt32BE(x)),
+          ifd = t + r32(t + 4),
+          cnt = r16(ifd);
+        for (let i = 0; i < cnt; i++) {
+          const e = ifd + 2 + i * 12;
+          if (e + 12 > n) break;
+          if (r16(e) === 0x0112) return r16(e + 8) || 1;
+        }
+        return 1;
+      }
+      if (mk === 0xda) return 1;
+      o += 2 + len;
+    }
+  } catch {
+  } finally {
+    if (fd !== undefined)
+      try {
+        fs.closeSync(fd);
+      } catch {}
+  }
+  return 1;
+}
 function shotThumb(f, st, img) {
   try {
+    if (exifOri(f) > 1) return '';
     const t = path.join(
       THUMBS(),
       crypto
