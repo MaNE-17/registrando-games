@@ -262,7 +262,8 @@ let S = { games: [], lists: [], running: [], config: {}, coversDir: '' },
   PROFSIG = null,
   favv = false,
   YR = 0,
-  pendCover = null;
+  pendCover = null,
+  pendCoverA = null;
 const api = (p, b) => window.bridge.invoke(p, b || {});
 const now = () => Date.now() / 1000;
 const secs1 = g => (g.steam_min || 0) * 60 + (g.tracked_s || 0) + (g.manual_s || 0);
@@ -382,6 +383,7 @@ function rfUi() {
 }
 async function load() {
   S = await api('state');
+  animMap();
   grpBuild();
   applyPlIco();
   {
@@ -393,6 +395,7 @@ async function load() {
   else render._dirty = 1;
   if (window.bpOnLoad) bpOnLoad();
   updBanner();
+  requestAnimationFrame(() => animApply());
   if (LD.open && !DRAGGING) listUi();
   $('#c_msg').textContent = (S.msg || '') + (S.pending ? ` Buscando dados na Steam: ${S.pending} restantes.` : '');
   $('#st_msg').textContent = '';
@@ -2519,7 +2522,7 @@ function openG(id, pre) {
   $('#f_rel').value = g.released ? dstr(g.released) : '';
   $('#f_sn').value = g.sortname || '';
   $('#rel_why').textContent = g.released ? '' : g.rel_why || '';
-  pendCover = null;
+  pendCover = pendCoverA = null;
   pendLogo = null;
   pendWall = null;
   pendLogoD = null;
@@ -2687,7 +2690,7 @@ async function saveG() {
   if (lk && !b.cat) await sideEnsure(pn, true);
   else if (prev && linkedG(prev) && canonP(prev.platform) === pn) await sidePrune(pn, prev.id);
   if (prev && canonP(prev.platform) !== pn) await sidePrune(canonP(prev.platform), prev.id);
-  if (pendCover) await api('cover_data', { id: r.id, data: pendCover });
+  if (pendCover) await api('cover_data', { id: r.id, data: pendCover, anim: pendCoverA });
   if (pendLogo) await api('logo_set', { id: r.id, url: pendLogo });
   if (pendWall) await api('wall_attach', { id: r.id, file: pendWall });
   if (pendLogoD) await api('img_local', { id: r.id, kind: 'logo', data: pendLogoD });
@@ -2696,7 +2699,7 @@ async function saveG() {
   pendLogoD = null;
   pendWallD = null;
   pendLogo = null;
-  pendCover = null;
+  pendCover = pendCoverA = null;
   const nl = NEWFORLIST && LDL && !cur,
     n5 = NEWFORT5 && !cur;
   NEWFORLIST = false;
@@ -3095,9 +3098,9 @@ function toCover(src) {
   });
 }
 async function setCover(d) {
-  pendCover = null;
+  pendCover = pendCoverA = null;
   try {
-    await api('cover_data', { id: cur, data: await toCover(d) });
+    await api('cover_data', { id: cur, data: await toCover(d), anim: animOf(d) });
     await load();
     paintD();
   } catch {
@@ -3826,12 +3829,15 @@ async function sgdb(kind) {
     more: false,
     n: 0,
     loading: 0,
+    anim: kind === 'cover' || !kind ? !!SGS.anim : false,
     gen: SGS.gen + 1
   };
   $('#sg_t').textContent = SGS.kind === 'logo' ? 'Logos' : SGS.kind === 'wall' ? 'Wallpapers' : 'Capas';
   $('#sg_g').classList.toggle('logos', SGS.kind === 'logo');
   $('#sg_g').classList.toggle('walls', SGS.kind === 'wall');
   $('#sg_src').hidden = SGS.kind !== 'wall';
+  $('#sg_ty').hidden = SGS.kind !== 'cover';
+  tyUi($('#sg_ty'), SGS.anim);
   $('#sg_src')
     .querySelectorAll('[data-src]')
     .forEach(b => b.classList.toggle('on', b.dataset.src === SGS.src));
@@ -3919,7 +3925,13 @@ async function sgLoad(page) {
     const r =
       SGS.kind === 'wall' && SGS.src === 'abyss'
         ? await api('abyss', { id: SGS.id, page: p, q: $('#sg_q').value.trim() })
-        : await api('sgdb', { id: SGS.id, page: p, q: $('#sg_q').value.trim(), kind: SGS.kind === 'wall' ? 'hero' : SGS.kind });
+        : await api('sgdb', {
+            id: SGS.id,
+            page: p,
+            q: $('#sg_q').value.trim(),
+            kind: SGS.kind === 'wall' ? 'hero' : SGS.kind,
+            anim: SGS.kind === 'cover' && SGS.anim
+          });
     if (gen !== SGS.gen) return;
     if (r.error) {
       SGS.loading = 0;
@@ -3931,7 +3943,7 @@ async function sgLoad(page) {
       (r.items || [])
         .map(
           x =>
-            `<img src="${esc(x.thumb)}" data-u="${esc(x.url)}"${resAttr(x)} loading="lazy" alt="${SGS.kind === 'logo' ? 'Logo' : SGS.kind === 'wall' ? 'Wallpaper' : 'Capa'}" tabindex="0">`
+            `<img src="${esc(x.thumb)}" data-u="${esc(x.url)}"${resAttr(x)}${x.anim ? ' class="sga"' : ''} loading="lazy" alt="${SGS.kind === 'logo' ? 'Logo' : SGS.kind === 'wall' ? 'Wallpaper' : 'Capa'}" tabindex="0">`
         )
         .join('')
     );
@@ -6389,7 +6401,7 @@ const profAv = (P, cls = 'pf-av') =>
 function profHero(d) {
   const P = S.profile || {},
     bn = profBanner();
-  return `<div class="pf-hero"><div class="pf-ban"${bn ? ` style="background-image:url('${esc(bn).replace(/'/g, '%27')}')"` : ''}></div><div class="pf-top">${profAv(P)}<div class="pf-id"><h1>${esc(P.name || 'Jogador')}</h1><div class="pf-st"><span><b>${nfmt(d.n)}</b> jogos</span><span><b>${nfmt(d.hrs)}</b> horas jogadas</span><span><b>${nfmt(d.fin)}</b> terminados</span><span><b>${nfmt(d.lists)}</b> ${d.lists === 1 ? 'lista' : 'listas'}</span></div></div><span class="sp"></span><button type="button" data-pf="exp">${pfIc('exp')}Exportar card</button><button type="button" data-pf="edit">${pfIc('edit')}Editar perfil</button></div></div>`;
+  return `<div class="pf-hero"><div class="pf-ban"${bn ? ` style="background-image:url('${esc(bn).replace(/'/g, '%27')}')"` : ''}${bn && P.bannerA ? ` data-pbg="${esc(bn)}"` : ''}></div><div class="pf-top">${profAv(P)}<div class="pf-id"><h1>${esc(P.name || 'Jogador')}</h1><div class="pf-st"><span><b>${nfmt(d.n)}</b> jogos</span><span><b>${nfmt(d.hrs)}</b> horas jogadas</span><span><b>${nfmt(d.fin)}</b> terminados</span><span><b>${nfmt(d.lists)}</b> ${d.lists === 1 ? 'lista' : 'listas'}</span></div></div><span class="sp"></span><button type="button" data-pf="exp">${pfIc('exp')}Exportar card</button><button type="button" data-pf="edit">${pfIc('edit')}Editar perfil</button></div></div>`;
 }
 const pfMini = (g, sub) => {
   const base = coverSrc(g),
@@ -6559,10 +6571,13 @@ function profEdit() {
   const P = S.profile || {};
   $('#pf_name').value = P.name || '';
   $('#pf_av').innerHTML = profAv(P, 'pf-av sm');
-  $('#pf_avrm').hidden = $('#pf_avadj').hidden = !P.avatar;
+  $('#pf_avx').hidden = $('#pf_avadj').hidden = !P.avatar;
   $('#pf_avb').checked = P.avBorder !== false;
   $('#pf_bn').style.backgroundImage = profBanner() ? `url('${profBanner().replace(/'/g, '%27')}')` : '';
   $('#pf_bnrm').hidden = $('#pf_bnadj').hidden = !P.banner;
+  if (P.bannerA) $('#pf_bnadj').hidden = true; // banner animado não tem recorte
+  $('#pf_bn').dataset.pbg = P.bannerA ? P.banner : '';
+  requestAnimationFrame(() => animApply());
   pfSecUi();
   $('#pf_spd').value = pfSpd();
   $('#pf_spdv').textContent = pfSpdL(pfSpd());
@@ -6631,6 +6646,8 @@ async function profCrop(kind, src, st, keep) {
 async function profImg(kind) {
   const r = await api('pick_img');
   if (!r || !r.data) return;
+  const an = kind === 'banner' && animOf(r.data);
+  if (an) return profAnimBanner(an);
   profCrop(kind, r.data);
 }
 async function profAdj(kind) {
@@ -6752,16 +6769,19 @@ $('#pf_avpc').onclick = () => profImg('avatar');
 $('#pf_bnpc').onclick = () => profImg('banner');
 // banner a partir das artes "hero" do SteamGridDB (busca por qualquer jogo)
 const PBD = $('#pbd');
-let PB = { page: 0, more: false, gen: 0 };
+let PB = { page: 0, more: false, gen: 0, kind: 'hero', anim: false };
 async function pbLoad(page) {
   const q = $('#pb_q').value.trim();
   if (!q) return;
+  try {
+    localStorage.setItem('pbq', q); // a próxima busca já abre com o último jogo pesquisado
+  } catch {}
   const gen = ++PB.gen;
   PB.page = page;
   $('#pb_i').textContent = 'Buscando…';
   $('#pb_g').innerHTML = '';
   $('#pb_prev').disabled = $('#pb_next').disabled = true;
-  const r = await api('sgdb', { id: 'novo', q, page, kind: 'hero' });
+  const r = await api('sgdb', { id: 'novo', q, page, kind: PB.kind, anim: PB.kind === 'hero' && PB.anim });
   if (gen !== PB.gen) return;
   if (r.error) {
     $('#pb_i').textContent = r.error;
@@ -6770,25 +6790,66 @@ async function pbLoad(page) {
   const it = r.items || [];
   PB.more = !!r.more;
   $('#pb_i').textContent = it.length
-    ? 'Clique na imagem para usar como banner. Depois você ajusta a posição e o zoom.'
+    ? PB.kind === 'icon'
+      ? 'Clique na imagem para usar como foto. Depois você ajusta a posição e o zoom.'
+      : PB.anim
+        ? 'Clique na imagem para usar como banner animado.'
+        : 'Clique na imagem para usar como banner. Depois você ajusta a posição e o zoom.'
     : 'Nada encontrado. Tente o nome em inglês.';
   $('#pb_g').innerHTML = it
-    .map(x => `<img src="${esc(x.thumb)}" data-u="${esc(x.url)}"${resAttr(x)} loading="lazy" alt="" tabindex="0">`)
+    .map(
+      x =>
+        `<img src="${esc(x.thumb)}" data-u="${esc(x.url)}"${resAttr(x)}${x.anim ? ' class="sga"' : ''} loading="lazy" alt="" tabindex="0">`
+    )
     .join('');
   $('#pb_p').textContent = 'Página ' + (page + 1) + (r.pages ? ' de ' + r.pages : '');
   $('#pb_prev').disabled = page === 0;
   $('#pb_next').disabled = !PB.more;
 }
-$('#pf_bnsg').onclick = () => {
-  if (!$('#pb_q').value.trim()) {
+function pbOpen(kind) {
+  PB.kind = kind;
+  PB.gen++;
+  $('#pb_t').textContent = kind === 'icon' ? 'Foto do SteamGridDB' : 'Banner do SteamGridDB';
+  $('#pb_g').classList.toggle('ico', kind === 'icon');
+  $('#pb_ty').hidden = kind !== 'hero';
+  tyUi($('#pb_ty'), PB.anim);
+  let q = '';
+  try {
+    q = localStorage.getItem('pbq') || '';
+  } catch {}
+  if (!q) {
     const g = S.games.find(x => x.id === top5()[0]);
-    $('#pb_q').value = g ? g.sgname || g.name : '';
+    q = g ? g.sgname || g.name : '';
   }
+  $('#pb_q').value = q;
+  $('#pb_g').innerHTML = '';
+  $('#pb_i').textContent = '';
+  $('#pb_p').textContent = '';
   PBD.showModal();
   $('#pb_q').focus();
   $('#pb_q').select();
-  if ($('#pb_q').value.trim() && !$('#pb_g').children.length) pbLoad(0);
+  if (q) pbLoad(0);
+}
+$('#pf_bnsg').onclick = () => pbOpen('hero');
+$('#pf_avsg').onclick = () => pbOpen('icon');
+$('#pb_ty').onclick = e => {
+  const b = e.target.closest('[data-ty]');
+  if (!b) return;
+  PB.anim = b.dataset.ty === '1';
+  tyUi($('#pb_ty'), PB.anim);
+  pbLoad(0);
 };
+$('#sg_ty').onclick = e => {
+  const b = e.target.closest('[data-ty]');
+  if (!b) return;
+  SGS.anim = b.dataset.ty === '1';
+  tyUi($('#sg_ty'), SGS.anim);
+  SGS.gen++;
+  sgLoad(0);
+};
+function tyUi(el, anim) {
+  el.querySelectorAll('[data-ty]').forEach(b => b.classList.toggle('on', (b.dataset.ty === '1') === !!anim));
+}
 $('#pb_go').onclick = () => pbLoad(0);
 $('#pb_q').onkeydown = e => {
   if (e.key === 'Enter') {
@@ -6808,9 +6869,39 @@ $('#pb_g').onclick = async e => {
     return;
   }
   PBD.close();
+  if (PB.kind === 'icon') return profCrop('avatar', r.data);
+  const an = animOf(r.data);
+  if (an) return profAnimBanner(an);
   profCrop('banner', r.data);
 };
-$('#pf_avrm').onclick = async () => {
+// banner animado: sem recorte (a animação fica inteira, centralizada); o quadro parado é usado quando o app não está em foco
+async function profAnimBanner(an) {
+  try {
+    const po = await new Promise((ok, no) => {
+      const i = new Image();
+      i.onload = () => {
+        const W = 3840,
+          H = 1240,
+          c = document.createElement('canvas'),
+          s = Math.max(W / i.width, H / i.height);
+        c.width = W;
+        c.height = H;
+        c.getContext('2d').drawImage(i, (W - i.width * s) / 2, (H - i.height * s) / 2, i.width * s, i.height * s);
+        ok(c.toDataURL('image/jpeg', 0.9));
+      };
+      i.onerror = no;
+      i.src = an;
+    });
+    const x = await api('profile_img', { kind: 'banner', data: po, anim: an });
+    if (x && x.error) return note(x.error);
+    await load();
+    profEdit();
+  } catch {
+    note('Não consegui usar essa imagem.');
+  }
+}
+
+$('#pf_avx').onclick = async () => {
   await api('profile_img', { kind: 'avatar' });
   await load();
   profEdit();
@@ -7034,6 +7125,7 @@ async function lookupGame() {
       const f = await api('fetch_img', { url: r.cover });
       if (f.data) {
         pendCover = await toCover(f.data);
+        pendCoverA = null;
         got.push('capa');
       }
     } catch {}
@@ -7589,6 +7681,7 @@ async function applyCover(d) {
     if (cur) await setCover(d);
     else {
       pendCover = await toCover(d);
+      pendCoverA = animOf(d);
       paintD();
     }
   } catch {
@@ -7597,7 +7690,7 @@ async function applyCover(d) {
 }
 
 async function clearCover() {
-  pendCover = null;
+  pendCover = pendCoverA = null;
   if (!cur) {
     paintD();
     return;
@@ -7788,3 +7881,72 @@ document.querySelectorAll('dialog').forEach(d => {
   }
   if (!h.style.cursor) movable(d, h);
 });
+
+// ---- Imagens animadas (capas e banner): WebP animado, APNG ou GIF ----
+// devolve a data URL (com o tipo certo) se a imagem for animada; senão null
+function animOf(d) {
+  if (!/^data:/.test(String(d || ''))) return null;
+  const b64 = d.slice(d.indexOf(',') + 1);
+  let s;
+  try {
+    s = atob(b64.slice(0, 400000));
+  } catch {
+    return null;
+  }
+  if (s.startsWith('RIFF') && s.slice(8, 12) === 'WEBP')
+    return s.slice(12, 16) === 'VP8X' && s.charCodeAt(20) & 2 ? 'data:image/webp;base64,' + b64 : null;
+  if (s.startsWith('\x89PNG')) {
+    const a = s.indexOf('acTL'),
+      i = s.indexOf('IDAT');
+    return a > 0 && (i < 0 || a < i) ? 'data:image/png;base64,' + b64 : null;
+  }
+  if (s.startsWith('GIF8')) return (s.match(/\x21\xF9\x04/g) || []).length > 1 ? 'data:image/gif;base64,' + b64 : null;
+  return null;
+}
+// a animação só roda com o app em foco (janela ativa e visível); fora de foco mostra o quadro parado
+const ANIM = new Map();
+function animMap() {
+  ANIM.clear();
+  const dir = S.coversDir ? 'file:///' + S.coversDir.replace(/\\/g, '/') + '/' : '';
+  if (dir) for (const g of S.games || []) if (g.cover && g.coverA) ANIM.set(encodeURI(dir + g.cover), encodeURI(dir + g.coverA));
+  const P = S.profile || {};
+  if (P.banner && P.bannerA) ANIM.set(P.banner, P.bannerA);
+}
+const animOn = () => document.hasFocus() && !document.hidden;
+function animApply() {
+  if (!ANIM.size) return;
+  const on = animOn();
+  document.querySelectorAll('img').forEach(i => {
+    const po = i.dataset.po || i.getAttribute('src'),
+      a = po && ANIM.get(po);
+    if (!a) return;
+    i.dataset.po = po;
+    const want = on ? a : po;
+    if (i.getAttribute('src') !== want) i.setAttribute('src', want);
+  });
+  document.querySelectorAll('[data-pbg]').forEach(el => {
+    const po = el.dataset.pbg,
+      a = po && ANIM.get(po);
+    if (!a) return;
+    const want = `url("${on ? a : po}")`;
+    if (el.style.backgroundImage !== want) el.style.backgroundImage = want;
+  });
+}
+{
+  let rq = 0;
+  const later = () => {
+    if (rq) return;
+    rq = requestAnimationFrame(() => {
+      rq = 0;
+      animApply();
+    });
+  };
+  new MutationObserver(m => ANIM.size && m.some(r => r.addedNodes.length) && later()).observe(document.body, {
+    childList: true,
+    subtree: true
+  });
+  addEventListener('focus', later);
+  addEventListener('blur', later);
+  document.addEventListener('visibilitychange', later);
+  setInterval(later, 1500);
+}

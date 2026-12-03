@@ -6627,3 +6627,51 @@ body.hcmp header > #hprog .hpb {
 #wpd .wpgl {
   text-align: left;
 }
+/* Editar perfil: X pequeno na foto para remover */
+.pfaw {
+  position: relative;
+  display: inline-block;
+  flex: none;
+}
+.pfx {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 22px;
+  height: 22px;
+  padding: 0 !important;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--sf) !important;
+  background: #3a3f4b !important;
+  color: #fff !important;
+  box-shadow: 0 2px 6px #0006;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.pfx[hidden] {
+  display: none;
+}
+.pfaw:hover .pfx,
+.pfx:focus-visible {
+  opacity: 1;
+}
+.pfx:hover {
+  background: #e5484d !important;
+}
+/* busca de foto (ícones) do SteamGridDB */
+.pbg.ico {
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+}
+.pbg.ico img {
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: color-mix(in srgb, var(--mu) 12%, var(--sf));
+}
+.pbq {
+  align-items: center;
+}
+.pbq .sgsrc {
+  flex: none;
+}

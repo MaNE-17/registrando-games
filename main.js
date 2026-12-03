@@ -883,6 +883,7 @@ function profOut() {
     name: p.name || def || 'Jogador',
     avatar: url(p.avatar),
     banner: url(p.banner),
+    bannerA: url(p.bannerA),
     avatarSrc: url(p.avatarSrc),
     bannerSrc: url(p.bannerSrc),
     avatarSt: p.avatarSt || null,
@@ -1042,12 +1043,22 @@ const rmSq = g => {
   g.sq = '';
 };
 const rmCover = g => {
-  if (g.cover)
-    try {
-      fs.unlinkSync(path.join(COVERS(), g.cover));
-    } catch {}
+  for (const f of [g.cover, g.coverA])
+    if (f)
+      try {
+        fs.unlinkSync(path.join(COVERS(), f));
+      } catch {}
   g.cover = '';
+  delete g.coverA;
 };
+// imagem animada (WebP animado, APNG ou GIF) vinda em data URL -> { buf, ext } ou null
+function animBuf(d) {
+  const m = /^data:image\/(webp|png|gif);base64,/.exec(String(d || ''));
+  if (!m) return null;
+  const buf = Buffer.from(String(d).split(',')[1] || '', 'base64');
+  if (buf.length < 100 || buf.length > 60e6) return null;
+  return { buf, ext: m[1] };
+}
 
 // Rastreio: a cada 5s confere se o .exe de algum jogo esta aberto (Windows)
 function track() {
@@ -2036,16 +2047,17 @@ const sgRaw = async p => {
 const sg = async p => (await sgRaw(p)).data || [];
 const sgBase = {};
 // Uma pagina de capas 600x900 do SteamGridDB (50 por pagina)
-async function sgPage(g, page, kind) {
+async function sgPage(g, page, kind, anim) {
   const L = kind === 'logo',
     H = kind === 'hero',
     Q = kind === 'square',
-    pre = L ? '/logos' : H ? '/heroes' : '/grids';
-  const key = g.id + '|' + g.name + '|' + (g.appid || '') + '|' + (L ? 'L' : H ? 'H' : 'G');
+    I = kind === 'icon',
+    pre = L ? '/logos' : H ? '/heroes' : I ? '/icons' : '/grids';
+  const key = g.id + '|' + g.name + '|' + (g.appid || '') + '|' + (L ? 'L' : H ? 'H' : I ? 'I' : 'G');
   // capas verticais: 600x900 e tambem 342x482 / 660x930 (o site mostra todas); humor e epilepsia incluidos, NSFW fica de fora
   const get = b =>
     sgRaw(
-      `${b}?${L || H ? '' : Q ? 'dimensions=512x512,1024x1024&' : 'dimensions=600x900,342x482,660x930&'}humor=any&epilepsy=any&nsfw=false&page=${page}`
+      `${b}?${L || H || I ? '' : Q ? 'dimensions=512x512,1024x1024&' : 'dimensions=600x900,342x482,660x930&'}${anim ? 'types=animated&' : ''}humor=any&epilepsy=any&nsfw=false&page=${page}`
     );
   let base = sgBase[key],
     j = null;
@@ -2077,7 +2089,7 @@ async function sgPage(g, page, kind) {
     total = typeof j.total === 'number' ? j.total : null,
     pages = total != null ? Math.ceil(total / limit) : null;
   return {
-    items: d.map(x => ({ url: x.url, thumb: x.thumb || x.url, w: +x.width || 0, h: +x.height || 0 })),
+    items: d.map(x => ({ url: x.url, thumb: x.thumb || x.url, w: +x.width || 0, h: +x.height || 0, anim: !!anim })),
     page,
     total,
     pages,
@@ -2759,12 +2771,12 @@ ipcMain.handle('api', async (_e, p, b) => {
             } catch {}
         },
         put = (d, name) => {
-          const m = /^data:image\/(png|jpe?g|webp);base64,/.exec(String(d || ''));
+          const m = /^data:image\/(png|jpe?g|webp|gif);base64,/.exec(String(d || ''));
           if (!m) throw new Error('Imagem inválida.');
           const buf = Buffer.from(String(d).split(',')[1] || '', 'base64');
           if (buf.length < 100 || buf.length > 30e6) throw new Error('Imagem inválida ou grande demais.');
           fs.mkdirSync(U('perfil'), { recursive: true });
-          const f = `perfil/${name}-${Date.now()}.${m[1] === 'png' ? 'png' : m[1] === 'webp' ? 'webp' : 'jpg'}`;
+          const f = `perfil/${name}-${Date.now()}.${m[1] === 'png' ? 'png' : m[1] === 'webp' ? 'webp' : m[1] === 'gif' ? 'gif' : 'jpg'}`;
           fs.writeFileSync(U(f), buf);
           return f;
         };
@@ -2772,13 +2784,21 @@ ipcMain.handle('api', async (_e, p, b) => {
         if (!b.data) {
           rm(P[k]);
           rm(P[k + 'Src']);
+          rm(P[k + 'A']);
           delete P[k];
           delete P[k + 'Src'];
           delete P[k + 'St'];
+          delete P[k + 'A'];
         } else {
           const nf = put(b.data, k);
           rm(P[k]);
           P[k] = nf;
+          // banner animado: a animação fica à parte e o arquivo acima é o quadro parado
+          if (!b.keep) {
+            rm(P[k + 'A']);
+            delete P[k + 'A'];
+          }
+          if (b.anim) P[k + 'A'] = put(b.anim, k + '-anim');
           if (b.src) {
             const ns = put(b.src, k + '-orig');
             rm(P[k + 'Src']);
@@ -3334,6 +3354,12 @@ ipcMain.handle('api', async (_e, p, b) => {
       rmCover(g);
       g.cover = `${g.id}-${Date.now()}.jpg`;
       fs.writeFileSync(path.join(COVERS(), g.cover), Buffer.from(b.data.split(',')[1], 'base64'));
+      // capa animada: o .jpg acima é o quadro parado (usado quando o app não está em foco); a animação fica à parte
+      const an = animBuf(b.anim);
+      if (an) {
+        g.coverA = `${g.id}-${Date.now()}-anim.${an.ext}`;
+        fs.writeFileSync(path.join(COVERS(), g.coverA), an.buf);
+      }
       g.sgc = 1;
       save();
       return { ok: true };
@@ -3804,7 +3830,7 @@ ipcMain.handle('api', async (_e, p, b) => {
       try {
         if (!g) {
           if (!data.config.sgdb) return { error: 'Cole sua chave do SteamGridDB em Configurações.' };
-          return await sgPage({ id: 'novo', name: (b.q || '').trim() }, b.page || 0, b.kind);
+          return await sgPage({ id: 'novo', name: (b.q || '').trim() }, b.page || 0, b.kind, b.anim);
         }
         let t = g;
         const q = (b.q || '').trim();
@@ -3818,7 +3844,7 @@ ipcMain.handle('api', async (_e, p, b) => {
           delete g.sgname;
           save();
         }
-        return await sgPage(t, b.page || 0, b.kind);
+        return await sgPage(t, b.page || 0, b.kind, b.anim);
       } catch (e) {
         return {
           error: e.message.includes('401') ? 'Chave do SteamGridDB inválida. Confira em Configurações.' : 'SteamGridDB: ' + e.message
