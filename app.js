@@ -6817,11 +6817,7 @@ function pbOpen(kind) {
   try {
     q = localStorage.getItem('pbq') || '';
   } catch {}
-  if (!q) {
-    const g = S.games.find(x => x.id === top5()[0]);
-    q = g ? g.sgname || g.name : '';
-  }
-  $('#pb_q').value = q;
+  $('#pb_q').value = q; // abre vazia até a primeira busca; depois, com o último jogo pesquisado
   $('#pb_g').innerHTML = '';
   $('#pb_i').textContent = '';
   $('#pb_p').textContent = '';

@@ -6675,3 +6675,12 @@ body.hcmp header > #hprog .hpb {
 .pbq .sgsrc {
   flex: none;
 }
+/* barras de rolagem: discretas e semitransparentes (combinam com qualquer cor de fundo); na cor de destaque só com o mouse em cima ou ao arrastar */
+::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--tx) 26%, transparent);
+  transition: background-color 0.15s;
+}
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--ac);
+}
