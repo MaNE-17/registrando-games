@@ -6567,6 +6567,7 @@ function profEdit() {
   $('#pf_name').value = P.name || '';
   $('#pf_av').innerHTML = profAv(P, 'pf-av sm');
   $('#pf_avx').hidden = $('#pf_avadj').hidden = !P.avatar;
+  if (P.avatarA) $('#pf_avadj').hidden = true; // foto animada não tem recorte
   $('#pf_avb').checked = P.avBorder !== false;
   $('#pf_bn').style.backgroundImage = profBanner() ? `url('${profBanner().replace(/'/g, '%27')}')` : '';
   $('#pf_bnrm').hidden = $('#pf_bnadj').hidden = !P.banner;
@@ -6641,8 +6642,8 @@ async function profCrop(kind, src, st, keep) {
 async function profImg(kind) {
   const r = await api('pick_img');
   if (!r || !r.data) return;
-  const an = kind === 'banner' && animOf(r.data);
-  if (an) return profAnimBanner(an);
+  const an = animOf(r.data);
+  if (an) return profAnim(kind, an);
   profCrop(kind, r.data);
 }
 async function profAdj(kind) {
@@ -6855,19 +6856,19 @@ $('#pb_g').onclick = async e => {
     return;
   }
   PBD.close();
-  if (PB.kind === 'icon') return profCrop('avatar', r.data);
   const an = animOf(r.data);
-  if (an) return profAnimBanner(an);
+  if (an) return profAnim(PB.kind === 'icon' ? 'avatar' : 'banner', an);
+  if (PB.kind === 'icon') return profCrop('avatar', r.data);
   profCrop('banner', r.data);
 };
-// banner animado: sem recorte (a animação fica inteira, centralizada); o quadro parado é usado quando o app não está em foco
-async function profAnimBanner(an) {
+// foto/banner animado: sem recorte (a animação fica inteira, centralizada); o quadro parado é usado quando o app não está em foco
+async function profAnim(kind, an) {
   try {
     const po = await new Promise((ok, no) => {
       const i = new Image();
       i.onload = () => {
-        const W = 3840,
-          H = 1240,
+        const W = kind === 'avatar' ? 512 : 3840,
+          H = kind === 'avatar' ? 512 : 1240,
           c = document.createElement('canvas'),
           s = Math.max(W / i.width, H / i.height);
         c.width = W;
@@ -6878,7 +6879,7 @@ async function profAnimBanner(an) {
       i.onerror = no;
       i.src = an;
     });
-    const x = await api('profile_img', { kind: 'banner', data: po, anim: an });
+    const x = await api('profile_img', { kind, data: po, anim: an });
     if (x && x.error) return note(x.error);
     await load();
     profEdit();
@@ -7897,6 +7898,7 @@ function animMap() {
   if (dir) for (const g of S.games || []) if (g.cover && g.coverA) ANIM.set(encodeURI(dir + g.cover), encodeURI(dir + g.coverA));
   const P = S.profile || {};
   if (P.banner && P.bannerA) ANIM.set(P.banner, P.bannerA);
+  if (P.avatar && P.avatarA) ANIM.set(P.avatar, P.avatarA);
 }
 const animOn = () => document.hasFocus() && !document.hidden;
 function animApply() {

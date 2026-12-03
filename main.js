@@ -884,6 +884,7 @@ function profOut() {
     avatar: url(p.avatar),
     banner: url(p.banner),
     bannerA: url(p.bannerA),
+    avatarA: url(p.avatarA),
     avatarSrc: url(p.avatarSrc),
     bannerSrc: url(p.bannerSrc),
     avatarSt: p.avatarSt || null,
