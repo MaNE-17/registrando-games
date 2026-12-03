@@ -6684,3 +6684,24 @@ body.hcmp header > #hprog .hpb {
 ::-webkit-scrollbar-thumb:active {
   background-color: var(--ac);
 }
+/* prévias animadas (vídeo) da busca do SteamGridDB */
+.sgb video,
+.pbg video {
+  width: 100%;
+  aspect-ratio: 2/3;
+  object-fit: cover;
+  border-radius: 8px;
+  cursor: pointer;
+  background: var(--ln);
+  display: block;
+}
+.sgb.walls video,
+.pbg video {
+  aspect-ratio: 96/31;
+}
+.sgb video:hover,
+.sgb video:focus-visible,
+.pbg video:hover,
+.pbg video:focus-visible {
+  outline: 2px solid var(--ac);
+}

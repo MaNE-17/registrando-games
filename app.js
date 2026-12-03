@@ -3940,12 +3940,7 @@ async function sgLoad(page) {
     }
     $('#sg_g').insertAdjacentHTML(
       'beforeend',
-      (r.items || [])
-        .map(
-          x =>
-            `<img src="${esc(x.thumb)}" data-u="${esc(x.url)}"${resAttr(x)}${x.anim ? ' class="sga"' : ''} loading="lazy" alt="${SGS.kind === 'logo' ? 'Logo' : SGS.kind === 'wall' ? 'Wallpaper' : 'Capa'}" tabindex="0">`
-        )
-        .join('')
+      (r.items || []).map(x => sgThumb(x, SGS.kind === 'logo' ? 'Logo' : SGS.kind === 'wall' ? 'Wallpaper' : 'Capa')).join('')
     );
     SGS.n += (r.items || []).length;
     SGS.pages = r.pages;
@@ -4005,7 +4000,7 @@ $('#sg_src').onclick = e => {
   sgLoad(0);
 };
 $('#sg_g').onclick = async e => {
-  const i = e.target.closest('img[data-u]');
+  const i = e.target.closest('[data-u]');
   if (!i) return;
   if (SGS.kind === 'wall') {
     $('#sg_i').textContent = 'Baixando o wallpaper...';
@@ -6796,12 +6791,7 @@ async function pbLoad(page) {
         ? 'Clique na imagem para usar como banner animado.'
         : 'Clique na imagem para usar como banner. Depois você ajusta a posição e o zoom.'
     : 'Nada encontrado. Tente o nome em inglês.';
-  $('#pb_g').innerHTML = it
-    .map(
-      x =>
-        `<img src="${esc(x.thumb)}" data-u="${esc(x.url)}"${resAttr(x)}${x.anim ? ' class="sga"' : ''} loading="lazy" alt="" tabindex="0">`
-    )
-    .join('');
+  $('#pb_g').innerHTML = it.map(x => sgThumb(x, '')).join('');
   $('#pb_p').textContent = 'Página ' + (page + 1) + (r.pages ? ' de ' + r.pages : '');
   $('#pb_prev').disabled = page === 0;
   $('#pb_next').disabled = !PB.more;
@@ -6856,7 +6846,7 @@ $('#pb_q').onkeydown = e => {
 $('#pb_prev').onclick = () => pbLoad(Math.max(0, PB.page - 1));
 $('#pb_next').onclick = () => pbLoad(PB.page + 1);
 $('#pb_g').onclick = async e => {
-  const i = e.target.closest('img[data-u]');
+  const i = e.target.closest('[data-u]');
   if (!i) return;
   $('#pb_i').textContent = 'Baixando a imagem…';
   const r = await api('img_b64', { url: i.dataset.u });
@@ -7910,8 +7900,10 @@ function animMap() {
 }
 const animOn = () => document.hasFocus() && !document.hidden;
 function animApply() {
-  if (!ANIM.size) return;
   const on = animOn();
+  // prévias animadas da busca do SteamGridDB (vídeo): também param fora de foco
+  document.querySelectorAll('video.sgv').forEach(v => (on ? v.paused && v.play().catch(() => {}) : !v.paused && v.pause()));
+  if (!ANIM.size) return;
   document.querySelectorAll('img').forEach(i => {
     const po = i.dataset.po || i.getAttribute('src'),
       a = po && ANIM.get(po);
@@ -7937,7 +7929,7 @@ function animApply() {
       animApply();
     });
   };
-  new MutationObserver(m => ANIM.size && m.some(r => r.addedNodes.length) && later()).observe(document.body, {
+  new MutationObserver(m => m.some(r => r.addedNodes.length) && later()).observe(document.body, {
     childList: true,
     subtree: true
   });
@@ -7945,4 +7937,13 @@ function animApply() {
   addEventListener('blur', later);
   document.addEventListener('visibilitychange', later);
   setInterval(later, 1500);
+}
+
+// miniatura da busca do SteamGridDB: nas animadas a prévia do site é um vídeo (webm/mp4); se a prévia falhar, usa a imagem inteira
+function sgThumb(x, alt) {
+  const t = String(x.thumb || x.url || ''),
+    at = `data-u="${esc(x.url)}"${resAttr(x)} tabindex="0"`;
+  if (/\.(webm|mp4)(\?|$)/i.test(t))
+    return `<video class="sgv" src="${esc(t)}" ${at} muted loop autoplay playsinline preload="metadata" title="${esc(alt)}"></video>`;
+  return `<img src="${esc(t)}" ${at}${x.anim ? ' class="sga"' : ''} loading="lazy" alt="${esc(alt)}" onerror="if(this.dataset.u&&this.src!==this.dataset.u)this.src=this.dataset.u">`;
 }
