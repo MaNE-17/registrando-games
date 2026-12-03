@@ -1057,7 +1057,7 @@ function animBuf(d) {
   const m = /^data:image\/(webp|png|gif);base64,/.exec(String(d || ''));
   if (!m) return null;
   const buf = Buffer.from(String(d).split(',')[1] || '', 'base64');
-  if (buf.length < 100 || buf.length > 60e6) return null;
+  if (buf.length < 100 || buf.length > 250e6) return null;
   return { buf, ext: m[1] };
 }
 
@@ -2139,7 +2139,7 @@ async function wallSave(g, src, kind = 'wall') {
       return { error: 'Não consegui baixar essa imagem. Tente outra.' };
     }
   }
-  if (!buf || buf.length < (kind === 'logo' ? 800 : 5000) || buf.length > 60e6) return { error: 'Imagem inválida ou grande demais.' };
+  if (!buf || buf.length < (kind === 'logo' ? 800 : 5000) || buf.length > 250e6) return { error: 'Imagem inválida ou grande demais.' };
   fs.mkdirSync(COVERS(), { recursive: true });
   if (kind === 'cover') {
     rmCover(g);
@@ -2775,7 +2775,9 @@ ipcMain.handle('api', async (_e, p, b) => {
           const m = /^data:image\/(png|jpe?g|webp|gif);base64,/.exec(String(d || ''));
           if (!m) throw new Error('Imagem inválida.');
           const buf = Buffer.from(String(d).split(',')[1] || '', 'base64');
-          if (buf.length < 100 || buf.length > 30e6) throw new Error('Imagem inválida ou grande demais.');
+          // animadas (WebP/APNG/GIF) do SteamGridDB passam fácil de 30 MB
+          if (buf.length < 100) throw new Error('Imagem inválida.');
+          if (buf.length > 250e6) throw new Error('Imagem grande demais (mais de 250 MB).');
           fs.mkdirSync(U('perfil'), { recursive: true });
           const f = `perfil/${name}-${Date.now()}.${m[1] === 'png' ? 'png' : m[1] === 'webp' ? 'webp' : m[1] === 'gif' ? 'gif' : 'jpg'}`;
           fs.writeFileSync(U(f), buf);
