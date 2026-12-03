@@ -5600,7 +5600,6 @@ function sbSegUi() {
 // cabeçalho do Perfil: só a busca no centro, Big Picture e Visual
 function hdrMode() {
   document.body.classList.toggle('hprof', !!PROF && !DET);
-  if (PROF && !DET && !$('#fpan').hidden) fpanTog(null, false);
   const n = [F.status, F.platform, F.genre, YR, F.smart === 'hidden'].filter(Boolean).length,
     c = $('#fb_fn'),
     b = $('#fb_filt');
@@ -6409,6 +6408,8 @@ async function pfShotsLoad(force) {
   PFSHB = false;
   if (PROF && !DET) render();
 }
+// velocidade da faixa de capturas (1 = bem devagar, 10 = rápida); padrão 5
+const pfSpd = () => Math.max(1, Math.min(10, +(S.profile || {}).shotSpd || 5));
 function profShots() {
   const L = PFSH || [],
     k = esc(kyLab((S.keys || {}).shot || 'F9')),
@@ -6420,11 +6421,11 @@ function profShots() {
   else {
     const it = L.map(
         (x, i) =>
-          `<button type="button" class="pf-sh" data-pfsh="${i}" title="${esc(x.game)} · ${new Date(x.t * 1000).toLocaleString('pt-BR')}"><img src="${esc(x.thumb)}" loading="lazy" decoding="async" alt=""><span><b>${esc(x.game)}</b><small>${new Date(x.t * 1000).toLocaleDateString('pt-BR')}</small></span></button>`
+          `<button type="button" class="pf-sh" data-pfsh="${i}" title="${esc(x.game)} · ${new Date(x.t * 1000).toLocaleString('pt-BR')}"><img src="${esc(x.thumb)}" loading="lazy" decoding="async" alt=""></button>`
       ).join(''),
       run = L.length >= 4;
     // a faixa passa sozinha (em loop, com a lista repetida); para quando o mouse está em cima
-    body = `<div class="pf-shw${run ? ' mq' : ''}"><div class="pf-sht" style="--n:${L.length}">${it}${run ? it.replace(/<button /g, '<button tabindex="-1" aria-hidden="true" ') : ''}</div></div>`;
+    body = `<div class="pf-shw${run ? ' mq' : ''}"><div class="pf-sht" style="--n:${L.length};--spi:${(25 / pfSpd()).toFixed(2)}s">${it}${run ? it.replace(/<button /g, '<button tabindex="-1" aria-hidden="true" ') : ''}</div></div>`;
   }
   return `<div class="pf-sec pf-shots" data-pfs="shots"><div class="pf-ch"><h3>Capturas recentes</h3>${all}</div>${body}</div>`;
 }
@@ -6503,6 +6504,8 @@ function profEdit() {
   $('#pf_bn').style.backgroundImage = profBanner() ? `url('${profBanner().replace(/'/g, '%27')}')` : '';
   $('#pf_bnrm').hidden = $('#pf_bnadj').hidden = !P.banner;
   pfSecUi();
+  $('#pf_spd').value = pfSpd();
+  $('#pf_spdv').textContent = pfSpdL(pfSpd());
   if (!PFD.open) PFD.showModal();
 }
 const GRIP =
@@ -6520,6 +6523,16 @@ async function pfSecSave(order, off) {
   if (PROF) render();
   await api('profile_set', { secs: order, secOff: off });
 }
+const pfSpdL = v => (v <= 2 ? 'Bem devagar' : v <= 4 ? 'Devagar' : v <= 6 ? 'Normal' : v <= 8 ? 'Rápida' : 'Bem rápida');
+let PFSPT = null;
+$('#pf_spd').oninput = e => {
+  const v = +e.target.value;
+  $('#pf_spdv').textContent = pfSpdL(v);
+  S.profile = { ...(S.profile || {}), shotSpd: v };
+  if (PROF) render();
+  clearTimeout(PFSPT);
+  PFSPT = setTimeout(() => api('profile_set', { shotSpd: v }), 300);
+};
 const pfSecRead = () => {
   const rows = [...$('#pf_secs').children];
   return [rows.map(r => r.dataset.s), rows.filter(r => !r.querySelector('input').checked).map(r => r.dataset.s)];

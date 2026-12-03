@@ -888,7 +888,8 @@ function profOut() {
     avatarSt: p.avatarSt || null,
     bannerSt: p.bannerSt || null,
     secs: Array.isArray(p.secs) ? p.secs : null,
-    secOff: Array.isArray(p.secOff) ? p.secOff : []
+    secOff: Array.isArray(p.secOff) ? p.secOff : [],
+    shotSpd: p.shotSpd || 5
   };
 }
 // ---------- Papéis de parede salvos por jogo (Dados\\wallpapers\\<Jogo>\\...): todo wallpaper escolhido fica guardado para usar de novo ----------
@@ -2740,6 +2741,7 @@ ipcMain.handle('api', async (_e, p, b) => {
       // ordem e seções visíveis da tela de perfil
       if (Array.isArray(b.secs)) data.profile.secs = b.secs.map(String).slice(0, 20);
       if (Array.isArray(b.secOff)) data.profile.secOff = b.secOff.map(String).slice(0, 20);
+      if (b.shotSpd != null) data.profile.shotSpd = Math.max(1, Math.min(10, Math.round(+b.shotSpd) || 5));
       save();
       return { ok: true };
     case 'profile_img': {

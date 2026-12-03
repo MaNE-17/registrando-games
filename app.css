@@ -5681,8 +5681,7 @@ body:not(.hcmp) header > [data-h='filter'] {
   box-shadow: 0 0 0 2px var(--bg);
 }
 /* busca no centro do cabeçalho (compacto e Perfil); ela encolhe para nunca encostar nos botões dos lados */
-body.hcmp header > .sw,
-body.hprof header > .sw {
+body.hcmp header > .sw {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -5706,19 +5705,9 @@ body.hcmp header {
   min-height: 57px;
   --hside: 470px;
 }
-/* Perfil: só a busca, o Big Picture e o Visual */
-body.hprof header {
-  min-height: 57px;
-  --hside: 300px;
-}
-body.hprof header > [data-h]:not([data-h='search']):not([data-h='bp']):not([data-h='visual']) {
+/* Perfil: o botão Adicionar jogo só aparece nas outras telas */
+body.hprof header > [data-h='add'] {
   display: none !important;
-}
-body.hprof header > .spc0 {
-  flex: 1;
-}
-body.hprof header > .sw .ql {
-  display: none;
 }
 
 /* painel de filtros (lado direito) */
@@ -6049,7 +6038,7 @@ body.hprof header > .sw .ql {
   width: max-content;
 }
 .pf-shw.mq .pf-sht {
-  animation: pfsh calc(var(--n) * 5s) linear infinite;
+  animation: pfsh calc(var(--n) * var(--spi, 5s)) linear infinite;
 }
 .pf-shw.mq:hover .pf-sht,
 .pf-shw.mq:focus-within .pf-sht {
@@ -6182,4 +6171,20 @@ body.hprof header > .sw .ql {
 }
 #vp .chp.w2 {
   grid-column: 1 / -1;
+}
+#pfd .pfsp {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+#pfd .pfsp b {
+  color: var(--ac);
+  text-transform: none;
+  letter-spacing: 0;
+}
+#pfd .pfspr {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
 }
