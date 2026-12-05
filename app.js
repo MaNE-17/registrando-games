@@ -6787,11 +6787,26 @@ function profEdit() {
 const GRIP =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
 function pfSecUi() {
-  const L = pfSecs();
+  const A = pfSecs(),
+    L = A.filter(s => !s.list || s.on);
   $('#pf_secs').innerHTML = L.map(
     (s, i) =>
-      `<div class="pfs-r${s.on ? '' : ' off'}" data-s="${s.k}"><span class="pfs-g" title="Arraste para mudar a ordem">${GRIP}</span><label class="tgl"><input type="checkbox" data-sk="${esc(s.k)}"${s.on ? ' checked' : ''}><span>${s.list ? '<em class="pfs-l">Lista</em>' : ''}${esc(s.l)}</span></label><span class="sp"></span><button type="button" class="pfs-b" data-mv="-1" data-k="${s.k}"${i === 0 ? ' disabled' : ''} aria-label="Subir ${s.l}" title="Subir"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" class="pfs-b" data-mv="1" data-k="${s.k}"${i === L.length - 1 ? ' disabled' : ''} aria-label="Descer ${s.l}" title="Descer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>`
+      `<div class="pfs-r${s.on ? '' : ' off'}${s.list ? ' lst' : ''}" data-s="${esc(s.k)}"><span class="pfs-g" title="Arraste para mudar a ordem">${GRIP}</span>${
+        s.list
+          ? `<span class="pfs-n"><em class="pfs-l">Lista</em>${esc(s.l)}</span>`
+          : `<label class="tgl"><input type="checkbox" data-sk="${esc(s.k)}"${s.on ? ' checked' : ''}><span>${esc(s.l)}</span></label>`
+      }<span class="sp"></span>${
+        s.list
+          ? `<button type="button" class="pfs-b pfs-x" data-rm="${esc(s.k)}" aria-label="Tirar ${esc(s.l)} do perfil" title="Tirar do perfil"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`
+          : ''
+      }<button type="button" class="pfs-b" data-mv="-1" data-k="${esc(s.k)}"${i === 0 ? ' disabled' : ''} aria-label="Subir ${esc(s.l)}" title="Subir"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" class="pfs-b" data-mv="1" data-k="${esc(s.k)}"${i === L.length - 1 ? ' disabled' : ''} aria-label="Descer ${esc(s.l)}" title="Descer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>`
   ).join('');
+  // listas que ainda não estão no perfil: num seletor, para não encher a tela quando tiver muitas
+  const fora = A.filter(s => s.list && !s.on);
+  $('#pf_ladd').innerHTML =
+    `<option value="">${fora.length ? '+ Adicionar uma lista ao perfil…' : (S.lists || []).length ? 'Todas as suas listas já estão no perfil' : 'Crie uma lista para mostrar no perfil'}</option>` +
+    fora.map(s => `<option value="${esc(s.k)}">${esc(s.l)}</option>`).join('');
+  $('#pf_ladd').disabled = !fora.length;
 }
 async function pfSecSave(order, off) {
   S.profile = { ...(S.profile || {}), secs: order, secOff: off };
@@ -6818,12 +6833,34 @@ $('#pf_spd').oninput = e => {
 };
 const pfSecRead = () => {
   const rows = [...$('#pf_secs').children];
-  return [rows.map(r => r.dataset.s), rows.filter(r => !r.querySelector('input').checked).map(r => r.dataset.s)];
+  return [
+    rows.map(r => r.dataset.s),
+    rows
+      .filter(r => {
+        const i = r.querySelector('input');
+        return i && !i.checked;
+      })
+      .map(r => r.dataset.s)
+  ];
 };
 $('#pf_secs').onchange = e => {
   if (e.target.matches('[data-sk]')) pfSecSave(...pfSecRead());
 };
+$('#pf_ladd').onchange = e => {
+  const k = e.target.value;
+  if (!k) return;
+  const [o, off] = pfSecRead();
+  pfSecSave([...o, k], off);
+};
 $('#pf_secs').onclick = e => {
+  const x = e.target.closest('[data-rm]');
+  if (x) {
+    const [o, off] = pfSecRead();
+    return pfSecSave(
+      o.filter(k => k !== x.dataset.rm),
+      off
+    );
+  }
   const b = e.target.closest('[data-mv]');
   if (!b) return;
   const [o, off] = pfSecRead(),

@@ -5445,7 +5445,7 @@ header svg {
 }
 /* editar perfil */
 #pfd {
-  width: min(560px, 94vw);
+  width: min(1080px, 96vw);
 }
 #pfd .cap {
   display: block;
@@ -6829,4 +6829,52 @@ body.wmax .wctl .wrs {
   padding: 5px 8px;
   font-family: ui-monospace, Consolas, monospace;
   font-size: 13px;
+}
+
+/* Editar perfil em duas colunas: aparência à esquerda, seções da tela à direita */
+.pfg {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 8px 32px;
+}
+.pfg .pfc {
+  min-width: 0;
+}
+.pfg .pfc + .pfc {
+  border-left: 1px solid var(--ln);
+  padding-left: 32px;
+}
+#pfd .pfs {
+  max-height: 46vh;
+  overflow: auto;
+}
+.pfs-n {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
+}
+.pfs-r.lst .pfs-l {
+  margin-left: 4px;
+}
+.pfla {
+  margin-top: 8px;
+}
+.pfla select {
+  width: 100%;
+}
+.pfs-x:hover {
+  color: #ff6b6b;
+}
+@media (max-width: 860px) {
+  .pfg {
+    grid-template-columns: 1fr;
+  }
+  .pfg .pfc + .pfc {
+    border-left: 0;
+    padding-left: 0;
+  }
 }
