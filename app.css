@@ -4849,7 +4849,7 @@ header svg {
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #f5c542;
+  color: var(--t5c, #f5c542);
 }
 .t5r {
   display: flex;
@@ -4886,9 +4886,9 @@ header svg {
 }
 .t5s.gold .cv,
 .t5s.gold .card:hover .cv {
-  outline: 3px solid #f5c542;
+  outline: 3px solid var(--t5c, #f5c542);
   outline-offset: 0;
-  box-shadow: 0 0 22px #f5c54299;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--t5c, #f5c542) 60%, transparent);
 }
 .t5s .crown {
   position: absolute;
@@ -4915,7 +4915,7 @@ header svg {
   pointer-events: none;
 }
 .t5s.gold .t5n {
-  background: #f5c542;
+  background: var(--t5c, #f5c542);
   color: #2a2000;
 }
 .t5x {
@@ -4963,8 +4963,8 @@ header svg {
   line-height: 1;
 }
 .t5e:hover {
-  border-color: #f5c542;
-  color: #f5c542;
+  border-color: var(--t5c, #f5c542);
+  color: var(--t5c, #f5c542);
 }
 #grid .t5o {
   grid-column: 1/-1;
@@ -5218,17 +5218,11 @@ header svg {
   padding: 0 22px;
 }
 #grid.prof .t5 {
-  align-items: stretch;
-  gap: 0;
+  align-items: center;
+  gap: 6px;
   padding-bottom: 0;
 }
-#grid.prof .t5h {
-  font-size: 13px;
-  color: var(--ac);
-}
-#grid.prof .t5r {
-  padding-top: 17px;
-}
+
 /* Top 5: sem número de posição e sem ícone de plataforma (o do meio é o 1º) */
 .t5s .plis,
 .t5s .pli,
@@ -5506,10 +5500,6 @@ header svg {
   box-shadow: inset 0 0 0 1px #8884;
 }
 
-/* perfil: título do Top 5 na cor de destaque */
-#grid.prof .t5h {
-  color: var(--ac);
-}
 /* ajustar foto/banner */
 #crd {
   width: min(780px, 96vw);
@@ -6815,4 +6805,28 @@ body.wmax .wctl .wmx {
 }
 body.wmax .wctl .wrs {
   display: block;
+}
+
+/* coroa do Top 5 na cor escolhida (dourado por padrão) */
+.t5s .crown path,
+.t5s .crown rect {
+  fill: var(--t5c, #f5c542);
+  stroke: color-mix(in srgb, var(--t5c, #f5c542) 62%, #000);
+}
+.pft5c {
+  margin-top: 0;
+}
+#pfd .pft5c #pf_t5c {
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+#pfd .pft5c #pf_t5x {
+  width: 92px;
+  padding: 5px 8px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 13px;
 }

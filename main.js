@@ -892,7 +892,8 @@ function profOut() {
     secs: Array.isArray(p.secs) ? p.secs : null,
     secOff: Array.isArray(p.secOff) ? p.secOff : [],
     shotSpd: p.shotSpd || 5,
-    avBorder: p.avBorder !== false
+    avBorder: p.avBorder !== false,
+    t5c: p.t5c || ''
   };
 }
 // ---------- Papéis de parede salvos por jogo (Dados\\wallpapers\\<Jogo>\\...): todo wallpaper escolhido fica guardado para usar de novo ----------
@@ -2758,6 +2759,7 @@ ipcMain.handle('api', async (_e, p, b) => {
       if (Array.isArray(b.secs)) data.profile.secs = b.secs.map(String).slice(0, 300);
       if (Array.isArray(b.secOff)) data.profile.secOff = b.secOff.map(String).slice(0, 300);
       if (typeof b.avBorder === 'boolean') data.profile.avBorder = b.avBorder;
+      if ('t5c' in b) data.profile.t5c = /^#[0-9a-f]{6}$/i.test(String(b.t5c || '')) ? String(b.t5c).toLowerCase() : '';
       if (b.shotSpd != null) data.profile.shotSpd = Math.max(1, Math.min(10, Math.round(+b.shotSpd) || 5));
       save();
       return { ok: true };

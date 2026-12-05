@@ -407,6 +407,7 @@ function rfUi() {
 async function load() {
   S = await api('state');
   window.S0 = true;
+  if (typeof t5ColApply === 'function') t5ColApply();
   animMap();
   grpBuild();
   applyPlIco();
@@ -6351,6 +6352,39 @@ const top5 = () => {
 const CROWN =
   '<svg class="crown" viewBox="0 0 24 24" width="38" height="38" aria-hidden="true"><path d="M2.5 18.5h19L23 6.5l-5.2 4.3L12 3 6.2 10.8 1 6.5z" fill="#f5c542" stroke="#b8860b" stroke-width="1.2" stroke-linejoin="round"/><rect x="2.5" y="19.6" width="19" height="2.6" rx="1.2" fill="#f5c542" stroke="#b8860b" stroke-width="1.2"/></svg>';
 const T5V = [3, 1, 0, 2, 4];
+// cor do jogo "rei" do Top 5 (borda, coroa e o título "Top 5 favoritos"); dourado por padrão, escolhida em Editar perfil
+const T5GOLD = '#f5c542',
+  T5SW = [T5GOLD, '#c9d1dc', '#d9894b', '#e5484d', '#ff5fa2', '#a874ff', '#4f8cff', '#2ec4d6', '#3fb950', '#f2f2f2'];
+const t5Col = () => ((S.profile || {}).t5c && /^#[0-9a-f]{6}$/i.test(S.profile.t5c) ? S.profile.t5c : T5GOLD);
+const t5ColApply = () => document.documentElement.style.setProperty('--t5c', t5Col());
+function t5ColUi() {
+  const c = t5Col();
+  $('#pf_t5c').value = c;
+  if (document.activeElement !== $('#pf_t5x')) $('#pf_t5x').value = c;
+  $('#pf_t5s').innerHTML = T5SW.map(
+    x =>
+      `<button type="button" class="swb${x === c ? ' on' : ''}" data-t5c="${x}" style="background:${x}" title="${x === T5GOLD ? 'Dourado (padrão)' : x}" aria-label="${x === T5GOLD ? 'Dourado (padrão)' : 'Cor ' + x}"></button>`
+  ).join('');
+}
+let T5CT = null;
+function t5ColSet(v) {
+  const c = v === T5GOLD ? '' : v;
+  S.profile = { ...(S.profile || {}), t5c: c };
+  t5ColApply();
+  t5ColUi();
+  clearTimeout(T5CT);
+  T5CT = setTimeout(() => api('profile_set', { t5c: c }), 300);
+}
+$('#pf_t5c').oninput = e => t5ColSet(e.target.value.toLowerCase());
+$('#pf_t5x').oninput = e => {
+  let v = e.target.value.trim();
+  if (v && v[0] !== '#') v = '#' + v;
+  if (/^#[0-9a-f]{6}$/i.test(v)) t5ColSet(v.toLowerCase());
+};
+$('#pf_t5s').onclick = e => {
+  const b = e.target.closest('[data-t5c]');
+  if (b) t5ColSet(b.dataset.t5c);
+};
 const t5on = () => FAV && !PROF && VIEW !== 'list' && F.smart !== 'lists' && !BYL() && !BYY() && !$('#q').value.trim();
 function t5Els(ids, nOther) {
   const mk = (key, h) => {
@@ -6745,6 +6779,7 @@ function profEdit() {
   $('#pf_bn').dataset.pbg = P.bannerA ? P.banner : '';
   requestAnimationFrame(() => animApply());
   pfSecUi();
+  t5ColUi();
   $('#pf_spd').value = pfSpd();
   $('#pf_spdv').textContent = pfSpdL(pfSpd());
   if (!PFD.open) PFD.showModal();
@@ -7156,7 +7191,8 @@ async function profExport() {
     x += c.measureText(l).width + 40;
   }
   // Top 5
-  c.fillStyle = '#f5c542';
+  const T5C = t5Col();
+  c.fillStyle = T5C;
   c.font = `800 22px ${FNT}`;
   c.fillText('TOP 5 FAVORITOS', 80, 470);
   const cw = 260,
@@ -7177,12 +7213,12 @@ async function profExport() {
     }
     c.restore();
     if (i === 0) {
-      c.strokeStyle = '#f5c542';
+      c.strokeStyle = T5C;
       c.lineWidth = 5;
       rr(c, x - 2, y - 2, cw + 4, chh + 4, 18);
       c.stroke();
     }
-    c.fillStyle = i === 0 ? '#f5c542' : '#000b';
+    c.fillStyle = i === 0 ? T5C : '#000b';
     rr(c, x + 12, y + chh - 52, 40, 40, 10);
     c.fill();
     c.fillStyle = i === 0 ? '#2a2000' : '#fff';
