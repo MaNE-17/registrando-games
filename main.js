@@ -2755,8 +2755,8 @@ ipcMain.handle('api', async (_e, p, b) => {
           .trim()
           .slice(0, 40);
       // ordem e seções visíveis da tela de perfil
-      if (Array.isArray(b.secs)) data.profile.secs = b.secs.map(String).slice(0, 20);
-      if (Array.isArray(b.secOff)) data.profile.secOff = b.secOff.map(String).slice(0, 20);
+      if (Array.isArray(b.secs)) data.profile.secs = b.secs.map(String).slice(0, 300);
+      if (Array.isArray(b.secOff)) data.profile.secOff = b.secOff.map(String).slice(0, 300);
       if (typeof b.avBorder === 'boolean') data.profile.avBorder = b.avBorder;
       if (b.shotSpd != null) data.profile.shotSpd = Math.max(1, Math.min(10, Math.round(+b.shotSpd) || 5));
       save();
@@ -3116,7 +3116,7 @@ ipcMain.handle('api', async (_e, p, b) => {
       await ovlHide();
       return { ok: true };
     case 'tb': {
-      const ok = c => /^#[0-9a-f]{6}$/i.test(String(c || ''));
+      const ok = c => /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(String(c || ''));
       if (ok(b.color) && ok(b.symbol)) {
         data.tbColor = b.color;
         data.tbSym = b.symbol;

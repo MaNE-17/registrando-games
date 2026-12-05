@@ -5201,32 +5201,21 @@ header svg {
   color: var(--mu);
 }
 /* Continuar jogando: 5 por vez, alinhado com o Top 5, com setas para trocar */
-/* largura das capas no perfil: cabe o Top 5 e o Continuar jogando inteiros na tela */
-#grid.prof {
-  container-type: inline-size;
-  /* capas do Top 5 (--p5) e do Continuar jogando (--pw, ~17% maiores), limitadas pela largura e pela altura da janela */
-  --p5: min(calc((min(100cqw, 1456px) - 44px - 6 * var(--gx, 18px)) / 7), calc((100vh - 470px) / 3.3));
-  --pw: min(calc(var(--p5) * 1.17), calc((100cqw - 44px - 6 * var(--gx, 18px)) / 7));
-  /* tamanho e espaçamento fixos no perfil: os controles de tamanho/espaço das capas da biblioteca não mexem aqui */
-  --gx: 24px;
-}
 #grid.prof .pf-ban {
   aspect-ratio: auto;
   height: min(20vw, 26vh);
   min-height: 160px;
 }
-#grid.prof .t5 {
-  width: min(100%, calc(5 * var(--p5) + 4 * var(--gx, 18px) + 44px));
+/* perfil: largura fixa e centralizada (não muda com o tamanho das capas); as seções usam a mesma largura do topo */
+#grid.prof .pf-top {
+  width: min(100%, 1500px);
+  max-width: none;
 }
-/* Continuar jogando: 7 jogos grandes; a foto do perfil e o botão Editar perfil se alinham às bordas dessa fileira */
-#grid.prof .pf-cont {
-  width: min(100%, calc(7 * var(--pw) + 6 * var(--gx, 18px) + 44px));
+#grid.prof .pf-sec,
+#grid.prof .t5 {
+  width: min(100%, 1456px);
   max-width: none;
   padding: 0 22px;
-}
-#grid.prof .pf-top {
-  width: min(100%, calc(7 * var(--pw) + 6 * var(--gx, 18px) + 88px));
-  max-width: none;
 }
 #grid.prof .t5 {
   align-items: stretch;
@@ -5239,9 +5228,6 @@ header svg {
 }
 #grid.prof .t5r {
   padding-top: 17px;
-}
-#grid.prof .t5s {
-  flex-basis: calc((100% - 4 * var(--gx, 18px)) / 5);
 }
 /* Top 5: sem número de posição e sem ícone de plataforma (o do meio é o 1º) */
 .t5s .plis,
@@ -5271,11 +5257,11 @@ header svg {
   opacity: 0.35;
 }
 .pf-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr));
   gap: var(--gx, 18px);
 }
 .pf-row .card {
-  flex: 0 0 calc((100% - 6 * var(--gx, 18px)) / 7);
   min-width: 0;
 }
 #grid.prof .t5 {
@@ -6014,7 +6000,7 @@ body.hprof header > [data-h='add'] {
 
 /* ===== Perfil: capturas recentes ===== */
 #grid.prof .pf-shots {
-  width: min(100%, calc(7 * var(--pw) + 6 * var(--gx, 18px) + 44px));
+  width: min(100%, 1456px);
   max-width: none;
   padding: 0 22px;
 }
@@ -6704,4 +6690,81 @@ body.hcmp header > #hprog .hpb {
 .pbg video:hover,
 .pbg video:focus-visible {
   outline: 2px solid var(--ac);
+}
+
+/* Visual: cor de destaque no mesmo formato da cor do tema (seletor + HEX em cima, cores embaixo) */
+.acw #cc {
+  cursor: pointer;
+}
+.acw {
+  margin-top: 0;
+}
+#vp .vbold {
+  margin-top: 16px;
+  display: flex;
+}
+
+/* cabeçalho translúcido (Visual > Cabeçalho > Transparência) */
+body.htr header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--bg) var(--hop, 100%), transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+}
+body.htr aside {
+  margin-top: var(--hh, 56px);
+}
+body.htr #grid {
+  padding-top: calc(var(--hh, 56px) + 22px);
+}
+body.htr #grid.prof {
+  padding-top: 0;
+}
+body.htr #grid.detw,
+body.htr #grid.lvw {
+  padding-top: var(--hh, 56px);
+}
+
+.pfs-l {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ac);
+  margin-right: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* Configurações › Geral: abas ocultas da barra lateral */
+.sbhid {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--ln);
+  border-radius: 10px;
+}
+.sbhid p {
+  margin: 4px 0 10px;
+  font-size: 12.5px;
+}
+.sbhl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sbhl button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.sbhl .lb svg {
+  width: 16px;
+  height: 16px;
+}
+#cm button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }

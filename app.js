@@ -79,7 +79,13 @@ function tbSync() {
     const h = document.querySelector('header');
     window.bridge &&
       window.bridge.invoke('tb', {
-        color: hx(cs.backgroundColor),
+        color:
+          hx(cs.backgroundColor) +
+          (document.body.classList.contains('htr')
+            ? Math.round((255 * (100 - (+$('#har')?.value || 0))) / 100)
+                .toString(16)
+                .padStart(2, '0')
+            : ''),
         symbol: hx(cs.color),
         height: h ? Math.min(60, h.offsetHeight - 1) : 44
       });
@@ -119,8 +125,7 @@ function swbOnly() {
         .join('')
     );
   })();
-  w.querySelectorAll('.swb').forEach(x => x.remove());
-  [...t.children].forEach(x => w.insertBefore(x, cc));
+  w.replaceChildren(...t.children);
 }
 function paintSw() {
   $('#th_mode').value = TH.mode;
@@ -140,7 +145,11 @@ function paintSw() {
           `<button type="button" class="swb${TH.acc !== 'logo' && curHex === c ? ' on' : ''}" data-hex="${c}" style="background:${c}" title="${c}" aria-label="Cor ${c}"></button>`
       )
       .join('') +
-    `<input type="color" id="cc" value="${TH.custom}" class="${TH.acc === 'custom' ? 'on' : ''}" title="Cor personalizada" aria-label="Cor personalizada"><input id="hx" value="${TH.custom}" maxlength="7" spellcheck="false" placeholder="#52c889" title="Código HEX da cor (ex.: #52c889)" aria-label="Código HEX da cor" class="${TH.acc === 'custom' ? 'on' : ''}">`;
+    '';
+  $('#cc').value = TH.custom;
+  if (document.activeElement !== $('#hx')) $('#hx').value = TH.custom;
+  $('#cc').classList.toggle('on', TH.acc === 'custom');
+  $('#hx').classList.toggle('on', TH.acc === 'custom');
 }
 function saveTh() {
   try {
@@ -203,7 +212,7 @@ const setCustom = (v, from) => {
   if (from !== 'cc') $('#cc').value = v;
   if (from !== 'hx') $('#hx').value = v;
 };
-$('#swa').oninput = e => {
+$('#acw').oninput = e => {
   if (e.target.id === 'cc') setCustom(e.target.value, 'cc');
   else if (e.target.id === 'hx') {
     let v = e.target.value.trim();
@@ -212,7 +221,7 @@ $('#swa').oninput = e => {
     if (/^#[0-9a-f]{6}$/i.test(v)) setCustom(v.toLowerCase(), 'hx');
   }
 };
-$('#swa').onfocusout = e => {
+$('#acw').onfocusout = e => {
   if (e.target.id === 'hx') $('#hx').value = TH.custom;
 };
 matchMedia('(prefers-color-scheme:dark)').onchange = () => {
@@ -383,6 +392,7 @@ function rfUi() {
 }
 async function load() {
   S = await api('state');
+  window.S0 = true;
   animMap();
   grpBuild();
   applyPlIco();
@@ -661,13 +671,59 @@ function applyPlIco() {
   CC && CC.clear && CC.clear();
   return true;
 }
+// abas fixas da barra lateral que podem ser ocultadas com o botão direito (e voltam em Configurações › Geral)
+const SBT = { prof: 'Perfil', all: 'Biblioteca', inst: 'Instalados', lists: 'Listas', fav: 'Favoritos' };
+const sbHid = () => {
+  try {
+    return new Set((JSON.parse(localStorage.getItem('sbHide')) || []).filter(k => SBT[k]));
+  } catch {
+    return new Set();
+  }
+};
+function sbHidSet(set) {
+  try {
+    localStorage.setItem('sbHide', JSON.stringify([...set]));
+  } catch {}
+  // se a tela aberta foi ocultada, vai para a primeira aba que ainda aparece
+  const cur = PROF ? 'prof' : FAV ? 'fav' : INST ? 'inst' : F.smart === 'lists' ? 'lists' : !F.sp ? 'all' : '';
+  if (cur && set.has(cur)) {
+    const nx = Object.keys(SBT).find(k => !set.has(k));
+    PROF = INST = FAV = false;
+    DET = null;
+    F = { smart: nx === 'lists' ? 'lists' : 'all' };
+    if (nx === 'prof') return ((side._h = null), profGo());
+    if (nx === 'inst') INST = true;
+    if (nx === 'fav') FAV = true;
+  }
+  side._h = null;
+  side();
+  render();
+  sbHidUi();
+}
+function sbHidUi() {
+  const h = sbHid();
+  $('#g_hid').hidden = !h.size;
+  $('#g_hidl').innerHTML = [...h]
+    .map(k => `<button type="button" data-sbr="${k}"><i class="lb">${ICO[k]}</i>Mostrar ${SBT[k]}</button>`)
+    .join('');
+}
+$('#g_hidl').onclick = e => {
+  const b = e.target.closest('[data-sbr]');
+  if (!b) return;
+  const h = sbHid();
+  h.delete(b.dataset.sbr);
+  sbHidSet(h);
+};
 function side() {
   if (DRAGGING) return;
+  const HID = sbHid();
   const vis = S.games.filter(g => !g.hidden && !g.cat),
     ni = vis.filter(g => (S.inst || []).includes(g.id)).length,
     nf = S.games.filter(g => !g.hidden && g.fav).length;
   const it = (l, n, on, k, v, o) =>
-    `<div class="it ${on && (k === 'prof') === PROF ? 'on' : ''}" tabindex="0" data-k="${k}" data-v="${esc(v)}" data-o="${o}" title="${l}"><i class="lb">${ICO[o]}<em class="tx">${l}</em></i><span>${n}</span></div>`;
+    HID.has(o)
+      ? ''
+      : `<div class="it ${on && (k === 'prof') === PROF ? 'on' : ''}" tabindex="0" data-k="${k}" data-v="${esc(v)}" data-o="${o}" title="${l}"><i class="lb">${ICO[o]}<em class="tx">${l}</em></i><span>${n}</span></div>`;
   const rows = {
     all: it('Biblioteca', vis.length, F.smart === 'all' && !F.sp && !INST && !FAV, 'smart', 'all', 'all'),
     inst: it('Instalados', ni, INST, 'inst', '1', 'inst'),
@@ -931,12 +987,27 @@ $('#side').addEventListener('click', e => {
   cm.setAttribute('role', 'menu');
   document.body.appendChild(cm);
   let CMP = null,
+    CMH = null,
     CML = false;
   const hide = () => {
     cm.hidden = true;
     CMP = null;
   };
   $('#side').addEventListener('contextmenu', e => {
+    const t = e.target.closest('.it[data-o]');
+    if (t && SBT[t.dataset.o]) {
+      e.preventDefault();
+      const o = t.dataset.o,
+        h = sbHid(),
+        last = Object.keys(SBT).filter(k => !h.has(k)).length <= 1;
+      CMP = null;
+      CMH = o;
+      cm.innerHTML = `<button type="button" data-a="hidetab"${last ? ' disabled title="Pelo menos uma aba precisa continuar aparecendo"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.1A10.4 10.4 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.4 3.4M6.6 6.6A13.4 13.4 0 0 0 2 12c1 2.5 5 7 10 7a10 10 0 0 0 4.4-1"/></svg>Ocultar ${SBT[o]} da barra lateral</button>`;
+      cm.hidden = false;
+      cm.style.left = Math.max(8, Math.min(e.clientX, innerWidth - cm.offsetWidth - 8)) + 'px';
+      cm.style.top = Math.max(8, Math.min(e.clientY, innerHeight - cm.offsetHeight - 8)) + 'px';
+      return;
+    }
     const r = e.target.closest('.it[data-k="plat"]');
     if (!r) {
       hide();
@@ -960,6 +1031,13 @@ $('#side').addEventListener('click', e => {
   window.addEventListener('blur', hide);
   cm.onclick = async e => {
     const b = e.target.closest('button[data-a]');
+    if (b && b.dataset.a === 'hidetab' && CMH) {
+      const h = sbHid();
+      h.add(CMH);
+      CMH = null;
+      hide();
+      return sbHidSet(h);
+    }
     const p = CMP,
       isL = CML;
     hide();
@@ -1857,10 +1935,12 @@ function renderIn() {
   grid.classList.toggle('lvw', VIEW === 'list' && F.smart !== 'lists');
   if (F.smart === 'lists') renderGroups(grid);
   else if (VIEW === 'list') renderLv(l, grid);
-  else if (!l.length && !shelfOn())
+  else if (!l.length && !t5on() && !shelfOn())
     grid.innerHTML = `<div class="empty">${S.games.length ? 'Nenhum jogo nesse filtro.' : 'Nada por aqui ainda. Importe da Steam em Configurações ou adicione um jogo.'}</div>`;
   else {
-    const lo = l;
+    // Favoritos: o Top 5 aparece em cima (o mesmo do perfil: mudar em um muda no outro)
+    const T5 = t5on() ? top5() : [],
+      lo = T5.length ? l.filter(g => !T5.includes(g.id)) : l;
     const gp = BYL() ? groupsByList(lo) : BYY() ? groupsByYear(lo) : null,
       seq = gp
         ? gp.flatMap(x => [{ hd: x }, ...x.games.map(g => ({ g, k: g.id + '@' + (x.id || x.key) }))])
@@ -1893,6 +1973,7 @@ function renderIn() {
       CC.set(it.k, { el, h });
       return el;
     });
+    if (t5on()) els.unshift(...t5Els(T5, lo.length));
     if (shelfOn()) {
       const sh = shelfEls(lo.length, els.splice(0));
       els.push(...sh);
@@ -4823,6 +4904,7 @@ function cfg() {
   $('#g_min').checked = c.startMin !== false;
   $('#u_notif').checked = c.updNotify !== false;
   $('#g_auto').checked = c.autoRefresh !== false;
+  sbHidUi();
   $('#g_bp').checked = bpStart();
   C.showModal();
 }
@@ -4963,6 +5045,7 @@ try {
 }
 const setZ = () => {
   document.documentElement.style.setProperty('--w', Z.value + 'px');
+  if (PROF && window.S0) render();
   try {
     localStorage.setItem('zoom', Z.value);
   } catch {}
@@ -4981,6 +5064,7 @@ try {
 const setSp = () => {
   const r = document.documentElement.style;
   r.setProperty('--gx', GX.value + 'px');
+  if (PROF && window.S0) requestAnimationFrame(render);
   r.setProperty('--gy', GY.value + 'px');
   $('#gxv').textContent = GX.value + ' px';
   $('#gyv').textContent = GY.value + ' px';
@@ -5029,6 +5113,18 @@ else if (TAB0) {
   INST = TAB0 === 'inst';
   FAV = TAB0 === 'fav';
   F = TAB0 === 'lists' ? { smart: 'lists' } : TAB0.startsWith('p:') ? { smart: 'all', sp: TAB0.slice(2) } : { smart: 'all' };
+}
+// a tela inicial escolhida foi ocultada da barra lateral: abre a primeira aba que aparece
+{
+  const h = sbHid(),
+    t = TAB0 === 'prof' ? 'prof' : TAB0 === 'inst' || TAB0 === 'fav' || TAB0 === 'lists' ? TAB0 : TAB0 === 'all' ? 'all' : '';
+  if (t && h.has(t)) {
+    const nx = Object.keys(SBT).find(k => !h.has(k)) || 'all';
+    PROF = nx === 'prof';
+    INST = nx === 'inst';
+    FAV = nx === 'fav';
+    F = { smart: nx === 'lists' ? 'lists' : 'all' };
+  }
 }
 function tabUi() {
   const e = $('#g_tab');
@@ -5746,6 +5842,31 @@ const setSw = () => {
 };
 SWR.oninput = setSw;
 setSw();
+// Cabeçalho translúcido: fica por cima do conteúdo (o banner e as capas passam por baixo, desfocados)
+const HAR = $('#har');
+try {
+  HAR.value = localStorage.getItem('hdrA') ?? 0;
+} catch {
+  HAR.value = 0;
+}
+const setHa = () => {
+  const t = +HAR.value;
+  $('#hav').textContent = t ? t + '%' : 'sólido';
+  document.body.classList.toggle('htr', t > 0);
+  document.documentElement.style.setProperty('--hop', 100 - t + '%');
+  try {
+    localStorage.setItem('hdrA', t);
+  } catch {}
+  tbSync();
+};
+HAR.oninput = setHa;
+setHa();
+{
+  const h = document.querySelector('header'),
+    hh = () => document.documentElement.style.setProperty('--hh', h.offsetHeight + 'px');
+  new ResizeObserver(hh).observe(h);
+  hh();
+}
 hdrStyleApply();
 let LDL = null;
 const LD = $('#ld'),
@@ -6213,6 +6334,7 @@ const top5 = () => {
 const CROWN =
   '<svg class="crown" viewBox="0 0 24 24" width="38" height="38" aria-hidden="true"><path d="M2.5 18.5h19L23 6.5l-5.2 4.3L12 3 6.2 10.8 1 6.5z" fill="#f5c542" stroke="#b8860b" stroke-width="1.2" stroke-linejoin="round"/><rect x="2.5" y="19.6" width="19" height="2.6" rx="1.2" fill="#f5c542" stroke="#b8860b" stroke-width="1.2"/></svg>';
 const T5V = [3, 1, 0, 2, 4];
+const t5on = () => FAV && !PROF && VIEW !== 'list' && F.smart !== 'lists' && !BYL() && !BYY() && !$('#q').value.trim();
 function t5Els(ids, nOther) {
   const mk = (key, h) => {
     const o = CC.get(key);
@@ -6322,7 +6444,27 @@ function profGo() {
   render();
   $('#grid').scrollTop = 0;
 }
-let PFP = 0;
+// fileiras do perfil (Continuar jogando e listas): as capas têm o tamanho da biblioteca; cabem quantas couberem na largura
+const PFPG = {};
+function pfPer() {
+  const g = $('#grid'),
+    cs = getComputedStyle(document.documentElement),
+    cw = Math.min(g.clientWidth - 44, 1456) - 44,
+    w = parseFloat(cs.getPropertyValue('--w')) || 150,
+    gx = parseFloat(cs.getPropertyValue('--gx')) || 18;
+  return Math.max(1, Math.floor((cw + gx) / (w + gx)));
+}
+function pfRowHtml(key, title, games) {
+  const n = pfPer(),
+    np = Math.max(1, Math.ceil(games.length / n)),
+    p = (PFPG[key] = Math.max(0, Math.min(PFPG[key] || 0, np - 1))),
+    ar = (k, dis, d) =>
+      `<button type="button" data-pf="${k}" data-ps="${esc(key)}"${dis ? ' disabled' : ''} aria-label="${k === 'prev' ? 'Anteriores' : 'Próximos'}" title="${k === 'prev' ? 'Anteriores' : 'Próximos'}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg></button>`;
+  return `<div class="pf-sec pf-cont" data-pfs="${esc(key)}"><div class="pf-ch"><h3>${esc(title)}</h3>${np > 1 ? ar('prev', p === 0, 'm15 18-6-6 6-6') + ar('next', p >= np - 1, 'm9 18 6-6-6-6') : ''}</div><div class="pf-row" style="--n:${n}">${games
+    .slice(p * n, p * n + n)
+    .map(g => card(g))
+    .join('')}</div></div>`;
+}
 const nfmt = n => Math.round(n).toLocaleString('pt-BR');
 const PFI = {
   exp: '<path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>',
@@ -6384,7 +6526,7 @@ function profData() {
     most,
     recent: T.filter(recOk)
       .sort((a, b) => recLP(b) - recLP(a))
-      .slice(0, 21)
+      .slice(0, 40)
   };
 }
 function profBanner() {
@@ -6445,17 +6587,28 @@ const PFSEC = [
   ['shots', 'Capturas recentes'],
   ['nums', 'Seus números']
 ];
+// além das seções fixas, cada lista criada pode virar uma fileira ("l:<id>"); listas começam desligadas
 function pfSecs() {
   const P = S.profile || {},
-    keys = PFSEC.map(x => x[0]),
-    ord = [...new Set((P.secs || []).filter(k => keys.includes(k)))];
+    base = PFSEC.map(x => x[0]),
+    keys = [...base, ...(S.lists || []).map(l => 'l:' + l.id)],
+    saved = P.secs || [],
+    ord = [...new Set(saved.filter(k => keys.includes(k)))];
   keys.forEach((k, i) => {
     if (ord.includes(k)) return;
-    const at = ord.indexOf(keys[i - 1]);
+    const at = k.startsWith('l:') ? -1 : ord.indexOf(keys[i - 1]);
     at >= 0 ? ord.splice(at + 1, 0, k) : ord.push(k);
   });
   const off = new Set(P.secOff || []);
-  return ord.map(k => ({ k, on: !off.has(k), l: PFSEC.find(x => x[0] === k)[1] }));
+  return ord.map(k => {
+    const list = k.startsWith('l:');
+    return {
+      k,
+      list,
+      on: list ? saved.includes(k) && !off.has(k) : !off.has(k),
+      l: list ? ((S.lists || []).find(l => 'l:' + l.id === k) || {}).name || 'Lista' : PFSEC.find(x => x[0] === k)[1]
+    };
+  });
 }
 // capturas recentes (as que o app tira com o atalho durante o jogo)
 let PFSH = null,
@@ -6514,23 +6667,12 @@ function renderProf(grid) {
       const t = t5Els(top5(), 0);
       t[0].dataset.pfs = 't5';
       els.push(...t);
-    } else if (s.k === 'cont' && d.recent.length)
-      els.push(
-        mk(
-          'h:pfc',
-          (() => {
-            const np = Math.ceil(d.recent.length / 7);
-            PFP = Math.max(0, Math.min(PFP, np - 1));
-            const ar = (k, dis, p) =>
-              `<button type="button" data-pf="${k}"${dis ? ' disabled' : ''} aria-label="${k === 'prev' ? 'Anteriores' : 'Próximos'}" title="${k === 'prev' ? 'Anteriores' : 'Próximos'}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg></button>`;
-            return `<div class="pf-sec pf-cont" data-pfs="cont"><div class="pf-ch"><h3>Continuar jogando</h3>${np > 1 ? ar('prev', PFP === 0, 'm15 18-6-6 6-6') + ar('next', PFP >= np - 1, 'm9 18 6-6-6-6') : ''}</div><div class="pf-row">${d.recent
-              .slice(PFP * 7, PFP * 7 + 7)
-              .map(g => card(g))
-              .join('')}</div></div>`;
-          })()
-        )
-      );
-    else if (s.k === 'shots') {
+    } else if (s.k === 'cont' && d.recent.length) els.push(mk('h:pfc', pfRowHtml('cont', 'Continuar jogando', d.recent)));
+    else if (s.list) {
+      const L = (S.lists || []).find(l => 'l:' + l.id === s.k),
+        gs = L ? L.ids.map(id => S.games.find(g => g.id === id)).filter(g => g && !g.hidden) : [];
+      if (gs.length) els.push(mk('h:pf' + s.k, pfRowHtml(s.k, L.name, gs)));
+    } else if (s.k === 'shots') {
       pfShotsLoad();
       els.push(mk('h:pfs', profShots()));
     } else if (s.k === 'nums') {
@@ -6557,7 +6699,8 @@ function profFit() {
   const g = grid.getBoundingClientRect(),
     bottom = row.getBoundingClientRect().bottom - g.top + grid.scrollTop,
     gap = grid.clientHeight - bottom - 24;
-  if (gap) ban.style.height = Math.max(160, Math.min(ban.offsetHeight + gap, innerHeight * 0.6)) + 'px';
+  // só cresce: com capas grandes (tamanho escolhido no slide) o banner fica no tamanho normal e a tela rola
+  if (gap > 0) ban.style.height = Math.min(ban.offsetHeight + gap, innerHeight * 0.6) + 'px';
 }
 addEventListener('resize', () => PROF && requestAnimationFrame(profFit));
 // ---- Editar perfil ----
@@ -6585,7 +6728,7 @@ function pfSecUi() {
   const L = pfSecs();
   $('#pf_secs').innerHTML = L.map(
     (s, i) =>
-      `<div class="pfs-r${s.on ? '' : ' off'}" data-s="${s.k}"><span class="pfs-g" title="Arraste para mudar a ordem">${GRIP}</span><label class="tgl"><input type="checkbox" data-sk="${s.k}"${s.on ? ' checked' : ''}><span>${s.l}</span></label><span class="sp"></span><button type="button" class="pfs-b" data-mv="-1" data-k="${s.k}"${i === 0 ? ' disabled' : ''} aria-label="Subir ${s.l}" title="Subir"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" class="pfs-b" data-mv="1" data-k="${s.k}"${i === L.length - 1 ? ' disabled' : ''} aria-label="Descer ${s.l}" title="Descer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>`
+      `<div class="pfs-r${s.on ? '' : ' off'}" data-s="${s.k}"><span class="pfs-g" title="Arraste para mudar a ordem">${GRIP}</span><label class="tgl"><input type="checkbox" data-sk="${esc(s.k)}"${s.on ? ' checked' : ''}><span>${s.list ? '<em class="pfs-l">Lista</em>' : ''}${esc(s.l)}</span></label><span class="sp"></span><button type="button" class="pfs-b" data-mv="-1" data-k="${s.k}"${i === 0 ? ' disabled' : ''} aria-label="Subir ${s.l}" title="Subir"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" class="pfs-b" data-mv="1" data-k="${s.k}"${i === L.length - 1 ? ' disabled' : ''} aria-label="Descer ${s.l}" title="Descer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>`
   ).join('');
 }
 async function pfSecSave(order, off) {
@@ -7045,7 +7188,8 @@ $('#grid').addEventListener(
     if (b) {
       e.stopPropagation();
       if (b.dataset.pf === 'prev' || b.dataset.pf === 'next') {
-        PFP += b.dataset.pf === 'next' ? 1 : -1;
+        const k = b.dataset.ps || 'cont';
+        PFPG[k] = (PFPG[k] || 0) + (b.dataset.pf === 'next' ? 1 : -1);
         render();
       } else if (b.dataset.pf === 'edit') profEdit();
       else if (b.dataset.pf === 'shots') shotsOpen(null, true);
