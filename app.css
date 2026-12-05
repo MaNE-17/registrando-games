@@ -4861,7 +4861,7 @@ header svg {
 }
 .t5s {
   position: relative;
-  flex: 0 0 min(var(--w, 150px), calc((100% - 4 * var(--gx, 18px)) / 5));
+  flex: 0 0 min(var(--t5w, var(--w, 150px)), calc((100% - 4 * var(--gx, 18px)) / 5));
   min-width: 0;
 }
 .t5s .card:hover {

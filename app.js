@@ -1987,7 +1987,10 @@ function renderIn() {
       CC.set(it.k, { el, h });
       return el;
     });
-    if (t5on()) els.unshift(...t5Els(T5, lo.length));
+    if (t5on()) {
+      grid.style.setProperty('--t5w', cardW(grid.clientWidth - 44) + 'px');
+      els.unshift(...t5Els(T5, lo.length));
+    }
     if (shelfOn()) {
       const sh = shelfEls(lo.length, els.splice(0));
       els.push(...sh);
@@ -6460,6 +6463,14 @@ function profGo() {
 }
 // fileiras do perfil (Continuar jogando e listas): as capas têm o tamanho da biblioteca; cabem quantas couberem na largura
 const PFPG = {};
+// largura real de uma capa na grade (as colunas esticam para preencher a linha); o Top 5 usa a mesma
+function cardW(cw) {
+  const cs = getComputedStyle(document.documentElement),
+    w = parseFloat(cs.getPropertyValue('--w')) || 150,
+    gx = parseFloat(cs.getPropertyValue('--gx')) || 18,
+    n = Math.max(1, Math.floor((cw + gx) / (w + gx)));
+  return (cw - (n - 1) * gx) / n;
+}
 function pfPer() {
   const g = $('#grid'),
     cs = getComputedStyle(document.documentElement),
@@ -6674,6 +6685,7 @@ function renderProf(grid) {
       CC.set(key, { el, h });
       return el;
     };
+  grid.style.setProperty('--t5w', cardW(Math.min(grid.clientWidth - 44, 1456) - 44) + 'px');
   const els = [mk('h:pfh', profHero(d))];
   for (const s of pfSecs()) {
     if (!s.on) continue;
@@ -6716,7 +6728,8 @@ function profFit() {
   // só cresce: com capas grandes (tamanho escolhido no slide) o banner fica no tamanho normal e a tela rola
   if (gap > 0) ban.style.height = Math.min(ban.offsetHeight + gap, innerHeight * 0.6) + 'px';
 }
-addEventListener('resize', () => PROF && requestAnimationFrame(profFit));
+// largura mudou: recalcula quantas capas cabem nas fileiras do perfil e o tamanho do Top 5
+addEventListener('resize', () => (PROF || FAV) && requestAnimationFrame(render));
 // ---- Editar perfil ----
 const PFD = $('#pfd');
 function profEdit() {
