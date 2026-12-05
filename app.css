@@ -125,7 +125,7 @@ header {
   align-items: center;
   flex-wrap: wrap;
   -webkit-app-region: drag;
-  padding-right: calc(100vw - env(titlebar-area-width, 100vw) + 22px) !important;
+  padding-right: 160px !important;
 }
 header button,
 header input,
@@ -6767,4 +6767,52 @@ body.htr #grid.lvw {
 #cm button:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+/* botões minimizar / maximizar / fechar do próprio app (no canto do cabeçalho) */
+.wctl {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  -webkit-app-region: no-drag;
+}
+.wctl[hidden] {
+  display: none;
+}
+header .wctl button {
+  width: 46px;
+  height: 36px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+  color: var(--tx) !important;
+  display: grid;
+  place-items: center;
+  box-shadow: none !important;
+  transform: none !important;
+}
+header .wctl button:hover {
+  background: color-mix(in srgb, var(--tx) 12%, transparent) !important;
+}
+header .wctl button:active {
+  background: color-mix(in srgb, var(--tx) 20%, transparent) !important;
+}
+header .wctl .wcx:hover {
+  background: #e81123 !important;
+  color: #fff !important;
+}
+header .wctl svg {
+  width: 10px;
+  height: 10px;
+}
+.wctl .wrs,
+body.wmax .wctl .wmx {
+  display: none;
+}
+body.wmax .wctl .wrs {
+  display: block;
 }

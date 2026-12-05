@@ -3115,6 +3115,13 @@ ipcMain.handle('api', async (_e, p, b) => {
     case 'ovl_close':
       await ovlHide();
       return { ok: true };
+    case 'win_ctl':
+      if (win && !win.isDestroyed()) {
+        if (b.a === 'min') win.minimize();
+        else if (b.a === 'max') win.isMaximized() ? win.unmaximize() : win.maximize();
+        else if (b.a === 'close') win.close();
+      }
+      return { ok: true };
     case 'tb': {
       const ok = c => /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(String(c || ''));
       if (ok(b.color) && ok(b.symbol)) {
@@ -4915,12 +4922,16 @@ app.whenReady().then(() => {
     icon: path.join(__dirname, 'icon.png'),
     autoHideMenuBar: true,
     show: false,
-    // Barra de titulo integrada ao layout: os botoes minimizar/maximizar/fechar ficam por cima do cabecalho do app
+    // Barra de titulo integrada ao layout: os botoes minimizar/maximizar/fechar sao do proprio app (no cabecalho),
+    // assim eles acompanham o cabecalho translucido (os botoes nativos do Windows sempre ficam solidos)
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: data.tbColor || '#161a23', symbolColor: data.tbSym || '#e9e7e1', height: 44 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true }
   });
   win.setMenu(null);
+  const wst = () =>
+    win && !win.isDestroyed() && win.webContents.send('pad', { t: 'winst', max: win.isMaximized(), fs: win.isFullScreen() });
+  ['maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen', 'restore'].forEach(ev => win.on(ev, wst));
+  win.webContents.on('did-finish-load', wst);
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) shell.openExternal(url);
     return { action: 'deny' };

@@ -63,6 +63,20 @@ function applyTheme() {
   tbSync();
 }
 // Cores dos botoes minimizar/maximizar/fechar acompanham o tema
+// botões de janela do próprio app (ficam translúcidos junto com o cabeçalho)
+$('#wctl').onclick = e => {
+  const b = e.target.closest('[data-wc]');
+  if (b) api('win_ctl', { a: b.dataset.wc });
+};
+$('#wctl').ondblclick = e => e.stopPropagation();
+window.bridge &&
+  bridge.onPad(m => {
+    if (m && m.t === 'winst') {
+      document.body.classList.toggle('wmax', !!m.max);
+      $('#wctl').hidden = !!m.fs;
+      $('[data-wc="max"]').title = m.max ? 'Restaurar' : 'Maximizar';
+    }
+  });
 function tbSync() {
   try {
     const cs = getComputedStyle(document.body),
