@@ -6680,7 +6680,9 @@ async function pfShotsLoad(force) {
   if (PFSHB || (!force && PFSH && Date.now() - PFSHT < 60e3)) return;
   PFSHB = true;
   try {
-    const r = await api('shots', { lim: 24 });
+    const pk = (S.profile || {}).shotPick || [];
+    let r = pk.length ? await api('shots', { files: pk }) : null;
+    if (!r || !r.items || !r.items.length) r = await api('shots', { lim: 24 });
     PFSH = (r && r.items) || [];
   } catch {
     PFSH = PFSH || [];
@@ -6689,12 +6691,125 @@ async function pfShotsLoad(force) {
   PFSHB = false;
   if (PROF && !DET) render();
 }
+// faixa de capturas: passa sozinha em loop e dá para clicar e arrastar para os lados
+function pfMq(w) {
+  if (w._mq && w._mq.on) return;
+  const t = w.querySelector('.pf-sht'),
+    st = (w._mq = { x: (w._mq && w._mq.x) || 0, drag: null, moved: false, hover: false, last: performance.now(), on: true }),
+    red = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const loop = now => {
+    if (!w.isConnected) {
+      st.on = false;
+      return;
+    }
+    const dt = Math.min(64, now - st.last),
+      half = t.scrollWidth / 2 + 7,
+      n = +getComputedStyle(t).getPropertyValue('--n') || 1,
+      spd = half / (n * (+w.dataset.spi || 5) * 1000);
+    st.last = now;
+    if (!st.drag && !st.hover && !red && !document.hidden) st.x -= dt * spd;
+    if (half > 7) st.x = ((st.x % half) - half) % half || 0;
+    t.style.transform = `translateX(${st.x}px)`;
+    requestAnimationFrame(loop);
+  };
+  if (!w._mqEv) {
+    w._mqEv = true;
+    w.addEventListener('pointerenter', () => w._mq && (w._mq.hover = true));
+    w.addEventListener('pointerleave', () => w._mq && (w._mq.hover = false));
+    // o arraste é acompanhado pela janela toda (outros elementos do perfil também escutam o mouse)
+    w.addEventListener(
+      'pointerdown',
+      e => {
+        if (e.button || !w._mq) return;
+        const s = w._mq;
+        s.drag = { x0: e.clientX, s: s.x };
+        s.moved = false;
+        const mv = ev => {
+          if (!s.drag) return;
+          const dx = ev.clientX - s.drag.x0;
+          if (!s.moved && Math.abs(dx) > 5) {
+            s.moved = true;
+            w.classList.add('drag');
+          }
+          if (s.moved) {
+            s.x = s.drag.s + dx;
+            ev.preventDefault();
+          }
+        };
+        const up = () => {
+          s.drag = null;
+          w.classList.remove('drag');
+          removeEventListener('pointermove', mv, true);
+          removeEventListener('pointerup', up, true);
+          removeEventListener('pointercancel', up, true);
+          setTimeout(() => s.moved && (s.moved = false), 0);
+        };
+        addEventListener('pointermove', mv, true);
+        addEventListener('pointerup', up, true);
+        addEventListener('pointercancel', up, true);
+      },
+      true
+    );
+    w.addEventListener('dragstart', e => e.preventDefault());
+  }
+  requestAnimationFrame(loop);
+}
+// ---- escolher até 6 capturas fixas para a faixa do perfil ----
+const PKD = $('#pkd');
+let PK = [];
+async function pkOpen() {
+  PK = [...((S.profile || {}).shotPick || [])];
+  $('#pk_g').innerHTML = '<div class="mu">Carregando capturas…</div>';
+  PKD.showModal();
+  const r = await api('shots', { lim: 3000 }),
+    L = (r && r.items) || [];
+  $('#pk_g').innerHTML = L.length
+    ? L.map(
+        x =>
+          `<button type="button" class="pk-i" data-f="${esc(x.f)}" title="${esc(x.game)} · ${new Date(x.t * 1000).toLocaleString('pt-BR')}"><img src="${esc(x.thumb)}" loading="lazy" decoding="async" alt=""><b></b></button>`
+      ).join('')
+    : '<div class="mu">Nenhuma captura ainda.</div>';
+  pkUi();
+}
+function pkUi() {
+  $('#pk_g')
+    .querySelectorAll('.pk-i')
+    .forEach(b => {
+      const i = PK.indexOf(b.dataset.f);
+      b.classList.toggle('on', i >= 0);
+      b.querySelector('b').textContent = i >= 0 ? i + 1 : '';
+    });
+  $('#pk_n').textContent = PK.length ? `${PK.length} de 6 escolhidas` : 'Nenhuma escolhida: a faixa mostra as capturas mais recentes';
+}
+$('#pk_g').onclick = e => {
+  const b = e.target.closest('.pk-i');
+  if (!b) return;
+  const f = b.dataset.f,
+    i = PK.indexOf(f);
+  if (i >= 0) PK.splice(i, 1);
+  else if (PK.length < 6) PK.push(f);
+  else return note('Dá para escolher no máximo 6 capturas. Tire uma para trocar.');
+  pkUi();
+};
+$('#pk_clr').onclick = () => {
+  PK = [];
+  pkUi();
+};
+$('#pk_ok').onclick = async () => {
+  await api('profile_set', { shotPick: PK });
+  PKD.close();
+  await load();
+  pfShotsLoad(true);
+};
 // velocidade da faixa de capturas (1 = bem devagar, 10 = rápida); padrão 5
 const pfSpd = () => Math.max(1, Math.min(10, +(S.profile || {}).shotSpd || 5));
 function profShots() {
   const L = PFSH || [],
     k = esc(kyLab((S.keys || {}).shot || 'F9')),
-    all = L.length ? `<button type="button" class="pf-all" data-pf="shots">Ver todas</button>` : '';
+    pk = ((S.profile || {}).shotPick || []).length,
+    all =
+      `<button type="button" class="pf-all" data-pf="shpick" title="Escolher até 6 capturas que ficam passando aqui">${pk ? 'Fixas: ' + pk : 'Escolher'}</button>` +
+      (L.length ? `<button type="button" class="pf-all" data-pf="shots">Ver todas</button>` : '');
   let body;
   if (!PFSH) body = '<div class="pf-shx mu">Carregando capturas…</div>';
   else if (!L.length)
@@ -6706,7 +6821,7 @@ function profShots() {
       ).join(''),
       run = L.length >= 4;
     // a faixa passa sozinha (em loop, com a lista repetida); para quando o mouse está em cima
-    body = `<div class="pf-shw${run ? ' mq' : ''}"><div class="pf-sht" style="--n:${L.length};--spi:${(25 / pfSpd()).toFixed(2)}s">${it}${run ? it.replace(/<button /g, '<button tabindex="-1" aria-hidden="true" ') : ''}</div></div>`;
+    body = `<div class="pf-shw${run ? ' mq' : ''}" data-spi="${(25 / pfSpd()).toFixed(2)}"><div class="pf-sht" style="--n:${L.length}">${it}${run ? it.replace(/<button /g, '<button tabindex="-1" aria-hidden="true" ') : ''}</div></div>`;
   }
   return `<div class="pf-sec pf-shots" data-pfs="shots"><div class="pf-ch"><h3>Capturas recentes</h3>${all}</div>${body}</div>`;
 }
@@ -6747,6 +6862,7 @@ function renderProf(grid) {
   const cur = [...grid.children];
   if (cur.length !== els.length || cur.some((c, i) => c !== els[i])) grid.replaceChildren(...els);
   requestAnimationFrame(profFit);
+  grid.querySelectorAll('.pf-shw.mq').forEach(pfMq);
 }
 // banner cresce até as duas primeiras seções (sem contar "Seus números") encostarem no fim da tela
 function profFit() {
@@ -7391,12 +7507,20 @@ $('#grid').addEventListener(
         render();
       } else if (b.dataset.pf === 'edit') profEdit();
       else if (b.dataset.pf === 'shots') shotsOpen(null, true);
+      else if (b.dataset.pf === 'shpick') pkOpen();
       else pxOpen();
       return;
     }
     const sh = e.target.closest('[data-pfsh]');
     if (sh) {
       e.stopPropagation();
+      // foi um arraste na faixa, não um clique
+      const mq = sh.closest('.pf-shw');
+      if (mq && mq._mq && mq._mq.moved) {
+        mq._mq.moved = false;
+        e.preventDefault();
+        return;
+      }
       SHG = null;
       SHL = PFSH || [];
       shvOpen(+sh.dataset.pfsh);

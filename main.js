@@ -892,6 +892,7 @@ function profOut() {
     secs: Array.isArray(p.secs) ? p.secs : null,
     secOff: Array.isArray(p.secOff) ? p.secOff : [],
     shotSpd: p.shotSpd || 5,
+    shotPick: Array.isArray(p.shotPick) ? p.shotPick : [],
     avBorder: p.avBorder !== false,
     t5c: p.t5c || ''
   };
@@ -2765,6 +2766,11 @@ ipcMain.handle('api', async (_e, p, b) => {
       if (Array.isArray(b.secOff)) data.profile.secOff = b.secOff.map(String).slice(0, 300);
       if (typeof b.avBorder === 'boolean') data.profile.avBorder = b.avBorder;
       if ('t5c' in b) data.profile.t5c = /^#[0-9a-f]{6}$/i.test(String(b.t5c || '')) ? String(b.t5c).toLowerCase() : '';
+      if (Array.isArray(b.shotPick))
+        data.profile.shotPick = b.shotPick
+          .map(String)
+          .filter(f => shotPath(f))
+          .slice(0, 6);
       if (b.shotSpd != null) data.profile.shotSpd = Math.max(1, Math.min(10, Math.round(+b.shotSpd) || 5));
       save();
       return { ok: true };
@@ -2975,6 +2981,12 @@ ipcMain.handle('api', async (_e, p, b) => {
       return { ok: true };
     }
     case 'shots':
+      // capturas escolhidas à mão para o perfil (na ordem escolhida; as que sumiram são ignoradas)
+      if (Array.isArray(b.files)) {
+        const want = b.files.map(shotPath).filter(Boolean);
+        const all = shotsList(null, 3000).items;
+        return { items: want.map(f => all.find(x => x.f.toLowerCase() === f.toLowerCase())).filter(Boolean) };
+      }
       return shotsList(b.id, b.lim);
     case 'shot_del': {
       const f = shotPath(b.f);

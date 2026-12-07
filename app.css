@@ -5994,6 +5994,9 @@ body.hprof header > [data-h='add'] {
   max-width: none;
   padding: 0 22px;
 }
+.pf-ch .pf-all + .pf-all {
+  margin-left: 8px;
+}
 .pf-ch .pf-all {
   width: auto;
   height: 30px;
@@ -6013,12 +6016,19 @@ body.hprof header > [data-h='add'] {
   gap: 14px;
   width: max-content;
 }
-.pf-shw.mq .pf-sht {
-  animation: pfsh calc(var(--n) * var(--spi, 5s)) linear infinite;
+.pf-shw.mq {
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
 }
-.pf-shw.mq:hover .pf-sht,
-.pf-shw.mq:focus-within .pf-sht {
-  animation-play-state: paused;
+.pf-shw.mq.drag {
+  cursor: grabbing;
+}
+.pf-shw.mq.drag .pf-sh {
+  pointer-events: none;
+}
+.pf-shw.mq .pf-sht {
+  will-change: transform;
 }
 @keyframes pfsh {
   to {
@@ -6902,4 +6912,67 @@ body.wmax #wctl .wrs {
   margin: 14px 0 4px;
   font-size: 13px;
   color: var(--mu);
+}
+
+/* capturas fixas do perfil */
+#pkd {
+  width: min(1100px, 96vw);
+}
+.pkh {
+  margin: 4px 0 12px;
+  font-size: 13px;
+}
+.pkg {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  max-height: 62vh;
+  overflow: auto;
+  padding: 3px;
+}
+.pk-i {
+  position: relative;
+  aspect-ratio: 16/9;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #000 !important;
+}
+.pk-i img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pk-i.on {
+  outline: 3px solid var(--ac);
+  outline-offset: -3px;
+}
+.pk-i b {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: none;
+  place-items: center;
+  background: var(--ac);
+  color: var(--on, #fff);
+  font-size: 13px;
+}
+.pk-i.on b {
+  display: grid;
+}
+#pkd .acts {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#pkd .acts .sp {
+  flex: 1;
+}
+.pkn {
+  font-size: 13px;
 }
