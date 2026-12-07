@@ -7153,32 +7153,33 @@ $('#pf_ok').onclick = async () => {
   await load();
 };
 // ---- Exportar card do perfil (imagem) ----
-// ---- Exportar card: escolher o que sai na imagem (Top 5, uma lista ou os jogos terminados num ano) ----
+// ---- Exportar card: escolher o que sai na imagem (Top 5 ou os jogos terminados num ano) ----
 const PXD = $('#pxd');
 const pxVis = () => S.games.filter(g => !g.hidden && !g.cat);
-function pxGames(o) {
-  if (o.mode === 'list') {
-    const L = (S.lists || []).find(l => l.id === o.list);
-    return L ? L.ids.map(id => S.games.find(g => g.id === id)).filter(g => g && !g.hidden) : [];
+// terminados no ano: uma capa por jogo (versões do mesmo jogo em plataformas diferentes contam uma vez)
+function pxYear(y) {
+  const all = pxVis().filter(g => g.finished && new Date(g.finished * 1000).getFullYear() === +y),
+    seen = new Set(),
+    one = [];
+  for (const g of [...all].sort((a, b) => a.finished - b.finished)) {
+    const k = GP[g.id] || g.id;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    one.push(g);
   }
-  if (o.mode === 'year')
-    return pxVis()
-      .filter(g => g.finished && new Date(g.finished * 1000).getFullYear() === +o.year)
-      .sort((a, b) => a.finished - b.finished);
+  return { games: one, secs: all.reduce((a, g) => a + secs1(g), 0) };
+}
+function pxGames(o) {
+  if (o.mode === 'year') return pxYear(o.year).games;
   return top5()
     .map(id => S.games.find(g => g.id === id))
     .filter(Boolean);
 }
-const pxOpt = () => ({
-  mode: (PXD.querySelector('[name=pxm]:checked') || {}).value || 't5',
-  list: $('#px_l').value,
-  year: $('#px_y').value
-});
+const pxOpt = () => ({ mode: (PXD.querySelector('[name=pxm]:checked') || {}).value || 't5', year: $('#px_y').value });
 function pxInfo() {
   const o = pxOpt(),
     G = pxGames(o),
-    h = G.reduce((a, g) => a + secs1(g), 0) / 3600;
-  $('#px_l').disabled = o.mode !== 'list';
+    h = o.mode === 'year' ? pxYear(o.year).secs / 3600 : 0;
   $('#px_y').disabled = o.mode !== 'year';
   $('#px_i').textContent =
     o.mode === 't5'
@@ -7187,10 +7188,6 @@ function pxInfo() {
   $('#px_ok').disabled = !G.length;
 }
 function pxOpen() {
-  const L = S.lists || [];
-  $('#px_l').innerHTML = L.length
-    ? L.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('')
-    : '<option value="">Nenhuma lista criada</option>';
   const ys = [
     ...new Set(
       pxVis()
@@ -7199,7 +7196,6 @@ function pxOpen() {
     )
   ].sort((a, b) => b - a);
   $('#px_y').innerHTML = ys.length ? ys.map(y => `<option>${y}</option>`).join('') : '<option value="">Nenhum jogo terminado</option>';
-  PXD.querySelector('[name=pxm][value=list]').disabled = !L.length;
   PXD.querySelector('[name=pxm][value=year]').disabled = !ys.length;
   pxInfo();
   PXD.showModal();
@@ -7228,13 +7224,14 @@ async function profExport(o = { mode: 't5' }) {
   // grade de capas: 5 grandes no Top 5; em listas/anos, mais colunas conforme a quantidade
   const W = 1600,
     n = GS.length + (G.length > GS.length ? 1 : 0),
-    cols = t5 ? 5 : n <= 5 ? 5 : n <= 12 ? 6 : n <= 24 ? 8 : 10,
+    cols = t5 ? 5 : n <= 5 ? 5 : n <= 12 ? 6 : n <= 21 ? 7 : n <= 40 ? 8 : 10,
     gap = t5 ? (W - 160 - 260 * 5) / 4 : 22,
     cw = t5 ? 260 : (W - 160 - (cols - 1) * gap) / cols,
     chh = Math.round(cw * 1.5),
     nameH = cols <= 6 ? 44 : 0,
     rows = Math.max(1, Math.ceil(n / cols)),
-    H = Math.max(1000, 500 + rows * (chh + nameH + gap) + 70),
+    TOP = 330, // topo compacto (foto, nome e números menores) para sobrar espaço às capas
+    H = TOP + rows * (chh + nameH + gap) + 70,
     cv = document.createElement('canvas');
   cv.width = W;
   cv.height = H;
@@ -7244,22 +7241,22 @@ async function profExport(o = { mode: 't5' }) {
   c.fillStyle = '#0b0f19';
   c.fillRect(0, 0, W, H);
   if (ban) {
-    const s = Math.max(W / ban.width, 420 / ban.height);
+    const s = Math.max(W / ban.width, 300 / ban.height);
     c.drawImage(ban, (W - ban.width * s) / 2, 0, ban.width * s, ban.height * s);
   }
-  let gr = c.createLinearGradient(0, 0, 0, 1000);
+  let gr = c.createLinearGradient(0, 0, 0, 640);
   gr.addColorStop(0, 'rgba(11,15,25,.15)');
   gr.addColorStop(0.36, 'rgba(11,15,25,.85)');
   gr.addColorStop(0.5, '#0b0f19');
   c.fillStyle = gr;
-  c.fillRect(0, 0, W, 1000);
+  c.fillRect(0, 0, W, 640);
   // foto
   const ax = 80,
-    ay = 150,
-    ar = 95;
+    ay = 70,
+    ar = 66;
   c.save();
   c.beginPath();
-  c.arc(ax + ar, ay + ar, ar + 6, 0, Math.PI * 2);
+  c.arc(ax + ar, ay + ar, ar + 5, 0, Math.PI * 2);
   c.fillStyle = '#f2f5fa';
   c.fill();
   c.beginPath();
@@ -7270,7 +7267,7 @@ async function profExport(o = { mode: 't5' }) {
     c.fillStyle = ac;
     c.fillRect(ax, ay, ar * 2, ar * 2);
     c.fillStyle = '#fff';
-    c.font = `700 90px ${FNT}`;
+    c.font = `700 62px ${FNT}`;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillText(((P.name || '?').trim()[0] || '?').toUpperCase(), ax + ar, ay + ar + 4);
@@ -7279,44 +7276,39 @@ async function profExport(o = { mode: 't5' }) {
   c.textAlign = 'left';
   c.textBaseline = 'alphabetic';
   c.fillStyle = '#f2f5fa';
-  c.font = `800 64px ${FNT}`;
-  c.fillText(fitTxt(c, P.name || 'Jogador', W - 420), ax + ar * 2 + 44, ay + 110);
-  const hG = G.reduce((a, g) => a + secs1(g), 0) / 3600;
+  c.font = `800 46px ${FNT}`;
+  c.fillText(fitTxt(c, P.name || 'Jogador', W - 360), ax + ar * 2 + 34, ay + 72);
+  const hG = (o.mode === 'year' ? pxYear(o.year).secs : G.reduce((a, g) => a + secs1(g), 0)) / 3600;
   const st =
     o.mode === 'year'
       ? [
           [nfmt(G.length), (G.length === 1 ? 'jogo terminado em ' : 'jogos terminados em ') + o.year],
           [nfmt(hG), 'horas jogadas']
         ]
-      : o.mode === 'list'
-        ? [
-            [nfmt(G.length), G.length === 1 ? 'jogo' : 'jogos'],
-            [nfmt(hG), 'horas jogadas']
-          ]
-        : [
-            [nfmt(d.n), 'jogos'],
-            [nfmt(d.hrs), 'horas jogadas'],
-            [nfmt(d.fin), 'terminados']
-          ];
-  let x = ax + ar * 2 + 46;
+      : [
+          [nfmt(d.n), 'jogos'],
+          [nfmt(d.hrs), 'horas jogadas'],
+          [nfmt(d.fin), 'terminados']
+        ];
+  let x = ax + ar * 2 + 36;
   for (const [v, l] of st) {
-    c.font = `800 30px ${FNT}`;
+    c.font = `800 24px ${FNT}`;
     c.fillStyle = '#f2f5fa';
-    c.fillText(v, x, ay + 162);
+    c.fillText(v, x, ay + 114);
     x += c.measureText(v).width + 9;
-    c.font = `500 24px ${FNT}`;
+    c.font = `500 19px ${FNT}`;
     c.fillStyle = '#9aa3b5';
-    c.fillText(l, x, ay + 162);
-    x += c.measureText(l).width + 40;
+    c.fillText(l, x, ay + 114);
+    x += c.measureText(l).width + 32;
   }
   const T5C = t5Col(),
-    L = o.mode === 'list' ? (S.lists || []).find(l => l.id === o.list) : null;
+    L = null;
   c.fillStyle = t5 ? T5C : '#f2f5fa';
   c.font = `800 22px ${FNT}`;
-  c.fillText(fitTxt(c, (t5 ? 'Top 5 favoritos' : L ? L.name : 'Terminados em ' + o.year).toUpperCase(), W - 160), 80, 470);
+  c.fillText(fitTxt(c, (t5 ? 'Top 5 favoritos' : L ? L.name : 'Terminados em ' + o.year).toUpperCase(), W - 160), 80, TOP - 18);
   GS.forEach((g, i) => {
     const x = 80 + (i % cols) * (cw + gap),
-      y = 500 + Math.floor(i / cols) * (chh + nameH + gap),
+      y = TOP + Math.floor(i / cols) * (chh + nameH + gap),
       rad = cw > 200 ? 16 : 10;
     c.save();
     rr(c, x, y, cw, chh, rad);
@@ -7362,7 +7354,7 @@ async function profExport(o = { mode: 't5' }) {
   if (G.length > GS.length) {
     const i = GS.length,
       x = 80 + (i % cols) * (cw + gap),
-      y = 500 + Math.floor(i / cols) * (chh + nameH + gap);
+      y = TOP + Math.floor(i / cols) * (chh + nameH + gap);
     c.fillStyle = '#1a2030';
     rr(c, x, y, cw, chh, 10);
     c.fill();
@@ -7377,7 +7369,7 @@ async function profExport(o = { mode: 't5' }) {
   if (!GS.length) {
     c.fillStyle = '#6b7385';
     c.font = `500 24px ${FNT}`;
-    c.fillText('Escolha seu Top 5 no perfil do Registrando Games.', 80, 540);
+    c.fillText('Escolha seu Top 5 no perfil do Registrando Games.', 80, TOP + 40);
   }
   c.fillStyle = '#5b647a';
   c.font = `500 18px ${FNT}`;
