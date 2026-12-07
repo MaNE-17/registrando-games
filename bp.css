@@ -1216,7 +1216,7 @@ body.bpon {
   font-size: 2.4vh;
   font-weight: 600;
   overflow: hidden;
-  white-space: nowrap;
+  white-space: pre;
   margin-bottom: 2vh;
 }
 .kb-v .ph {
@@ -3552,4 +3552,8 @@ body.padnav:not(.bpon) {
 #bp ::-webkit-scrollbar-thumb:hover,
 #bp ::-webkit-scrollbar-thumb:active {
   background: var(--bpa);
+}
+
+#bpsbt {
+  white-space: pre;
 }
