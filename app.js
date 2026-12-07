@@ -4579,10 +4579,56 @@ let SHL = [],
   SHG = null,
   SHM = false,
   SHS = new Set();
+// "Fixar no perfil": escolher até 6 capturas (de qualquer jogo) que ficam passando em loop no perfil
+let SHP = false,
+  PK = [];
+function shPkUi() {
+  $('#sh_pkm').hidden = !SHP;
+  $('#sh_pk').hidden = SHP || SHM || !SHALL.length;
+  $('#sh_g').classList.toggle('pk', SHP);
+  $('#sh_pkn').textContent = PK.length ? `${PK.length} de 6 escolhidas` : 'Clique nas capturas (até 6)';
+  document.querySelectorAll('#sh_g .sc').forEach(b => {
+    const i = PK.indexOf(SHL[+b.dataset.si].f);
+    b.classList.toggle('pko', SHP && i >= 0);
+    b.dataset.pkn = SHP && i >= 0 ? i + 1 : '';
+  });
+  document.querySelectorAll('#sh_g .shgc').forEach(b => {
+    const n = SHP ? SHALL.filter(x => shKey(x) === b.dataset.gk && PK.includes(x.f)).length : 0;
+    b.dataset.pkn = n ? n : '';
+  });
+}
+$('#sh_pk').onclick = () => {
+  SHP = true;
+  SHM = false;
+  SHS.clear();
+  PK = [...((S.profile || {}).shotPick || [])];
+  shSmUi();
+};
+$('#sh_pkx').onclick = () => {
+  SHP = false;
+  shSmUi();
+};
+$('#sh_pkc').onclick = () => {
+  PK = [];
+  shPkUi();
+};
+$('#sh_pko').onclick = async () => {
+  await api('profile_set', { shotPick: PK });
+  SHP = false;
+  shSmUi();
+  await load();
+  pfShotsLoad(true);
+  note(
+    PK.length
+      ? `${PK.length} ${PK.length === 1 ? 'captura fixada' : 'capturas fixadas'} no perfil.`
+      : 'O perfil volta a mostrar as capturas mais recentes.'
+  );
+};
 function shSmUi() {
   $('#sh_g').classList.toggle('sm', SHM);
   $('#sh_sm').hidden = !SHM;
-  $('#sh_sel').hidden = SHM || !SHL.length;
+  $('#sh_sel').hidden = SHM || SHP || !SHL.length;
+  shPkUi();
   $('#sh_del').textContent = SHS.size ? `Excluir (${SHS.size})` : 'Excluir';
   $('#sh_del').disabled = !SHS.size;
   $('#sh_del').dataset.ok = '';
@@ -4599,6 +4645,7 @@ async function shotsOpen(g, grp) {
   SHGRP = !g && !!grp;
   SHGK = null;
   SHM = false;
+  SHP = false;
   SHS.clear();
   $('#sh_g').innerHTML = '<div class="empty mu">Carregando…</div>';
   if (!$('#shd').open) $('#shd').showModal();
@@ -4642,6 +4689,7 @@ function shotsUi() {
       : `<div class="empty mu">Nenhuma captura ainda. Durante o jogo, aperte <b>${esc(kyLab((S.keys || {}).shot || 'F9'))}</b> para tirar uma.</div>`;
     $('#sh_sm').hidden = true;
     $('#sh_sel').hidden = true;
+    shPkUi();
     return;
   }
   $('#sh_n').textContent = `${SHL.length} ${SHL.length === 1 ? 'imagem' : 'imagens'}`;
@@ -4839,6 +4887,15 @@ $('#sh_g').onclick = e => {
   }
   const b = e.target.closest('[data-si]');
   if (!b) return;
+  if (SHP) {
+    const f = SHL[+b.dataset.si].f,
+      i = PK.indexOf(f);
+    if (i >= 0) PK.splice(i, 1);
+    else if (PK.length < 6) PK.push(f);
+    else return note('Dá para fixar no máximo 6 capturas. Tire uma para trocar.');
+    shPkUi();
+    return;
+  }
   if (SHM) {
     const f = SHL[+b.dataset.si].f;
     SHS.has(f) ? SHS.delete(f) : SHS.add(f);
@@ -6754,62 +6811,12 @@ function pfMq(w) {
   }
   requestAnimationFrame(loop);
 }
-// ---- escolher até 6 capturas fixas para a faixa do perfil ----
-const PKD = $('#pkd');
-let PK = [];
-async function pkOpen() {
-  PK = [...((S.profile || {}).shotPick || [])];
-  $('#pk_g').innerHTML = '<div class="mu">Carregando capturas…</div>';
-  PKD.showModal();
-  const r = await api('shots', { lim: 3000 }),
-    L = (r && r.items) || [];
-  $('#pk_g').innerHTML = L.length
-    ? L.map(
-        x =>
-          `<button type="button" class="pk-i" data-f="${esc(x.f)}" title="${esc(x.game)} · ${new Date(x.t * 1000).toLocaleString('pt-BR')}"><img src="${esc(x.thumb)}" loading="lazy" decoding="async" alt=""><b></b></button>`
-      ).join('')
-    : '<div class="mu">Nenhuma captura ainda.</div>';
-  pkUi();
-}
-function pkUi() {
-  $('#pk_g')
-    .querySelectorAll('.pk-i')
-    .forEach(b => {
-      const i = PK.indexOf(b.dataset.f);
-      b.classList.toggle('on', i >= 0);
-      b.querySelector('b').textContent = i >= 0 ? i + 1 : '';
-    });
-  $('#pk_n').textContent = PK.length ? `${PK.length} de 6 escolhidas` : 'Nenhuma escolhida: a faixa mostra as capturas mais recentes';
-}
-$('#pk_g').onclick = e => {
-  const b = e.target.closest('.pk-i');
-  if (!b) return;
-  const f = b.dataset.f,
-    i = PK.indexOf(f);
-  if (i >= 0) PK.splice(i, 1);
-  else if (PK.length < 6) PK.push(f);
-  else return note('Dá para escolher no máximo 6 capturas. Tire uma para trocar.');
-  pkUi();
-};
-$('#pk_clr').onclick = () => {
-  PK = [];
-  pkUi();
-};
-$('#pk_ok').onclick = async () => {
-  await api('profile_set', { shotPick: PK });
-  PKD.close();
-  await load();
-  pfShotsLoad(true);
-};
 // velocidade da faixa de capturas (1 = bem devagar, 10 = rápida); padrão 5
 const pfSpd = () => Math.max(1, Math.min(10, +(S.profile || {}).shotSpd || 5));
 function profShots() {
   const L = PFSH || [],
     k = esc(kyLab((S.keys || {}).shot || 'F9')),
-    pk = ((S.profile || {}).shotPick || []).length,
-    all =
-      `<button type="button" class="pf-all" data-pf="shpick" title="Escolher até 6 capturas que ficam passando aqui">${pk ? 'Fixas: ' + pk : 'Escolher'}</button>` +
-      (L.length ? `<button type="button" class="pf-all" data-pf="shots">Ver todas</button>` : '');
+    all = L.length ? `<button type="button" class="pf-all" data-pf="shots">Ver todas</button>` : '';
   let body;
   if (!PFSH) body = '<div class="pf-shx mu">Carregando capturas…</div>';
   else if (!L.length)
@@ -7507,7 +7514,6 @@ $('#grid').addEventListener(
         render();
       } else if (b.dataset.pf === 'edit') profEdit();
       else if (b.dataset.pf === 'shots') shotsOpen(null, true);
-      else if (b.dataset.pf === 'shpick') pkOpen();
       else pxOpen();
       return;
     }
