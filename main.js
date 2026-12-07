@@ -1097,7 +1097,12 @@ function track() {
       const prev = new Set(running);
       running.clear();
       for (const g of [...hit, ...extra]) {
-        if (!g.appid) g.tracked_s = (g.tracked_s || 0) + 5; // Steam ja conta as horas dela
+        // sobreposição aberta neste jogo: o tempo de jogo e a sessão ficam pausados
+        // (jogo da Steam: a Steam continua contando, então guardamos o tempo parado para descontar)
+        if (ovlVisible() && OVLG === g.id) {
+          if (g.appid) g.idle_s = (g.idle_s || 0) + 5;
+          if (RUNAT[g.id]) RUNAT[g.id] += 5000;
+        } else if (!g.appid) g.tracked_s = (g.tracked_s || 0) + 5; // Steam ja conta as horas dela
         g.last_played = now();
         running.add(g.id);
         if (LAUNCHED.has(g.id)) LAUNCHED.get(g.id).seen = true;
@@ -3036,7 +3041,7 @@ ipcMain.handle('api', async (_e, p, b) => {
             capsule: x.capsule || '',
             appid: x.appid,
             last_played: x.last_played || 0,
-            secs: (x.steam_min || 0) * 60 + (x.tracked_s || 0) + (x.manual_s || 0),
+            secs: ownSecs(x),
             session: RUNAT[x.id] ? Math.floor((Date.now() - RUNAT[x.id]) / 1000) : 0
           };
       return {
@@ -4164,7 +4169,7 @@ const instIds = () =>
       .filter(g => (g.appid && steamApps.has(g.appid)) || (g.lkey && launcherInst.has(g.lkey)) || (g.exe && !g.appid && !g.lkey))
       .map(g => g.id)
   );
-const ownSecs = g => (g.steam_min || 0) * 60 + (g.tracked_s || 0) + (g.manual_s || 0);
+const ownSecs = g => Math.max(0, (g.steam_min || 0) * 60 + (g.tracked_s || 0) + (g.manual_s || 0) - (g.idle_s || 0));
 function grpPrimary(a, inst) {
   return (
     a.find(g => g.appid || canonPl(g.platform) === 'steam') ||

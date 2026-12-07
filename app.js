@@ -289,7 +289,8 @@ let S = { games: [], lists: [], running: [], config: {}, coversDir: '' },
   pendCoverA = null;
 const api = (p, b) => window.bridge.invoke(p, b || {});
 const now = () => Date.now() / 1000;
-const secs1 = g => (g.steam_min || 0) * 60 + (g.tracked_s || 0) + (g.manual_s || 0);
+// idle_s: tempo com a sobreposição aberta em jogo da Steam (a Steam conta, o launcher desconta)
+const secs1 = g => Math.max(0, (g.steam_min || 0) * 60 + (g.tracked_s || 0) + (g.manual_s || 0) - (g.idle_s || 0));
 // ---- Jogos agrupados (mesmo nome em varios launchers): GP = membro -> principal, GM = principal -> [membros] ----
 let GP = {},
   GM = {};
@@ -2541,7 +2542,9 @@ function setHM(p, s) {
 const getHM = p => (+$('#' + p + '_h').value || 0) * 3600 + (+$('#' + p + '_m').value || 0) * 60;
 function total() {
   const L = grpOf(G) || [];
-  $('#tt').textContent = fmt((G.steam_min || 0) * 60 + getHM('tk') + L.filter(m => m.id !== G.id).reduce((a, m) => a + secs1(m), 0));
+  $('#tt').textContent = fmt(
+    Math.max(0, (G.steam_min || 0) * 60 - (G.idle_s || 0)) + getHM('tk') + L.filter(m => m.id !== G.id).reduce((a, m) => a + secs1(m), 0)
+  );
 }
 function tkGrp() {
   const L = (grpOf(G) || []).filter(m => m.id !== G.id);
