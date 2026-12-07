@@ -7153,21 +7153,88 @@ $('#pf_ok').onclick = async () => {
   await load();
 };
 // ---- Exportar card do perfil (imagem) ----
-async function profExport() {
+// ---- Exportar card: escolher o que sai na imagem (Top 5, uma lista ou os jogos terminados num ano) ----
+const PXD = $('#pxd');
+const pxVis = () => S.games.filter(g => !g.hidden && !g.cat);
+function pxGames(o) {
+  if (o.mode === 'list') {
+    const L = (S.lists || []).find(l => l.id === o.list);
+    return L ? L.ids.map(id => S.games.find(g => g.id === id)).filter(g => g && !g.hidden) : [];
+  }
+  if (o.mode === 'year')
+    return pxVis()
+      .filter(g => g.finished && new Date(g.finished * 1000).getFullYear() === +o.year)
+      .sort((a, b) => a.finished - b.finished);
+  return top5()
+    .map(id => S.games.find(g => g.id === id))
+    .filter(Boolean);
+}
+const pxOpt = () => ({
+  mode: (PXD.querySelector('[name=pxm]:checked') || {}).value || 't5',
+  list: $('#px_l').value,
+  year: $('#px_y').value
+});
+function pxInfo() {
+  const o = pxOpt(),
+    G = pxGames(o),
+    h = G.reduce((a, g) => a + secs1(g), 0) / 3600;
+  $('#px_l').disabled = o.mode !== 'list';
+  $('#px_y').disabled = o.mode !== 'year';
+  $('#px_i').textContent =
+    o.mode === 't5'
+      ? `${G.length} de 5 jogos no Top 5`
+      : `${G.length} ${G.length === 1 ? 'jogo' : 'jogos'} · ${nfmt(h)} ${Math.round(h) === 1 ? 'hora' : 'horas'} de jogo${G.length > 60 ? ' · a imagem mostra as 60 primeiras capas' : ''}`;
+  $('#px_ok').disabled = !G.length;
+}
+function pxOpen() {
+  const L = S.lists || [];
+  $('#px_l').innerHTML = L.length
+    ? L.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('')
+    : '<option value="">Nenhuma lista criada</option>';
+  const ys = [
+    ...new Set(
+      pxVis()
+        .filter(g => g.finished)
+        .map(g => new Date(g.finished * 1000).getFullYear())
+    )
+  ].sort((a, b) => b - a);
+  $('#px_y').innerHTML = ys.length ? ys.map(y => `<option>${y}</option>`).join('') : '<option value="">Nenhum jogo terminado</option>';
+  PXD.querySelector('[name=pxm][value=list]').disabled = !L.length;
+  PXD.querySelector('[name=pxm][value=year]').disabled = !ys.length;
+  pxInfo();
+  PXD.showModal();
+}
+PXD.onchange = pxInfo;
+$('#px_c').onclick = () => PXD.close();
+$('#px_ok').onclick = () => {
+  const o = pxOpt();
+  PXD.close();
+  profExport(o);
+};
+async function profExport(o = { mode: 't5' }) {
   const P = S.profile || {},
     d = profData(),
-    T5 = top5()
-      .map(id => S.games.find(g => g.id === id))
-      .filter(Boolean);
+    G = pxGames(o),
+    t5 = o.mode === 't5',
+    MAX = 60,
+    GS = G.slice(0, t5 ? 5 : MAX);
   const b64 = async u => {
     if (!u) return null;
     if (u.startsWith('data:')) return loadImg(u);
     const r = await api('img_b64', { url: u.replace(/\?v=\d+$/, '') });
     return r && r.data ? loadImg(r.data) : null;
   };
-  const [ban, av, ...cov] = await Promise.all([b64(profBanner()), b64(P.avatar), ...T5.map(gameImg)]);
+  const [ban, av, ...cov] = await Promise.all([b64(profBanner()), b64(P.avatar), ...GS.map(gameImg)]);
+  // grade de capas: 5 grandes no Top 5; em listas/anos, mais colunas conforme a quantidade
   const W = 1600,
-    H = 1000,
+    n = GS.length + (G.length > GS.length ? 1 : 0),
+    cols = t5 ? 5 : n <= 5 ? 5 : n <= 12 ? 6 : n <= 24 ? 8 : 10,
+    gap = t5 ? (W - 160 - 260 * 5) / 4 : 22,
+    cw = t5 ? 260 : (W - 160 - (cols - 1) * gap) / cols,
+    chh = Math.round(cw * 1.5),
+    nameH = cols <= 6 ? 44 : 0,
+    rows = Math.max(1, Math.ceil(n / cols)),
+    H = Math.max(1000, 500 + rows * (chh + nameH + gap) + 70),
     cv = document.createElement('canvas');
   cv.width = W;
   cv.height = H;
@@ -7180,12 +7247,12 @@ async function profExport() {
     const s = Math.max(W / ban.width, 420 / ban.height);
     c.drawImage(ban, (W - ban.width * s) / 2, 0, ban.width * s, ban.height * s);
   }
-  let gr = c.createLinearGradient(0, 0, 0, H);
+  let gr = c.createLinearGradient(0, 0, 0, 1000);
   gr.addColorStop(0, 'rgba(11,15,25,.15)');
   gr.addColorStop(0.36, 'rgba(11,15,25,.85)');
   gr.addColorStop(0.5, '#0b0f19');
   c.fillStyle = gr;
-  c.fillRect(0, 0, W, H);
+  c.fillRect(0, 0, W, 1000);
   // foto
   const ax = 80,
     ay = 150,
@@ -7214,11 +7281,23 @@ async function profExport() {
   c.fillStyle = '#f2f5fa';
   c.font = `800 64px ${FNT}`;
   c.fillText(fitTxt(c, P.name || 'Jogador', W - 420), ax + ar * 2 + 44, ay + 110);
-  const st = [
-    [nfmt(d.n), 'jogos'],
-    [nfmt(d.hrs), 'horas jogadas'],
-    [nfmt(d.fin), 'terminados']
-  ];
+  const hG = G.reduce((a, g) => a + secs1(g), 0) / 3600;
+  const st =
+    o.mode === 'year'
+      ? [
+          [nfmt(G.length), (G.length === 1 ? 'jogo terminado em ' : 'jogos terminados em ') + o.year],
+          [nfmt(hG), 'horas jogadas']
+        ]
+      : o.mode === 'list'
+        ? [
+            [nfmt(G.length), G.length === 1 ? 'jogo' : 'jogos'],
+            [nfmt(hG), 'horas jogadas']
+          ]
+        : [
+            [nfmt(d.n), 'jogos'],
+            [nfmt(d.hrs), 'horas jogadas'],
+            [nfmt(d.fin), 'terminados']
+          ];
   let x = ax + ar * 2 + 46;
   for (const [v, l] of st) {
     c.font = `800 30px ${FNT}`;
@@ -7230,19 +7309,17 @@ async function profExport() {
     c.fillText(l, x, ay + 162);
     x += c.measureText(l).width + 40;
   }
-  // Top 5
-  const T5C = t5Col();
-  c.fillStyle = T5C;
+  const T5C = t5Col(),
+    L = o.mode === 'list' ? (S.lists || []).find(l => l.id === o.list) : null;
+  c.fillStyle = t5 ? T5C : '#f2f5fa';
   c.font = `800 22px ${FNT}`;
-  c.fillText('TOP 5 FAVORITOS', 80, 470);
-  const cw = 260,
-    chh = 390,
-    gap = (W - 160 - cw * 5) / 4;
-  T5.forEach((g, i) => {
-    const x = 80 + i * (cw + gap),
-      y = 500;
+  c.fillText(fitTxt(c, (t5 ? 'Top 5 favoritos' : L ? L.name : 'Terminados em ' + o.year).toUpperCase(), W - 160), 80, 470);
+  GS.forEach((g, i) => {
+    const x = 80 + (i % cols) * (cw + gap),
+      y = 500 + Math.floor(i / cols) * (chh + nameH + gap),
+      rad = cw > 200 ? 16 : 10;
     c.save();
-    rr(c, x, y, cw, chh, 16);
+    rr(c, x, y, cw, chh, rad);
     c.clip();
     c.fillStyle = '#232a3b';
     c.fillRect(x, y, cw, chh);
@@ -7250,29 +7327,54 @@ async function profExport() {
     if (im) {
       const s = Math.max(cw / im.width, chh / im.height);
       c.drawImage(im, x + (cw - im.width * s) / 2, y + (chh - im.height * s) / 2, im.width * s, im.height * s);
+    } else {
+      c.fillStyle = '#c9d1dc';
+      c.font = `600 ${Math.round(cw / 9)}px ${FNT}`;
+      c.textAlign = 'center';
+      c.fillText(fitTxt(c, g.name || '', cw - 16), x + cw / 2, y + chh / 2);
+      c.textAlign = 'left';
     }
     c.restore();
-    if (i === 0) {
-      c.strokeStyle = T5C;
-      c.lineWidth = 5;
-      rr(c, x - 2, y - 2, cw + 4, chh + 4, 18);
-      c.stroke();
+    if (t5) {
+      if (i === 0) {
+        c.strokeStyle = T5C;
+        c.lineWidth = 5;
+        rr(c, x - 2, y - 2, cw + 4, chh + 4, 18);
+        c.stroke();
+      }
+      c.fillStyle = i === 0 ? T5C : '#000b';
+      rr(c, x + 12, y + chh - 52, 40, 40, 10);
+      c.fill();
+      c.fillStyle = i === 0 ? '#2a2000' : '#fff';
+      c.font = `800 22px ${FNT}`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(String(i + 1), x + 32, y + chh - 31);
+      c.textAlign = 'left';
+      c.textBaseline = 'alphabetic';
     }
-    c.fillStyle = i === 0 ? T5C : '#000b';
-    rr(c, x + 12, y + chh - 52, 40, 40, 10);
+    if (nameH) {
+      c.fillStyle = '#e6eaf2';
+      c.font = `600 ${t5 ? 21 : 18}px ${FNT}`;
+      c.fillText(fitTxt(c, g.name || '', cw), x, y + chh + 32);
+    }
+  });
+  if (G.length > GS.length) {
+    const i = GS.length,
+      x = 80 + (i % cols) * (cw + gap),
+      y = 500 + Math.floor(i / cols) * (chh + nameH + gap);
+    c.fillStyle = '#1a2030';
+    rr(c, x, y, cw, chh, 10);
     c.fill();
-    c.fillStyle = i === 0 ? '#2a2000' : '#fff';
-    c.font = `800 22px ${FNT}`;
+    c.fillStyle = '#9aa3b5';
+    c.font = `800 ${Math.round(cw / 4)}px ${FNT}`;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText(String(i + 1), x + 32, y + chh - 31);
+    c.fillText('+' + (G.length - GS.length), x + cw / 2, y + chh / 2);
     c.textAlign = 'left';
     c.textBaseline = 'alphabetic';
-    c.fillStyle = '#e6eaf2';
-    c.font = `600 21px ${FNT}`;
-    c.fillText(fitTxt(c, g.name || '', cw), x, y + chh + 34);
-  });
-  if (!T5.length) {
+  }
+  if (!GS.length) {
     c.fillStyle = '#6b7385';
     c.font = `500 24px ${FNT}`;
     c.fillText('Escolha seu Top 5 no perfil do Registrando Games.', 80, 540);
@@ -7281,7 +7383,8 @@ async function profExport() {
   c.font = `500 18px ${FNT}`;
   c.textAlign = 'right';
   c.fillText('Registrando Games', W - 80, H - 30);
-  const r = await api('save_imgs', { items: [{ data: cv.toDataURL('image/png'), name: 'Perfil - ' + (P.name || 'Jogador') }], ext: 'png' });
+  const nm = 'Perfil - ' + (P.name || 'Jogador') + (o.mode === 'year' ? ' - Terminados em ' + o.year : L ? ' - ' + L.name : '');
+  const r = await api('save_imgs', { items: [{ data: cv.toDataURL('image/png'), name: nm }], ext: 'png' });
   if (r && r.error) note('Não consegui salvar a imagem.');
 }
 $('#grid').addEventListener(
@@ -7296,7 +7399,7 @@ $('#grid').addEventListener(
         render();
       } else if (b.dataset.pf === 'edit') profEdit();
       else if (b.dataset.pf === 'shots') shotsOpen(null, true);
-      else profExport();
+      else pxOpen();
       return;
     }
     const sh = e.target.closest('[data-pfsh]');

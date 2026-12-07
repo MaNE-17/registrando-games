@@ -6760,7 +6760,7 @@ body.htr #grid.lvw {
 }
 
 /* botões minimizar / maximizar / fechar do próprio app (no canto do cabeçalho) */
-.wctl {
+#wctl {
   position: absolute;
   top: 0;
   right: 0;
@@ -6768,10 +6768,10 @@ body.htr #grid.lvw {
   display: flex;
   -webkit-app-region: no-drag;
 }
-.wctl[hidden] {
+#wctl[hidden] {
   display: none;
 }
-header .wctl button {
+#wctl button {
   width: 46px;
   height: 36px;
   padding: 0;
@@ -6785,25 +6785,25 @@ header .wctl button {
   box-shadow: none !important;
   transform: none !important;
 }
-header .wctl button:hover {
+#wctl button:hover {
   background: color-mix(in srgb, var(--tx) 12%, transparent) !important;
 }
-header .wctl button:active {
+#wctl button:active {
   background: color-mix(in srgb, var(--tx) 20%, transparent) !important;
 }
-header .wctl .wcx:hover {
+#wctl .wcx:hover {
   background: #e81123 !important;
   color: #fff !important;
 }
-header .wctl svg {
+#wctl svg {
   width: 10px;
   height: 10px;
 }
-.wctl .wrs,
-body.wmax .wctl .wmx {
+#wctl .wrs,
+body.wmax #wctl .wmx {
   display: none;
 }
-body.wmax .wctl .wrs {
+body.wmax #wctl .wrs {
   display: block;
 }
 
@@ -6877,4 +6877,29 @@ body.wmax .wctl .wrs {
     border-left: 0;
     padding-left: 0;
   }
+}
+
+/* Exportar card: escolher o conteúdo */
+#pxd {
+  width: min(480px, 94vw);
+}
+#pxd .cap {
+  display: block;
+  margin: 10px 0 8px;
+}
+.pxo {
+  display: grid;
+  gap: 8px;
+}
+.pxo select {
+  margin: -2px 0 4px 28px;
+  width: calc(100% - 28px);
+}
+.pxo select:disabled {
+  opacity: 0.45;
+}
+.pxi {
+  margin: 14px 0 4px;
+  font-size: 13px;
+  color: var(--mu);
 }
