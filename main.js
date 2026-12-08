@@ -4436,7 +4436,8 @@ async function capture(fromUi, fg, pre) {
 }
 // ---- Janela em primeiro plano (para saber se um jogo esta na frente e em qual monitor) ----
 // Um PowerShell fica aberto em segundo plano respondendo na hora (sem custo de abrir um processo a cada consulta).
-const FGQ = [];
+const FGQ = new Map(); // respostas do PowerShell casadas pelo número do pedido (uma resposta atrasada não vai para o pedido errado)
+let FGID = 0;
 let FGP = null,
   FGBUF = '';
 function fgStart() {
@@ -4461,21 +4462,23 @@ public class RGFG { [DllImport("user32.dll")] public static extern IntPtr GetFor
 [DllImport("ntdll.dll")] public static extern int NtResumeProcess(IntPtr h); }
 "@
 [void][RGFG]::SetProcessDPIAware()
+try { [void](Get-CimInstance Win32_Process -Filter "ProcessId=$PID" -ErrorAction Stop) } catch {}
 while ($true) { $l = [Console]::In.ReadLine(); if ($l -eq $null) { break }
+ $sp = $l.IndexOf(' '); if ($sp -lt 1) { continue }; $id = $l.Substring(0, $sp); $l = $l.Substring($sp + 1)
  if ($l.StartsWith('s ') -or $l.StartsWith('r ')) { $rc = -1; try { $hp = [RGFG]::OpenProcess(0x0800, $false, [uint32]$l.Substring(2)); if ($hp -ne [IntPtr]::Zero) { if ($l[0] -eq 's') { $rc = [RGFG]::NtSuspendProcess($hp) } else { $rc = [RGFG]::NtResumeProcess($hp) }; [void][RGFG]::CloseHandle($hp) } } catch {}
-  [Console]::Out.WriteLine("0|x$rc|0|0|0|0|0"); [Console]::Out.Flush(); continue }
+  [Console]::Out.WriteLine("$id#0|x$rc|0|0|0|0|0"); [Console]::Out.Flush(); continue }
  if ($l.StartsWith('p ')) { $o = @(); $x = [uint32]$l.Substring(2)
   for ($i = 0; $i -lt 8; $i++) { $w = $null; try { $w = Get-CimInstance Win32_Process -Filter "ProcessId=$x" -ErrorAction Stop } catch {}; if (-not $w) { break }
    if ($i -gt 0) { $o += $w.Name }; $x = [uint32]$w.ParentProcessId; if ($x -eq 0) { break } }
-  [Console]::Out.WriteLine("0|" + ($o -join ',') + "|0|0|0|0|0"); [Console]::Out.Flush(); continue }
+  [Console]::Out.WriteLine("$id#0|" + ($o -join ',') + "|0|0|0|0|0"); [Console]::Out.Flush(); continue }
  if ($l.StartsWith('f ')) { $t = [IntPtr][long]$l.Substring(2); $ok = $false
   if ([RGFG]::IsWindow($t)) { $fw = [RGFG]::GetForegroundWindow(); $x = 0; $ft = [RGFG]::GetWindowThreadProcessId($fw, [ref]$x); $ct = [RGFG]::GetCurrentThreadId()
    [void][RGFG]::AttachThreadInput($ct, $ft, $true); [void][RGFG]::BringWindowToTop($t); $ok = [RGFG]::SetForegroundWindow($t); [void][RGFG]::AttachThreadInput($ct, $ft, $false)
    if (-not $ok -or [RGFG]::GetForegroundWindow() -ne $t) { [RGFG]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [RGFG]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero); $ok = [RGFG]::SetForegroundWindow($t) } }
-  [Console]::Out.WriteLine("0|f$ok|0|0|0|0|0"); [Console]::Out.Flush(); continue }
+  [Console]::Out.WriteLine("$id#0|f$ok|0|0|0|0|0"); [Console]::Out.Flush(); continue }
  $h = [RGFG]::GetForegroundWindow(); $p = 0; [void][RGFG]::GetWindowThreadProcessId($h, [ref]$p); $r = New-Object RGFG+RECT; [void][RGFG]::GetWindowRect($h, [ref]$r)
  $n = ''; try { $n = (Get-Process -Id $p -ErrorAction Stop).ProcessName } catch {}
- $z = [int][RGFG]::IsZoomed($h); [Console]::Out.WriteLine("$p|$n|$($r.L)|$($r.T)|$($r.R)|$($r.B)|$($h.ToInt64())|$z"); [Console]::Out.Flush() }`;
+ $z = [int][RGFG]::IsZoomed($h); [Console]::Out.WriteLine("$id#$p|$n|$($r.L)|$($r.T)|$($r.R)|$($r.B)|$($h.ToInt64())|$z"); [Console]::Out.Flush() }`;
   try {
     FGP = cp.spawn(
       'powershell.exe',
@@ -4488,65 +4491,56 @@ while ($true) { $l = [Console]::In.ReadLine(); if ($l -eq $null) { break }
       while ((i = FGBUF.indexOf('\n')) >= 0) {
         const l = FGBUF.slice(0, i).trim();
         FGBUF = FGBUF.slice(i + 1);
-        const q = FGQ.shift();
+        const k = l.indexOf('#'),
+          q = k > 0 ? FGQ.get(l.slice(0, k)) : null;
         if (q) {
+          FGQ.delete(l.slice(0, k));
           clearTimeout(q.t);
-          const [pid, name, L, T, Rr, B, H, Z] = l.split('|');
+          const [pid, name, L, T, Rr, B, H, Z] = l.slice(k + 1).split('|');
           q.r({ pid: +pid, name: name || '', L: +L, T: +T, R: +Rr, B: +B, hwnd: H || '', zoom: Z === '1' });
         }
       }
     });
     FGP.on('exit', () => {
       FGP = null;
-      while (FGQ.length) {
-        const q = FGQ.shift();
+      for (const q of FGQ.values()) {
         clearTimeout(q.t);
         q.r(null);
       }
+      FGQ.clear();
     });
   } catch {
     FGP = null;
   }
 }
+function fgReq(cmd, ms) {
+  if (!FGP) return Promise.resolve(null);
+  const id = String(++FGID);
+  return new Promise(r => {
+    FGQ.set(id, {
+      r,
+      t: setTimeout(() => {
+        FGQ.delete(id);
+        r(null);
+      }, ms)
+    });
+    try {
+      FGP.stdin.write(id + ' ' + cmd + '\n');
+    } catch {
+      FGQ.delete(id);
+      r(null);
+    }
+  });
+}
 // Devolve o foco para a janela do jogo (como a Steam faz ao fechar a sobreposicao)
 function fgFocus(hwnd) {
   if (!FGP || !/^-?\d+$/.test(String(hwnd || ''))) return Promise.resolve(false);
-  return new Promise(r => {
-    const q = {
-      r: x => r(!!(x && /True/i.test(x.name))),
-      t: setTimeout(() => {
-        const i = FGQ.indexOf(q);
-        if (i >= 0) FGQ.splice(i, 1);
-        r(false);
-      }, 1500)
-    };
-    FGQ.push(q);
-    try {
-      FGP.stdin.write('f ' + hwnd + '\n');
-    } catch {
-      r(false);
-    }
-  });
+  return fgReq('f ' + hwnd, 1500).then(x => !!(x && /True/i.test(x.name)));
 }
 // Processos "pais" da janela da frente (ex.: o jogo de verdade aberto por um launcher próprio, como o Longshot.exe)
 function fgAnc(pid) {
   if (!FGP || !(pid > 0)) return Promise.resolve([]);
-  return new Promise(r => {
-    const q = {
-      r: x => r(x && x.name ? x.name.toLowerCase().split(',').filter(Boolean) : []),
-      t: setTimeout(() => {
-        const i = FGQ.indexOf(q);
-        if (i >= 0) FGQ.splice(i, 1);
-        r([]);
-      }, 3000)
-    };
-    FGQ.push(q);
-    try {
-      FGP.stdin.write('p ' + pid + '\n');
-    } catch {
-      r([]);
-    }
-  });
+  return fgReq('p ' + pid, 5000).then(x => (x && x.name ? x.name.toLowerCase().split(',').filter(Boolean) : []));
 }
 function hwndOf(w) {
   try {
@@ -4558,23 +4552,7 @@ function hwndOf(w) {
 }
 function fgInfo() {
   fgStart();
-  if (!FGP) return Promise.resolve(null);
-  return new Promise(r => {
-    const q = {
-      r,
-      t: setTimeout(() => {
-        const i = FGQ.indexOf(q);
-        if (i >= 0) FGQ.splice(i, 1);
-        r(null);
-      }, 4000)
-    };
-    FGQ.push(q);
-    try {
-      FGP.stdin.write('q\n');
-    } catch {
-      r(null);
-    }
-  });
+  return fgReq('q', 4000);
 }
 const NOGAME = new Set([
   'explorer',
@@ -4719,22 +4697,7 @@ let OVLSUSP = 0;
 function fgCmd(line) {
   fgStart();
   if (!FGP) return Promise.resolve(null);
-  return new Promise(r => {
-    const q = {
-      r: x => r(x ? x.name : null),
-      t: setTimeout(() => {
-        const i = FGQ.indexOf(q);
-        if (i >= 0) FGQ.splice(i, 1);
-        r(null);
-      }, 3000)
-    };
-    FGQ.push(q);
-    try {
-      FGP.stdin.write(line + '\n');
-    } catch {
-      r(null);
-    }
-  });
+  return fgReq(line, 3000).then(x => (x ? x.name : null));
 }
 async function ovlSuspend() {
   if (data.ovlPause === false || OVLSUSP || !OVLPID || OVLPID === process.pid) return;
