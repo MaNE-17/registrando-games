@@ -4464,6 +4464,10 @@ public class RGFG { [DllImport("user32.dll")] public static extern IntPtr GetFor
 while ($true) { $l = [Console]::In.ReadLine(); if ($l -eq $null) { break }
  if ($l.StartsWith('s ') -or $l.StartsWith('r ')) { $rc = -1; try { $hp = [RGFG]::OpenProcess(0x0800, $false, [uint32]$l.Substring(2)); if ($hp -ne [IntPtr]::Zero) { if ($l[0] -eq 's') { $rc = [RGFG]::NtSuspendProcess($hp) } else { $rc = [RGFG]::NtResumeProcess($hp) }; [void][RGFG]::CloseHandle($hp) } } catch {}
   [Console]::Out.WriteLine("0|x$rc|0|0|0|0|0"); [Console]::Out.Flush(); continue }
+ if ($l.StartsWith('p ')) { $o = @(); $x = [uint32]$l.Substring(2)
+  for ($i = 0; $i -lt 8; $i++) { $w = $null; try { $w = Get-CimInstance Win32_Process -Filter "ProcessId=$x" -ErrorAction Stop } catch {}; if (-not $w) { break }
+   if ($i -gt 0) { $o += $w.Name }; $x = [uint32]$w.ParentProcessId; if ($x -eq 0) { break } }
+  [Console]::Out.WriteLine("0|" + ($o -join ',') + "|0|0|0|0|0"); [Console]::Out.Flush(); continue }
  if ($l.StartsWith('f ')) { $t = [IntPtr][long]$l.Substring(2); $ok = $false
   if ([RGFG]::IsWindow($t)) { $fw = [RGFG]::GetForegroundWindow(); $x = 0; $ft = [RGFG]::GetWindowThreadProcessId($fw, [ref]$x); $ct = [RGFG]::GetCurrentThreadId()
    [void][RGFG]::AttachThreadInput($ct, $ft, $true); [void][RGFG]::BringWindowToTop($t); $ok = [RGFG]::SetForegroundWindow($t); [void][RGFG]::AttachThreadInput($ct, $ft, $false)
@@ -4521,6 +4525,26 @@ function fgFocus(hwnd) {
       FGP.stdin.write('f ' + hwnd + '\n');
     } catch {
       r(false);
+    }
+  });
+}
+// Processos "pais" da janela da frente (ex.: o jogo de verdade aberto por um launcher próprio, como o Longshot.exe)
+function fgAnc(pid) {
+  if (!FGP || !(pid > 0)) return Promise.resolve([]);
+  return new Promise(r => {
+    const q = {
+      r: x => r(x && x.name ? x.name.toLowerCase().split(',').filter(Boolean) : []),
+      t: setTimeout(() => {
+        const i = FGQ.indexOf(q);
+        if (i >= 0) FGQ.splice(i, 1);
+        r([]);
+      }, 3000)
+    };
+    FGQ.push(q);
+    try {
+      FGP.stdin.write('p ' + pid + '\n');
+    } catch {
+      r([]);
     }
   });
 }
@@ -4601,10 +4625,18 @@ async function fgGame(anyMon) {
   if (!onPrim && !anyMon) return null;
   const n = f.name.toLowerCase(),
     exe = n + '.exe';
-  const games = data.games.filter(g => pnOf(g) === exe),
-    g = games.find(launchedOk);
+  const games = data.games.filter(g => pnOf(g) === exe);
+  let g = games.find(launchedOk);
   // jogo da biblioteca aberto por fora do launcher: sem sobreposição e sem captura
   if (!g && games.length) return null;
+  // o .exe cadastrado abre outro processo (o jogo de verdade): vale se a janela da frente for "filha" de um jogo aberto pelo launcher
+  if (!g && !NOGAME.has(n)) {
+    const run = launchedNow().filter(x => pnOf(x) && running.has(x.id));
+    if (run.length) {
+      const anc = await fgAnc(f.pid);
+      g = run.find(x => anc.includes(pnOf(x))) || null;
+    }
+  }
   const dip = (() => {
     try {
       return screen.screenToDipPoint({ x: Math.round((f.L + f.R) / 2), y: Math.round((f.T + f.B) / 2) });
